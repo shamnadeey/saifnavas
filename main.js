@@ -7,9 +7,14 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
 app.setAppUserModelId('app.saifnavas.accounts');
 
-let win = null, tray = null, quitting = false, cfg = {}, cfgFile = null;
+let closeAfterLogout = null, win = null, tray = null, quitting = false, cfg = {}, cfgFile = null;
 const loadCfg = () => { try { cfg = JSON.parse(fs.readFileSync(cfgFile, 'utf8')) } catch (e) { cfg = {} } };
 const saveCfg = () => { try { fs.writeFileSync(cfgFile, JSON.stringify(cfg)) } catch (e) {} };
+// Graphics: GPU stays ON (smooth). Window-occlusion tracking is off (a common cause of black flashes).
+// If a PC still flickers, tray menu > 'Compatibility mode' turns the GPU off for that PC only.
+cfgFile = path.join(app.getPath('userData'), 'desktop.json'); loadCfg();
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+if (cfg.safeGfx) app.disableHardwareAcceleration();
 let st; const saveBounds = () => { clearTimeout(st); st = setTimeout(() => { if (!win || win.isDestroyed()) return; cfg.max = win.isMaximized(); if (!cfg.max && !win.isMinimized() && win.isVisible()) cfg.bounds = win.getBounds(); saveCfg() }, 400) };
 
 // true when every change made on this PC has reached the cloud (waits up to 3 s)
@@ -22,13 +27,15 @@ async function pendingOk() {
 // true while a user is signed in to the app (the rule: log out first, then close)
 async function signedIn() {
   if (!win || win.isDestroyed()) return false;
-  try { return await win.webContents.executeJavaScript("typeof fbAuth!=='undefined'&&!!(fbAuth&&fbAuth.currentUser)") } catch (e) { return false }
+  try { return await win.webContents.executeJavaScript("(typeof fbAuth!=='undefined'&&!!(fbAuth&&fbAuth.currentUser))||!!(document.getElementById('app')&&!document.getElementById('app').classList.contains('hide'))") } catch (e) { return false }
 }
-function warnLogout() {
-  dialog.showMessageBox(win && !win.isDestroyed() ? win : undefined, { type: 'warning', buttons: ['OK'], defaultId: 0, title: 'Please log out first', message: 'You are still signed in.', detail: 'Log out from the user menu (top right), then close the app.' });
+function warnLogout(thenQuit) {
+  const w = win && !win.isDestroyed() ? win : undefined;
+  const r = dialog.showMessageBoxSync(w, { type: 'warning', buttons: ['Log out and close', 'Stay in the app'], defaultId: 0, cancelId: 1, title: 'Please log out first', message: 'You are still signed in.', detail: 'The app can be closed only after logging out.' });
+  if (r === 0 && win && !win.isDestroyed()) { closeAfterLogout = thenQuit ? 'quit' : 'hide'; win.webContents.executeJavaScript("window.__snLogoutClose?window.__snLogoutClose():(typeof logout=='function'&&logout())").catch(() => {}) }
 }
 async function safeQuit() {
-  if (await signedIn()) { showWin(); warnLogout(); return }
+  if (await signedIn()) { showWin(); warnLogout(true); return }
   if (!(await pendingOk())) {
     const r = dialog.showMessageBoxSync(win && !win.isDestroyed() ? win : undefined, { type: 'warning', buttons: ['Keep the app open', 'Quit anyway'], defaultId: 0, cancelId: 0, title: 'Changes not synced yet', message: 'Some changes are saved on this PC but have not reached the cloud yet.', detail: 'Connect to the internet and wait a moment, or quit anyway. They stay saved here and will sync the next time the app opens with internet.' });
     if (r === 0) return;
@@ -45,6 +52,7 @@ function createWindow(hidden) {
   }));
   if (cfg.max) win.maximize();
   win.loadURL('app://local/index.html');
+  win.webContents.on('did-finish-load', () => { if (!closeAfterLogout) return; const a = closeAfterLogout; closeAfterLogout = null; setTimeout(async () => { if (await signedIn()) return; if (a === 'quit') { quitting = true; app.quit() } else if (win && !win.isDestroyed()) win.hide() }, 1200) });
   win.once('ready-to-show', () => { if (!hidden) win.show() });
   win.on('resize', saveBounds); win.on('move', saveBounds);
   win.on('close', e => { // X: blocked with a warning while signed in; after logout it hides to the tray
@@ -85,6 +93,7 @@ function setupTray() {
     { label: 'Open Saif Navas Accounts', click: showWin },
     { label: 'Start with Windows', type: 'checkbox', checked: !!cfg.autoStart, enabled: app.isPackaged, click: i => { cfg.autoStart = i.checked; saveCfg(); app.setLoginItemSettings({ openAtLogin: i.checked, args: ['--hidden'] }) } },
     { label: 'Check for updates', click: () => checkUpdates(true) },
+    { label: 'Compatibility mode (use only if the screen flickers black)', type: 'checkbox', checked: !!cfg.safeGfx, click: i => { cfg.safeGfx = i.checked; saveCfg(); dialog.showMessageBoxSync({ type: 'info', message: 'The app will restart to apply this.' }); quitting = true; app.relaunch(); app.exit(0) } },
     { type: 'separator' },
     { label: 'Quit', click: safeQuit }
   ]);
