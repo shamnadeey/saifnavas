@@ -6,13 +6,15 @@ const APP = path.join(__dirname, 'app');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.json': 'application/json' };
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
 app.setAppUserModelId('app.saifnavas.accounts');
-// black full-screen flicker fix (GPU compositing on Windows)
-app.disableHardwareAcceleration();
-app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
 let closeAfterLogout = null, win = null, tray = null, quitting = false, cfg = {}, cfgFile = null;
 const loadCfg = () => { try { cfg = JSON.parse(fs.readFileSync(cfgFile, 'utf8')) } catch (e) { cfg = {} } };
 const saveCfg = () => { try { fs.writeFileSync(cfgFile, JSON.stringify(cfg)) } catch (e) {} };
+// Graphics: GPU stays ON (smooth). Window-occlusion tracking is off (a common cause of black flashes).
+// If a PC still flickers, tray menu > 'Compatibility mode' turns the GPU off for that PC only.
+cfgFile = path.join(app.getPath('userData'), 'desktop.json'); loadCfg();
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+if (cfg.safeGfx) app.disableHardwareAcceleration();
 let st; const saveBounds = () => { clearTimeout(st); st = setTimeout(() => { if (!win || win.isDestroyed()) return; cfg.max = win.isMaximized(); if (!cfg.max && !win.isMinimized() && win.isVisible()) cfg.bounds = win.getBounds(); saveCfg() }, 400) };
 
 // true when every change made on this PC has reached the cloud (waits up to 3 s)
@@ -91,6 +93,7 @@ function setupTray() {
     { label: 'Open Saif Navas Accounts', click: showWin },
     { label: 'Start with Windows', type: 'checkbox', checked: !!cfg.autoStart, enabled: app.isPackaged, click: i => { cfg.autoStart = i.checked; saveCfg(); app.setLoginItemSettings({ openAtLogin: i.checked, args: ['--hidden'] }) } },
     { label: 'Check for updates', click: () => checkUpdates(true) },
+    { label: 'Compatibility mode (use only if the screen flickers black)', type: 'checkbox', checked: !!cfg.safeGfx, click: i => { cfg.safeGfx = i.checked; saveCfg(); dialog.showMessageBoxSync({ type: 'info', message: 'The app will restart to apply this.' }); quitting = true; app.relaunch(); app.exit(0) } },
     { type: 'separator' },
     { label: 'Quit', click: safeQuit }
   ]);
