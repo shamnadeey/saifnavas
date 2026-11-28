@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.firebaseio.com; frame-src https://*.firebaseapp.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.firebaseio.com; frame-src https://*.firebaseapp.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <script id="uae-clock">/* UAE CLOCK: the whole app runs on UAE time (UTC+4, no daylight saving), corrected by the Firebase server clock. */
 (function(){
 var N=Date,P=N.prototype,GZ=144e5,TZ='Asia/Dubai',off=0,ok=false,busy=false,last=0;
@@ -478,6 +478,17 @@ function openForm(id){
   {const fv=$('#f_v'),fn=$('#f_vn'),fill=()=>{const d=((L.drivers||[]).find(x=>x.uid==$('#f_dr').value)||{}).name,r=((L.dv||{})[d])||null;if(!r)return;if(!fv.value||fv.dataset.auto=='1'){fv.value=r.v||'';fv.dataset.auto='1'}if(!fn.value||fn.dataset.auto=='1'){fn.value=r.n||'';fn.dataset.auto='1'}};fv.oninput=()=>{fv.dataset.auto=''};fn.oninput=()=>{fn.dataset.auto=''};$('#f_dr').onchange=fill;if(!id)fill()}
   $('#dlg').classList.remove('hide');
 }
+/* ---------- trip emails to the driver (sent by the office Apps Script) ---------- */
+function mailNote(t){const e=document.createElement('div');e.textContent=t;e.style.cssText='position:fixed;left:16px;right:16px;bottom:100px;max-width:520px;margin:auto;background:#111;color:#fff;padding:12px 16px;border-radius:12px;font-size:13px;z-index:99';document.body.appendChild(e);setTimeout(()=>e.remove(),6000)}
+async function mailDriver(s,kind){let ok=false,err='',subject='';
+  try{const c=await db.collection('lookup').doc('mail').get(),url=c.exists&&c.data().url;if(!url||!s.uid)return;
+    const day=fdt(s.date),head={new:'New trip',upd:'Trip changed',can:'Trip cancelled'}[kind];subject=head+': '+day+' '+(s.time||'')+' - '+(s.customer||'');
+    const text='Dear '+(s.driver||'Driver')+',\n\n'+{new:'A trip has been scheduled for you.',upd:'Your scheduled trip has changed. The latest details are below.',can:'This scheduled trip has been cancelled.'}[kind]+'\n\n'+
+      [['Date',day],['Time (UAE)',s.time],['Customer',s.customer],['Company',s.company],['From',s.from],['To',s.to],['Type',s.type],['Vehicle',[s.veh,s.vname].filter(Boolean).join(' ')],['Note',s.note]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join('\n')+'\n\nPlease check the Driver App.\nSaif Navas Transport';
+    const r=await(await fetch(url,{method:'POST',body:JSON.stringify({a:'mail',uid:s.uid,subject,text,t:await auth.currentUser.getIdToken()})})).json();ok=!!r.ok;err=r.err||''}
+  catch(e){err='Could not reach the email service'}
+  if(!ok)mailNote('Trip saved, but the email was not sent: '+err);
+  try{await db.collection('maillog').add({uid:s.uid,driver:String(s.driver||''),subject:subject.slice(0,200),ok,err:String(err).slice(0,200),by:auth.currentUser.uid,at:Date.now()})}catch(e){}}
 async function saveForm(){
   const g=i=>$('#'+i).value.trim(),E=m=>{$('#f_e').textContent=m},uid=g('f_dr'),dr=((LK||{}).drivers||[]).find(x=>x.uid==uid);E('');
   if(!g('f_d')||!g('f_t'))return E('Choose the date and time.');if(!dr)return E('Select the driver.');if(!g('f_c'))return E('Enter the customer name.');
@@ -486,8 +497,12 @@ async function saveForm(){
   const f={uid:uid,driver:dr.name,date:g('f_d'),time:g('f_t'),customer:g('f_c'),veh:g('f_v'),vname:g('f_vn'),cat:FC,company:FC=='Company'?g('f_co'):(FC=='Personal'?'PERSONAL':''),from:g('f_f'),to:g('f_to'),type:FT,note:g('f_n')};
   $('#f_s').disabled=true;
   try{
+    const old=FE?SCHA.find(x=>x.id==FE):null,prev=old&&Object.assign({},old);
     if(FE)await db.collection('schedule').doc(FE).update(f);
     else await db.collection('schedule').add(Object.assign(f,{status:'scheduled',by:U.uid,byName:ME.name||'',at:Date.now(),_ts:Date.now()}));
+    if(!prev)mailDriver(f,'new');
+    else if(prev.uid!=f.uid){mailDriver(prev,'can');mailDriver(f,'new')}
+    else if(['date','time','customer','company','from','to','type','veh','vname','note'].some(k=>String(prev[k]||'')!=String(f[k]||'')))mailDriver(f,'upd');
     SEL=f.date;CM=new Date(+f.date.slice(0,4),+f.date.slice(5,7)-1,1);$('#dlg').classList.add('hide');DV='cal';paint();
   }catch(e){E(e.code=='permission-denied'?'Not allowed. This trip may already be started or completed.':'Could not save. Check your connection.');$('#f_s').disabled=false}
 }
@@ -664,7 +679,7 @@ document.addEventListener('click',e=>{
   else if(a=='day'){SEL=v;paint()}
   else if(a=='new')openForm();
   else if(a=='edit')openForm(id);
-  else if(a=='del'){if(confirm('Cancel this scheduled trip?'))db.collection('schedule').doc(id).delete().catch(()=>alert('Could not cancel. The trip may already be started or completed.'))}
+  else if(a=='del'){if(confirm('Cancel this scheduled trip?')){const s=Object.assign({},SCHA.find(x=>x.id==id)||{});db.collection('schedule').doc(id).delete().then(()=>mailDriver(s,'can'),()=>alert('Could not cancel. The trip may already be started or completed.'))}}
   else if(a=='cat'){FC=v;document.querySelectorAll('#f_cat button').forEach(x=>x.classList.toggle('on',x.dataset.v==v));$('#f_cow').classList.toggle('hide',v!='Company')}
   else if(a=='cpy'){DN.copy=v=='1';drawCopy()}
   else if(a=='ty'){FT=v;document.querySelectorAll('#f_ty button').forEach(x=>x.classList.toggle('on',x.dataset.v==v))}
