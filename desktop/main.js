@@ -87,6 +87,8 @@ function setupUpdates() {
   if (app.isPackaged) { setTimeout(() => checkUpdates(false), 5000); setInterval(() => checkUpdates(false), 4 * 3600 * 1000) }
 }
 
+const gfxMenu = () => [['stable', 'Stable (no flicker, default)'], ['balanced', 'Balanced (smoother)'], ['fast', 'Fast (smoothest, may flicker)']].map(([k, l]) => ({ label: l, type: 'radio', checked: GFX === k, click: () => { if (GFX === k) return; cfg.gfx = k; saveCfg(); dialog.showMessageBoxSync({ type: 'info', message: 'The app will restart to apply this.' }); quitting = true; app.relaunch(); app.exit(0) } }));
+const autoStartItem = () => ({ label: 'Start with Windows', type: 'checkbox', checked: !!cfg.autoStart, enabled: app.isPackaged, click: i => { cfg.autoStart = i.checked; saveCfg(); app.setLoginItemSettings({ openAtLogin: i.checked, args: ['--hidden'] }) } });
 function setupTray() {
   tray = new Tray(nativeImage.createFromPath(path.join(APP, 'icon.png')).resize({ width: 16, height: 16 }));
   tray.setToolTip('Saif Navas Accounts');
@@ -94,7 +96,7 @@ function setupTray() {
     { label: 'Open Saif Navas Accounts', click: showWin },
     { label: 'Start with Windows', type: 'checkbox', checked: !!cfg.autoStart, enabled: app.isPackaged, click: i => { cfg.autoStart = i.checked; saveCfg(); app.setLoginItemSettings({ openAtLogin: i.checked, args: ['--hidden'] }) } },
     { label: 'Check for updates', click: () => checkUpdates(true) },
-    { label: 'Graphics', submenu: [['stable', 'Stable (no flicker, default)'], ['balanced', 'Balanced (smoother)'], ['fast', 'Fast (smoothest, may flicker)']].map(([k, l]) => ({ label: l, type: 'radio', checked: GFX === k, click: () => { if (GFX === k) return; cfg.gfx = k; saveCfg(); dialog.showMessageBoxSync({ type: 'info', message: 'The app will restart to apply this.' }); quitting = true; app.relaunch(); app.exit(0) } })) },
+    { label: 'Graphics', submenu: gfxMenu() },
     { type: 'separator' },
     { label: 'Quit', click: safeQuit }
   ]);
@@ -102,7 +104,7 @@ function setupTray() {
 }
 function setupMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { label: 'App', submenu: [{ label: 'Reload', accelerator: 'CmdOrCtrl+R', click: () => win && win.reload() }, { label: 'Check for updates', click: () => checkUpdates(true) }, { type: 'separator' }, { label: 'Quit', click: safeQuit }] },
+    { label: 'App', submenu: [{ label: 'Reload', accelerator: 'CmdOrCtrl+R', click: () => win && win.reload() }, { label: 'Check for updates', click: () => checkUpdates(true) }, { type: 'separator' }] .concat([{ label: 'Settings', submenu: [{ label: 'Graphics (change if the screen flickers or feels slow)', submenu: gfxMenu() }, autoStartItem()] }, { type: 'separator' }, { label: 'Quit', click: safeQuit }]) },
     { label: 'View', submenu: [{ role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'resetZoom' }, { role: 'togglefullscreen' }] },
     { label: 'Help', submenu: [{ label: 'Version ' + app.getVersion(), enabled: false }, { label: 'Developer tools', accelerator: 'CmdOrCtrl+Shift+I', click: () => win && win.webContents.toggleDevTools() }] }
   ]));
