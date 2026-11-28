@@ -6,8 +6,11 @@ const APP = path.join(__dirname, 'app');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.json': 'application/json' };
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
 app.setAppUserModelId('app.saifnavas.accounts');
+// black full-screen flicker fix (GPU compositing on Windows)
+app.disableHardwareAcceleration();
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
-let win = null, tray = null, quitting = false, cfg = {}, cfgFile = null;
+let closeAfterLogout = null, win = null, tray = null, quitting = false, cfg = {}, cfgFile = null;
 const loadCfg = () => { try { cfg = JSON.parse(fs.readFileSync(cfgFile, 'utf8')) } catch (e) { cfg = {} } };
 const saveCfg = () => { try { fs.writeFileSync(cfgFile, JSON.stringify(cfg)) } catch (e) {} };
 let st; const saveBounds = () => { clearTimeout(st); st = setTimeout(() => { if (!win || win.isDestroyed()) return; cfg.max = win.isMaximized(); if (!cfg.max && !win.isMinimized() && win.isVisible()) cfg.bounds = win.getBounds(); saveCfg() }, 400) };
@@ -19,7 +22,18 @@ async function pendingOk() {
     return await win.webContents.executeJavaScript("(async()=>{try{if(typeof db==='undefined'||!db)return true;return await Promise.race([db.waitForPendingWrites().then(()=>true),new Promise(r=>setTimeout(()=>r(false),3000))])}catch(e){return true}})()");
   } catch (e) { return true }
 }
+// true while a user is signed in to the app (the rule: log out first, then close)
+async function signedIn() {
+  if (!win || win.isDestroyed()) return false;
+  try { return await win.webContents.executeJavaScript("(typeof fbAuth!=='undefined'&&!!(fbAuth&&fbAuth.currentUser))||!!(document.getElementById('app')&&!document.getElementById('app').classList.contains('hide'))") } catch (e) { return false }
+}
+function warnLogout(thenQuit) {
+  const w = win && !win.isDestroyed() ? win : undefined;
+  const r = dialog.showMessageBoxSync(w, { type: 'warning', buttons: ['Log out and close', 'Stay in the app'], defaultId: 0, cancelId: 1, title: 'Please log out first', message: 'You are still signed in.', detail: 'The app can be closed only after logging out.' });
+  if (r === 0 && win && !win.isDestroyed()) { closeAfterLogout = thenQuit ? 'quit' : 'hide'; win.webContents.executeJavaScript("window.__snLogoutClose?window.__snLogoutClose():(typeof logout=='function'&&logout())").catch(() => {}) }
+}
 async function safeQuit() {
+  if (await signedIn()) { showWin(); warnLogout(true); return }
   if (!(await pendingOk())) {
     const r = dialog.showMessageBoxSync(win && !win.isDestroyed() ? win : undefined, { type: 'warning', buttons: ['Keep the app open', 'Quit anyway'], defaultId: 0, cancelId: 0, title: 'Changes not synced yet', message: 'Some changes are saved on this PC but have not reached the cloud yet.', detail: 'Connect to the internet and wait a moment, or quit anyway. They stay saved here and will sync the next time the app opens with internet.' });
     if (r === 0) return;
@@ -36,9 +50,16 @@ function createWindow(hidden) {
   }));
   if (cfg.max) win.maximize();
   win.loadURL('app://local/index.html');
+  win.webContents.on('did-finish-load', () => { if (!closeAfterLogout) return; const a = closeAfterLogout; closeAfterLogout = null; setTimeout(async () => { if (await signedIn()) return; if (a === 'quit') { quitting = true; app.quit() } else if (win && !win.isDestroyed()) win.hide() }, 1200) });
   win.once('ready-to-show', () => { if (!hidden) win.show() });
   win.on('resize', saveBounds); win.on('move', saveBounds);
-  win.on('close', e => { if (!quitting) { e.preventDefault(); win.hide() } }); // X hides to tray so syncing continues
+  win.on('close', e => { // X: blocked with a warning while signed in; after logout it hides to the tray
+    if (quitting) return;
+    e.preventDefault();
+    signedIn().then(si => { if (si) warnLogout(); else if (win && !win.isDestroyed()) win.hide() });
+  });
+  win.on('session-end', () => { quitting = true }); // Windows shutdown / restart must never be blocked
+  win.webContents.on('will-prevent-unload', e => e.preventDefault()); // page-level close prompts never block reload, update or quit
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (!url || url === 'about:blank') return { action: 'allow' };
     if (/^https?:/i.test(url)) shell.openExternal(url);
