@@ -485,10 +485,9 @@ async function mailDriver(s,kind){let ok=false,err='',subject='';
     const day=fdt(s.date),head={new:'New trip',upd:'Trip changed',can:'Trip cancelled'}[kind];subject=head+': '+day+' '+(s.time||'')+' - '+(s.customer||'');
     const text='Dear '+(s.driver||'Driver')+',\n\n'+{new:'A trip has been scheduled for you.',upd:'Your scheduled trip has changed. The latest details are below.',can:'This scheduled trip has been cancelled.'}[kind]+'\n\n'+
       [['Date',day],['Time (UAE)',s.time],['Customer',s.customer],['Company',s.company],['From',s.from],['To',s.to],['Type',s.type],['Vehicle',[s.veh,s.vname].filter(Boolean).join(' ')],['Note',s.note]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join('\n')+'\n\nPlease check the Driver App.\nSaif Navas Transport';
-    const r=await(await fetch(url,{method:'POST',body:JSON.stringify({a:'mail',uid:s.uid,subject,text,t:await auth.currentUser.getIdToken()})})).json();ok=!!r.ok;err=r.err||''}
+    const r=await(await fetch(url,{method:'POST',body:JSON.stringify({a:'mail',uid:s.uid,tripDate:s.date,subject,text,t:await auth.currentUser.getIdToken()})})).json();ok=!!r.ok;err=r.err||''}
   catch(e){err='Could not reach the email service'}
-  if(!ok)mailNote('Trip saved, but the email was not sent: '+err);
-  try{await db.collection('maillog').add({uid:s.uid,driver:String(s.driver||''),subject:subject.slice(0,200),ok,err:String(err).slice(0,200),by:auth.currentUser.uid,at:Date.now()})}catch(e){}}
+  if(!ok)mailNote('Trip saved, but the email was not sent: '+err);}
 async function saveForm(){
   const g=i=>$('#'+i).value.trim(),E=m=>{$('#f_e').textContent=m},uid=g('f_dr'),dr=((LK||{}).drivers||[]).find(x=>x.uid==uid);E('');
   if(!g('f_d')||!g('f_t'))return E('Choose the date and time.');if(!dr)return E('Select the driver.');if(!g('f_c'))return E('Enter the customer name.');
