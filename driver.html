@@ -175,14 +175,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 <div id="home" class="hide">
  <div class="top"><div class="hrow"><h1 id="ttl">Trips<small id="upd"></small></h1><img data-logo class="hlg" alt="Saif Navas Transport"><div class="hr"><button class="mb" id="bellb" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg><span class="nb hide" id="bellc"></span></button><button class="av" id="avb" aria-label="Profile"><span id="avt"></span><i></i></button></div></div></div>
- <div id="uaeclk"></div>
+ <div id="uaesp"></div>
  <main id="pg"></main>
  <nav class="tabs"><div id="nav"></div></nav>
 </div>
 
 
-<style>#uaeclk{display:flex;justify-content:center;align-items:center;gap:7px;padding:calc(env(safe-area-inset-top) + 72px) 16px 0;font-size:12px;font-weight:600;color:var(--mut);flex-wrap:wrap}#uaeclk b{font-variant-numeric:tabular-nums}#uaeclk~main{padding-top:10px}</style>
-<script>(function(){function t(){var e=document.getElementById('uaeclk');if(!e)return;var n=new Date();e.innerHTML=UAE.flag+'<span>UAE time</span><b>'+n.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'})+' · '+n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:true}).toUpperCase()+'</b>'+(UAE.ok()?'':'<span style="color:#b45309">⚠ not checked</span>')}t();setInterval(t,1000);window.addEventListener('uaeclock',t)})();</script>
+<style>#uaesp{padding-top:calc(env(safe-area-inset-top) + 72px)}#uaesp~main{padding-top:10px}#uaeclk{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:4px;min-height:16px;font-size:11px;font-weight:500;color:var(--mut);flex-wrap:wrap}#uaeclk b{font-variant-numeric:tabular-nums;font-weight:500}</style>
+<script>(function(){var lastH='';window.uaeHtml=function(){var n=new Date();return UAE.flag+'<span>UAE time</span><b>'+n.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'})+' · '+n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:true}).toUpperCase()+'</b>'+(UAE.ok()?'':'<span>(not checked)</span>')};function t(){var e=document.getElementById('uaeclk');if(!e)return;var h=uaeHtml();if(h!==lastH||e.innerHTML===''){lastH=h;e.innerHTML=h}}t();setInterval(t,1000);window.addEventListener('uaeclock',t)})();</script>
 
 <div id="prof" class="sheet hide">
  <div class="bar"><div><button id="pc">Close</button><b>Profile</b></div></div>
@@ -631,7 +631,7 @@ async function advDecline(id){
 
 function acctHtml(){const a=D&&D.acct;if(a&&+a.bal<-0.004)return '<div style="margin:-4px 2px 12px;color:#d92d20;font-size:12.5px;font-weight:700;line-height:1.45">Virtual account: the company owes you AED '+fmt(-a.bal)+'<div style="font-weight:500;font-size:11.5px">Paid back with your salary or by bank transfer. See Info → Virtual account.</div></div>';if(!a||!(+a.bal>0))return '';const n=(a.items||[]).length;return '<div style="margin:-4px 2px 12px;color:#d92d20;font-size:12.5px;font-weight:700;line-height:1.45">Company cash account balance: AED '+fmt(a.bal)+'<div style="font-weight:500;font-size:11.5px">Given AED '+fmt((a.items||[]).reduce((q,x)=>q+(+x.amt||0),0))+(n>1?' in '+n+' accounts':' on '+fdt(a.items[0].date))+'. For Adnoc, Salik and approved expenses only. The accountant updates this live.</div></div>'}
 /* ---------- footer and cash deposit ---------- */
-const FOOT=()=>'<div class="foot"><div class="lg"><img src="'+LOGO+'" alt=""></div>© '+new Date().getFullYear()+' Mohammed Shamnad Cheripurath. All rights reserved.<br>Driver App '+VER+'</div>';
+const FOOT=()=>'<div class="foot"><div class="lg"><img src="'+LOGO+'" alt=""></div>© '+new Date().getFullYear()+' Mohammed Shamnad Cheripurath. All rights reserved.<br>Driver App '+VER+'<div id="uaeclk">'+(window.uaeHtml?uaeHtml():'')+'</div></div>';
 document.querySelectorAll('[data-logo]').forEach(i=>i.src=LOGO);
 document.querySelectorAll('[data-foot]').forEach(e=>e.innerHTML=FOOT());
 let DSEL=null;
