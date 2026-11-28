@@ -1,5 +1,49 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.firebaseio.com; frame-src https://*.firebaseapp.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<script id="uae-clock">/* UAE CLOCK: the whole app runs on UAE time (UTC+4, no daylight saving), corrected by the Firebase server clock. */
+(function(){
+var N=Date,P=N.prototype,GZ=144e5,TZ='Asia/Dubai',off=0,ok=false,busy=false,last=0;
+try{off=+localStorage.getItem('sn_toff')||0}catch(e){}
+function now(){return N.now()+off}
+function local(s){return typeof s=='string'&&/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?$/.test(s)?s.replace(' ','T')+'+04:00':s}
+function D(y,m,d,h,mi,s,ms){var n=arguments.length;
+ if(!new.target)return new D().toString();
+ if(!n)return new N(now());
+ if(n==1)return new N(local(y));
+ return new N(N.UTC(y,m,n>2?d:1,h||0,mi||0,s||0,ms||0)-GZ)}
+D.prototype=P;D.now=now;D.UTC=N.UTC;D.parse=function(s){return N.parse(local(s))};
+function sh(t){return new N(t.getTime()+GZ)}
+['FullYear','Month','Date','Day','Hours','Minutes','Seconds','Milliseconds'].forEach(function(k){
+ P['get'+k]=function(){return sh(this)['getUTC'+k]()};
+ if(k!='Day')P['set'+k]=function(){var x=sh(this);x['setUTC'+k].apply(x,arguments);return this.setTime(x.getTime()-GZ)}});
+P.getTimezoneOffset=function(){return isNaN(this.getTime())?NaN:-240};
+['toLocaleString','toLocaleDateString','toLocaleTimeString'].forEach(function(k){var f=P[k];P[k]=function(l,o){return f.call(this,l,Object.assign({timeZone:TZ},o))}});
+P.toDateString=function(){if(isNaN(this.getTime()))return'Invalid Date';var p=sh(this).toUTCString().split(' ');return p[0].slice(0,3)+' '+p[2]+' '+p[1]+' '+p[3]};
+P.toTimeString=function(){return isNaN(this.getTime())?'Invalid Date':sh(this).toISOString().slice(11,19)+' GMT+0400'};
+P.toString=function(){return isNaN(this.getTime())?'Invalid Date':this.toDateString()+' '+this.toTimeString()};
+P.constructor=D;window.Date=D;
+function paint(){try{window.dispatchEvent(new Event('uaeclock'))}catch(e){}}
+function shift(v){var by=v-off;off=v;if(typeof window.__act=='number')window.__act+=by;try{localStorage.setItem('sn_toff',String(v))}catch(e){}}
+function sync(){
+ if(busy||!window.firebase||!firebase.apps||!firebase.apps.length)return;
+ var u,db;try{u=firebase.auth().currentUser;if(!u)return;db=firebase.firestore()}catch(e){return}
+ busy=true;last=performance.now();
+ var ref=db.collection('timeping').doc(u.uid),a=N.now(),p=performance.now(),b,p2;
+ ref.set({at:firebase.firestore.FieldValue.serverTimestamp()}).then(function(){b=N.now();p2=performance.now();return ref.get({source:'server'})}).then(function(s){
+  /* ignore slow round trips (queued while offline) and clock changes during the check */
+  if(p2-p>15000||Math.abs((b-a)-(p2-p))>2000)return;
+  shift(Math.round(s.data().at.toMillis()-(a+b)/2));ok=true;paint()
+ }).catch(function(e){console.warn('clock',e.code||e)}).then(function(){busy=false})}
+var w=N.now(),m=performance.now();
+setInterval(function(){var w2=N.now(),m2=performance.now();
+ if(Math.abs((w2-w)-(m2-m))>3000){ok=false;last=0;paint()}  /* device clock changed or PC slept */
+ w=w2;m=m2;
+ if(!last||m2-last>(ok?600000:20000))sync()},2000);
+window.addEventListener('online',function(){last=0});
+window.UAE={ok:function(){return ok},date:function(){return sh(new D()).toISOString().slice(0,10)},
+ flag:'<svg class="uaef" viewBox="0 0 24 12" width="22" height="11" style="width:22px;height:11px;flex:none;stroke:none;border-radius:2px;box-shadow:0 0 0 1px #0002" aria-label="UAE"><path fill="#00732f" d="M0 0h24v4H0z"/><path fill="#fff" d="M0 4h24v4H0z"/><path fill="#000" d="M0 8h24v4H0z"/><path fill="#f00" d="M0 0h6v12H0z"/></svg>'};
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
@@ -131,10 +175,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 <div id="home" class="hide">
  <div class="top"><div class="hrow"><h1 id="ttl">Trips<small id="upd"></small></h1><img data-logo class="hlg" alt="Saif Navas Transport"><div class="hr"><button class="mb" id="bellb" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg><span class="nb hide" id="bellc"></span></button><button class="av" id="avb" aria-label="Profile"><span id="avt"></span><i></i></button></div></div></div>
+ <div id="uaeclk"></div>
  <main id="pg"></main>
  <nav class="tabs"><div id="nav"></div></nav>
 </div>
 
+
+<style>#uaeclk{display:flex;justify-content:center;align-items:center;gap:7px;padding:calc(env(safe-area-inset-top) + 72px) 16px 0;font-size:12px;font-weight:600;color:var(--mut);flex-wrap:wrap}#uaeclk b{font-variant-numeric:tabular-nums}#uaeclk~main{padding-top:10px}</style>
+<script>(function(){function t(){var e=document.getElementById('uaeclk');if(!e)return;var n=new Date();e.innerHTML=UAE.flag+'<span>UAE time</span><b>'+n.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'})+' · '+n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:true}).toUpperCase()+'</b>'+(UAE.ok()?'':'<span style="color:#b45309">⚠ not checked</span>')}t();setInterval(t,1000);window.addEventListener('uaeclock',t)})();</script>
 
 <div id="prof" class="sheet hide">
  <div class="bar"><div><button id="pc">Close</button><b>Profile</b></div></div>
