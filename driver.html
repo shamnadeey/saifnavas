@@ -469,10 +469,13 @@ addEventListener('appinstalled',()=>{if(U&&CV&&!STAND)showGate('installed')});
 $('#ng_out').onclick=async()=>{await pushDrop();auth.signOut()};
 document.addEventListener('visibilitychange',async()=>{if(document.hidden||!U||!CV)return;const r=await pushState(false);if(r!='ok')showGate(r);else if(!$('#ngate').classList.contains('hide'))location.reload()});
 function inApp(d){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}const o=$('#pbn');if(o)o.remove();const e=document.createElement('div');e.id='pbn';e.innerHTML='<b>'+esc(d.title||'Notification')+'</b><small>'+esc(d.body||'')+'</small>';e.onclick=()=>{e.remove();TAB='trips';paint();scrollTo(0,0)};document.body.appendChild(e);setTimeout(()=>e.remove(),9000);paintS(true)}
-async function pushDriver(s,kind){try{if(!s||!s.uid)return;if(MURL===null){const c=await db.collection('lookup').doc('mail').get();MURL=(c.exists&&c.data().url)||''}if(!MURL)return;
+function ptoast(t,bad){const o=$('#ptst');if(o)o.remove();const e=document.createElement('div');e.id='ptst';e.textContent=t;e.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:99;max-width:520px;margin:0 auto;border-radius:14px;padding:12px 14px;font-weight:600;color:#fff;background:'+(bad?'#d4210a':'#05944f');document.body.appendChild(e);setTimeout(()=>e.remove(),8000)}
+async function pushDriver(s,kind){try{if(!s||!s.uid)return;if(MURL===null){const c=await db.collection('lookup').doc('mail').get();MURL=(c.exists&&c.data().url)||''}if(!MURL){ptoast('Notification NOT sent: the server address is not set (lookup/mail)',true);return}
   const head={new:'New trip',upd:'Trip changed',can:'Trip cancelled'}[kind];if(!head)return;
   const body=[fsh(s.date)+' '+(s.time||''),s.customer,[s.from,s.to].filter(Boolean).join(' → ')].filter(Boolean).join(' · ');
-  await fetch(MURL,{method:'POST',body:JSON.stringify({a:'push',uid:s.uid,kind:kind,title:head,body:body,tripDate:s.date,t:await auth.currentUser.getIdToken()})})}catch(e){}}
+  const r=await(await fetch(MURL,{method:'POST',body:JSON.stringify({a:'push',uid:s.uid,kind:kind,title:head,body:body,tripDate:s.date,t:await auth.currentUser.getIdToken()})})).json();
+  if(r&&r.ok&&r.sent>0)ptoast('Notification delivered to '+(s.driver||'the driver'));
+  else ptoast('Notification NOT delivered: '+((r&&r.err)||(r&&r.ok?'this driver has no phone with notifications turned on':'no reply from the server')),true)}catch(e){ptoast('Notification NOT sent: could not reach the server',true)}}
 /* coalesce bursts of live updates into one render per frame */
 let PQ=0,PQQ=true;function paintS(q){PQQ=PQQ&&!!q;if(PQ)return;PQ=requestAnimationFrame(()=>{PQ=0;const z=PQQ;PQQ=true;paint(z)})}
 
