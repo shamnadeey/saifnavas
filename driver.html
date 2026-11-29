@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://script.google.com https://*.googleusercontent.com https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.firebaseio.com; frame-src https://*.firebaseapp.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://script.google.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com https://fcm.googleapis.com https://*.googleusercontent.com https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.firebaseio.com; frame-src https://*.firebaseapp.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <script id="uae-clock">/* UAE CLOCK: the whole app runs on UAE time (UTC+4, no daylight saving), corrected by the Firebase server clock. */
 (function(){
 var N=Date,P=N.prototype,GZ=144e5,TZ='Asia/Dubai',off=0,ok=false,busy=false,last=0;
@@ -160,6 +160,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mb svg{width:22px;height:22px;fill:none;stroke:#000;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .nb{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff;box-sizing:content-box}
 .nt{display:flex;gap:12px;align-items:flex-start}.nt .dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none;background:var(--blue)}.nt .dot.r{background:var(--bad)}.nt .dot.w{background:#f59e0b}.nt .dot.g{background:var(--ok)}
+#pg .card{content-visibility:auto;contain-intrinsic-size:auto 96px}
+#ngate{z-index:90;display:flex;align-items:center;justify-content:center;text-align:center}#ngate .gi{max-width:420px;padding:28px}#ngate svg{width:56px;height:56px;stroke:#000;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}#ngate h2{margin:14px 0 8px;font-size:22px}#ngate p{color:var(--mut);margin:0 0 6px}#ngate .lk{background:none;border:0;color:var(--mut);margin-top:14px;font:inherit;font-weight:600;cursor:pointer}
+#pbn{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:99;max-width:520px;margin:0 auto;background:#000;color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px #0006;animation:sheetIn .24s}#pbn small{display:block;opacity:.75;margin-top:2px}
 </style></head><body>
 <div id="boot" class="spin"></div>
 
@@ -200,9 +203,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  <main id="dgb"></main>
  <div class="foot" data-foot style="padding-bottom:30px"></div>
 </div>
+
+<div id="ngate" class="sheet hide"><div class="gi"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg><h2 id="ng_t"></h2><p id="ng_s"></p><button class="btn" id="ng_on"></button><button class="lk" id="ng_out">Sign out</button></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script>
 const FB={apiKey:"AIzaSyDjIdRU9ZheXDQYmE-8onjE3Vow_cX7t44",authDomain:"saifnavastransportation.firebaseapp.com",projectId:"saifnavastransportation",storageBucket:"saifnavastransportation.firebasestorage.app",messagingSenderId:"858865289383",appId:"1:858865289383:web:750474764d16a68ec7f382"};
 const DOMAIN='driver.saifnavas.app',VER='v5',FROM='2026-11-01';
@@ -231,7 +237,7 @@ const ICON={info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path 
 auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
 auth.onAuthStateChanged(async u=>{
   UNS.forEach(f=>{try{f()}catch(e){}});UNS=[];$('#dlg').classList.add('hide');
-  if(!u){U=null;D=null;SCHD=[];SCHA=[];LK=null;DEPQ=[];DF={};KM=null;$('#prof').classList.add('hide');show('login');return}
+  if(!u){hideGate();U=null;D=null;SCHD=[];SCHA=[];LK=null;DEPQ=[];DF={};KM=null;$('#prof').classList.add('hide');show('login');return}
   U=u;WARNED=false;show('boot');ME={};CD=false;CV=true;
   try{const s=await db.collection('users').doc(u.uid).get();if(s.exists)ME=s.data()}catch(e){ME={_err:e.code||'error'}}
   if(ME.role=='dispatcher'){
@@ -239,20 +245,21 @@ auth.onAuthStateChanged(async u=>{
     else if(!ME.drv){await auth.signOut();alert('This dispatcher access is switched off. Contact the office.');return}
   }
   TB=[];if(CD)TB.push(['sched','Schedule']);if(CV)TB.push(['trips','Trips'],['cash','Cash'],['appr','Approvals'],['info','Info']);TAB=TB[0][0];
+  if(CV&&PUSH_ON){const r=await pushState(false);if(r!='ok'){showGate(r);return}hideGate()}
   buildNav();show('home');live(false,'Connecting…');paint();
   const err=e=>live(false,e.code=='permission-denied'?'Not allowed to read this data':'Connection problem');
   if(CV){
-    UNS.push(db.collection('driverapp').doc(u.uid).onSnapshot(s=>{D=s.exists?s.data():null;paint();expWarn();live(!s.metadata.fromCache,s.exists?(s.metadata.fromCache?'Offline · saved copy':'Live'):(CD?'Live':'No profile published yet'))},err));
-    UNS.push(db.collection('vaentry').where('uid','==',u.uid).onSnapshot(s=>{VAQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paint(true)},()=>{}));
-    UNS.push(db.collection('advreq').where('uid','==',u.uid).onSnapshot(s=>{ADQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paint()},()=>{}));
-    UNS.push(db.collection('depreq').where('uid','==',u.uid).onSnapshot(s=>{DEPQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paint()},()=>{}));
-    UNS.push(db.collection('schedule').where('uid','==',u.uid).onSnapshot(s=>{SCHD=s.docs.map(x=>Object.assign({id:x.id},x.data()));paint()},err));
-    UNS.push(db.collection('copybills').where('status','==','waiting').onSnapshot(s=>{CBW=s.docs.map(x=>Object.assign({id:x.id},x.data())).filter(x=>x.uid!=u.uid);paint()},()=>{}));
-    UNS.push(db.collection('kmlog').doc(u.uid).onSnapshot(s=>{KM=s.exists?s.data():null;paint()},()=>{}));
+    UNS.push(db.collection('driverapp').doc(u.uid).onSnapshot(s=>{D=s.exists?s.data():null;paintS();expWarn();live(!s.metadata.fromCache,s.exists?(s.metadata.fromCache?'Offline · saved copy':'Live'):(CD?'Live':'No profile published yet'))},err));
+    UNS.push(db.collection('vaentry').where('uid','==',u.uid).onSnapshot(s=>{VAQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS(true)},()=>{}));
+    UNS.push(db.collection('advreq').where('uid','==',u.uid).onSnapshot(s=>{ADQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS()},()=>{}));
+    UNS.push(db.collection('depreq').where('uid','==',u.uid).onSnapshot(s=>{DEPQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS()},()=>{}));
+    UNS.push(db.collection('schedule').where('uid','==',u.uid).onSnapshot(s=>{SCHD=s.docs.map(x=>Object.assign({id:x.id},x.data()));paintS()},err));
+    UNS.push(db.collection('copybills').where('status','==','waiting').onSnapshot(s=>{CBW=s.docs.map(x=>Object.assign({id:x.id},x.data())).filter(x=>x.uid!=u.uid);paintS()},()=>{}));
+    UNS.push(db.collection('kmlog').doc(u.uid).onSnapshot(s=>{KM=s.exists?s.data():null;paintS()},()=>{}));
   }
   if(CD){
     const since=ymd(new Date(Date.now()-60*864e5));
-    UNS.push(db.collection('schedule').where('date','>=',since).onSnapshot(s=>{SCHA=s.docs.map(x=>Object.assign({id:x.id},x.data()));live(!s.metadata.fromCache,s.metadata.fromCache?'Offline · saved copy':'Live');paint()},err));
+    UNS.push(db.collection('schedule').where('date','>=',since).onSnapshot(s=>{SCHA=s.docs.map(x=>Object.assign({id:x.id},x.data()));live(!s.metadata.fromCache,s.metadata.fromCache?'Offline · saved copy':'Live');paintS()},err));
     UNS.push(db.collection('lookup').doc('dispatch').onSnapshot(s=>{LK=s.exists?s.data():{}},()=>{}));
   }
   if(!window._iv)window._iv=setInterval(()=>{if(U){const n=ymd(new Date());if(n!=TODAY){if(SEL==TODAY)SEL=n;TODAY=n}paint(true)}},60000);
@@ -397,7 +404,7 @@ function infoHtml(){if(!D)return EMP('Your profile is not ready yet','The office
 
 
 /* ---------- notifications (system generated) ---------- */
-function notifs(){const L=[];if(!D)return L;
+function notifsAll(){const L=[];tripN(L);if(!D)return L;
   const dc=(D.docs||[]).filter(x=>x.n!=null),ex=dc.filter(x=>x.n<0).sort((p,q)=>p.n-q.n),du=dc.filter(x=>x.n>=0&&x.n<=30).sort((p,q)=>p.n-q.n);
   ex.forEach(x=>L.push({lv:'r',t:x.l+' has expired',s:'Expired '+(-x.n)+' day'+(x.n==-1?'':'s')+' ago'+(x.no?' · No. '+x.no:'')+'. Send the new document to the office to update your details.',go:'doc'}));
   if(du.length)L.push({lv:'w',t:du.length+' document'+(du.length==1?' is':'s are')+' going to expire soon',s:'Upcoming due within 30 days. Arrange the renewal in time.',go:'doc'});
@@ -409,10 +416,58 @@ function notifs(){const L=[];if(!D)return L;
   if(DEPQ.some(r=>depSt(r)=='approved'))L.push({lv:'w',t:'Cash deposit approved',s:'Enter the 6-digit PIN given by the accountant to complete it.',go:'cash'});
   const ci=(((D.cash)||{}).items||[]).filter(t=>(+t.pend||0)>0);if(ci.length)L.push({lv:'b',t:'Cash pending to deposit · AED '+fmt(D.cash.total),s:ci.length+' trip'+(ci.length==1?'':'s')+' with cash not yet handed over.',go:'cash'});
   const o={r:0,w:1,b:2,g:3};return L.sort((p,q)=>o[p.lv]-o[q.lv])}
-function bellPaint(){const L=notifs(),n=L.filter(x=>x.lv=='r'||x.lv=='w').length,c=$('#bellc');if(c){c.textContent=n>9?'9+':n;c.classList.toggle('hide',!n)}}
-function openNotif(){const L=notifs();$('#dt').textContent='Notifications';
-  $('#dgb').innerHTML=L.length?L.map((x,i)=>'<div class="card"><div class="nt"><span class="dot '+x.lv+'"></span><div style="flex:1"><b>'+esc(x.t)+'</b><div class="sub" style="margin-top:3px">'+esc(x.s||'')+'</div>'+(x.go&&(x.go=='doc'||x.go=='va'||TB.some(t=>t[0]==x.go))?'<button class="sm" style="margin-top:10px" data-a="ngo" data-v="'+x.go+'">View</button>':'')+'</div></div></div>').join(''):EMP('No notifications','Nothing needs your attention right now.');
+function bellPaint(){const n=notifs().length,c=$('#bellc');if(c){c.textContent=n>9?'9+':n;c.classList.toggle('hide',!n)}try{n?navigator.setAppBadge&&navigator.setAppBadge(n):navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}}
+function openNotif(){const L=notifs();NSHOWN=L;NOP=true;$('#dt').textContent='Notifications';
+  $('#dgb').innerHTML=L.length?L.map((x,i)=>'<div class="card"><div class="nt"><span class="dot '+x.lv+'"></span><div style="flex:1"><b>'+esc(x.t)+'</b><div class="sub" style="margin-top:3px">'+esc(x.s||'')+'</div>'+(x.go&&(x.go=='doc'||x.go=='va'||TB.some(t=>t[0]==x.go))?'<button class="sm" style="margin-top:10px" data-a="ngo" data-v="'+x.go+'">View</button>':'')+'</div></div></div>').join(''):EMP('No new notifications','You are all caught up.');
   $('#dlg').classList.remove('hide')}
+
+/* ---------- new-notification memory (closing the panel clears what was shown) ---------- */
+let NSHOWN=[],NOP=false;
+const nk=x=>x.lv+'|'+x.t+'|'+(x.s||''),NKEY=()=>'sn_nseen_'+(U?U.uid:'');
+function nseen(){try{return JSON.parse(localStorage.getItem(NKEY())||'{}')}catch(e){return{}}}
+function notifs(){const sn=nseen();return notifsAll().filter(x=>!sn[nk(x)])}
+function closeNotif(){if(!NOP)return;NOP=false;const sn=nseen(),live={};notifsAll().forEach(x=>{const k=nk(x);if(sn[k]||NSHOWN.some(y=>nk(y)==k))live[k]=1});try{localStorage.setItem(NKEY(),JSON.stringify(live))}catch(e){}NSHOWN=[];bellPaint()}
+function tripN(L){const t=Date.now()-3*864e5;SCHD.filter(s=>isNew(s)&&(s._ts||s.at||0)>t).forEach(s=>L.push({lv:'w',t:'New trip · '+fsh(s.date)+' '+(s.time||''),s:[s.customer,[s.from,s.to].filter(Boolean).join(' → ')].filter(Boolean).join(' · '),go:'trips'}))}
+/* ---------- push notifications (FCM web push; works with the app closed) ---------- */
+const VAPID='BAGjGXDTs2xqyoEM79qnMkDstc8-7hvgFO74AC_YAy7vxkWpOhwzHGiFvMFH-uS5W5sHfWJert6gAcDRSyZ0lC0',PUSH_ON=!!VAPID,STAND=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
+let MSG=null,SWR=null,MURL=null;
+const hsh=s=>{let x=5381;for(let i=0;i<s.length;i++)x=((x<<5)+x+s.charCodeAt(i))>>>0;return x.toString(36)};
+const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+function pushReg(){return SWR||(SWR=navigator.serviceWorker.register('driver-sw.js',{scope:location.pathname.endsWith('/')?location.pathname:location.pathname,updateViaCache:'none'}).then(r=>navigator.serviceWorker.ready.then(()=>r)))}
+if('serviceWorker' in navigator)addEventListener('load',()=>{pushReg().catch(()=>{})});
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){return ''}};
+async function pushSync(){try{if(!PUSH_ON||!U)return false;const reg=await pushReg();MSG=MSG||firebase.messaging();
+  const tok=await MSG.getToken({vapidKey:VAPID,serviceWorkerRegistration:reg});if(!tok)return false;
+  const k='sn_ptok_'+U.uid,old=LS(k),at=+LS(k+'_t')||0;
+  if(tok!==old||Date.now()-at>6048e5){await db.collection('pushtokens').doc(U.uid+'_'+hsh(tok)).set({uid:U.uid,token:tok,plat:IOS?'ios':/android/i.test(navigator.userAgent)?'android':'web',ua:navigator.userAgent.slice(0,120),at:Date.now()});
+    if(old&&old!==tok)db.collection('pushtokens').doc(U.uid+'_'+hsh(old)).delete().catch(()=>{});LS(k,tok);LS(k+'_t',String(Date.now()))}
+  if(!MSG._h){MSG._h=1;MSG.onMessage(p=>inApp(p.data||{}))}return true}catch(e){return false}}
+async function pushState(ask){
+  if(!pushSupported())return IOS&&!STAND?'ios':'nosup';if(IOS&&!STAND)return 'ios';
+  let p=Notification.permission;if(p=='default'&&ask){try{p=await Notification.requestPermission()}catch(e){p='default'}}
+  if(p=='denied')return 'denied';if(p!='granted')return 'need';
+  if(LS('sn_ptok_'+(U&&U.uid))&&!ask){pushSync();return 'ok'}
+  if(!navigator.onLine&&!ask)return 'ok';
+  const r=await Promise.race([pushSync(),new Promise(f=>setTimeout(()=>f(false),12000))]);return r?'ok':'err'}
+async function pushDrop(){try{const k='sn_ptok_'+(U&&U.uid),t=LS(k);if(t){await Promise.race([db.collection('pushtokens').doc(U.uid+'_'+hsh(t)).delete(),new Promise(f=>setTimeout(f,3000))]);LS(k,null);LS(k+'_t',null)}if(MSG)MSG.deleteToken().catch(()=>{})}catch(e){}}
+function showGate(r){const IOSN=' Settings › Notifications › Driver App.',AND=' Phone Settings › Apps › this app › Notifications (or Chrome menu › Site settings › Notifications).';
+  const M={need:['Turn on notifications','Trips from the office must reach you instantly, even when the app is closed. You need to allow notifications to use this app.','Turn on notifications'],
+   denied:['Notifications are blocked','Allow notifications for this app in your phone settings:'+(IOS?IOSN:AND)+' Then come back and tap the button.','I have turned it on'],
+   ios:['Install the app first','On iPhone, notifications work only from the Home Screen app (iOS 16.4 or newer). Tap Share in Safari, choose “Add to Home Screen”, open the app from your Home Screen and sign in.','Check again'],
+   nosup:['Browser not supported','This browser cannot receive notifications. Use Chrome on Android, or Safari on iPhone with the app added to the Home Screen.','Check again'],
+   err:['Could not turn on notifications','Check your internet connection and try again.','Try again']}[r]||[];
+  $('#ng_t').textContent=M[0];$('#ng_s').textContent=M[1];$('#ng_on').textContent=M[2];$('#ngate').classList.remove('hide');$('#boot').classList.add('hide');$('#ng_on').disabled=false}
+function hideGate(){$('#ngate').classList.add('hide')}
+$('#ng_on').onclick=async()=>{const b=$('#ng_on');b.disabled=true;const r=await pushState(true);if(r=='ok')location.reload();else showGate(r)};
+$('#ng_out').onclick=async()=>{await pushDrop();auth.signOut()};
+document.addEventListener('visibilitychange',async()=>{if(document.hidden||!U||!CV||!PUSH_ON)return;const r=await pushState(false);if(r!='ok')showGate(r);else if(!$('#ngate').classList.contains('hide'))location.reload()});
+function inApp(d){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}const o=$('#pbn');if(o)o.remove();const e=document.createElement('div');e.id='pbn';e.innerHTML='<b>'+esc(d.title||'Notification')+'</b><small>'+esc(d.body||'')+'</small>';e.onclick=()=>{e.remove();TAB='trips';paint();scrollTo(0,0)};document.body.appendChild(e);setTimeout(()=>e.remove(),9000);paintS(true)}
+async function pushDriver(s,kind){try{if(!s||!s.uid)return;if(MURL===null){const c=await db.collection('lookup').doc('mail').get();MURL=(c.exists&&c.data().url)||''}if(!MURL)return;
+  const head={new:'New trip',upd:'Trip changed',can:'Trip cancelled'}[kind];if(!head)return;
+  const body=[fsh(s.date)+' '+(s.time||''),s.customer,[s.from,s.to].filter(Boolean).join(' → ')].filter(Boolean).join(' · ');
+  await fetch(MURL,{method:'POST',body:JSON.stringify({a:'push',uid:s.uid,kind:kind,title:head,body:body,tripDate:s.date,t:await auth.currentUser.getIdToken()})})}catch(e){}}
+/* coalesce bursts of live updates into one render per frame */
+let PQ=0,PQQ=true;function paintS(q){PQQ=PQQ&&!!q;if(PQ)return;PQ=requestAnimationFrame(()=>{PQ=0;const z=PQQ;PQQ=true;paint(z)})}
 
 /* ---------- documents (all details + Drive link) ---------- */
 function docHtml(){const L=(D.docs||[]).slice().sort((p,q)=>(p.n==null?1e9:p.n)-(q.n==null?1e9:q.n)),ex=L.filter(x=>x.n!=null&&x.n<0);
@@ -480,7 +535,7 @@ function openForm(id){
 }
 /* ---------- trip emails to the driver (sent by the office Apps Script) ---------- */
 function mailNote(t){const e=document.createElement('div');e.textContent=t;e.style.cssText='position:fixed;left:16px;right:16px;bottom:100px;max-width:520px;margin:auto;background:#111;color:#fff;padding:12px 16px;border-radius:12px;font-size:13px;z-index:99';document.body.appendChild(e);setTimeout(()=>e.remove(),6000)}
-async function mailDriver(s,kind){let ok=false,err='',subject='';
+async function mailDriver(s,kind){pushDriver(s,kind);let ok=false,err='',subject='';
   try{const c=await db.collection('lookup').doc('mail').get(),url=c.exists&&c.data().url;if(!url||!s.uid)return;
     try{const mc=await db.collection('lookup').doc('mailcfg').get(),cf=(mc.exists&&mc.data().cfg)||{};if(cf.mailOn===false||(cf.cats&&cf.cats['trip_'+kind]===false))return}catch(e){}
     const day=fdt(s.date),head={new:'New trip',upd:'Trip changed',can:'Trip cancelled'}[kind];subject=head+': '+day+' '+(s.time||'')+' - '+(s.customer||'');
@@ -695,7 +750,7 @@ document.addEventListener('click',e=>{
   else if(a=='depsub')depReq();
   else if(a=='depback'){DSEL=null;paint()}
   else if(a=='wok')$('#dlg').classList.add('hide');
-  else if(a=='ngo'){$('#dlg').classList.add('hide');if(v=='doc'||v=='va'){TAB='info';IV=v}else TAB=v;paint();scrollTo(0,0)}
+  else if(a=='ngo'){$('#dlg').classList.add('hide');closeNotif();if(v=='doc'||v=='va'){TAB='info';IV=v}else TAB=v;paint();scrollTo(0,0)}
   else if(a=='vanew')openVa();
   else if(a=='vasave')saveVa();
   else if(a=='vadel'){if(confirm('Withdraw this entry?'))db.collection('vaentry').doc(id).delete().catch(()=>alert('Could not withdraw. The accountant may already have handled it.'))}
@@ -709,7 +764,7 @@ document.addEventListener('click',e=>{
   else if(a=='pm'){DN.pm=v;drawPay()}
   else if(a=='dsave')saveDone();
 });
-$('#dx').onclick=()=>$('#dlg').classList.add('hide');
+$('#dx').onclick=()=>{$('#dlg').classList.add('hide');closeNotif()};
 $('#avb').onclick=()=>{$('#prof').classList.remove('hide')};$('#bellb').onclick=openNotif;$('#pc').onclick=()=>$('#prof').classList.add('hide');
 async function login(){
   const u=$('#u').value.trim().toLowerCase().replace(/\s+/g,''),p=$('#p').value;$('#e').textContent='';
@@ -721,7 +776,7 @@ async function login(){
 }
 $('#go').onclick=login;$('#p').onkeydown=e=>{if(e.key=='Enter')login()};
 $('#sh').onclick=()=>{const p=$('#p'),h=p.type=='password';p.type=h?'text':'password';$('#sh').textContent=h?'Hide':'Show'};
-$('#out').onclick=()=>auth.signOut();
+$('#out').onclick=async()=>{await pushDrop();auth.signOut()};
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;let dip=null;
 function inst(html,cb){['#inst','#inst2'].forEach(s=>{const b=$(s);b.classList.remove('hide');b.innerHTML=html});if(cb)cb()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;if(!standalone)inst('<b>Install this app</b><div class="sub">Add it to your home screen for quick access.</div><button class="btn" data-i style="margin-top:12px">Install</button>',()=>document.querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{dip.prompt();await dip.userChoice;dip=null;['#inst','#inst2'].forEach(s=>$(s).classList.add('hide'))}))});
