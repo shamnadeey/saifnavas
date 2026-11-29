@@ -245,7 +245,7 @@ auth.onAuthStateChanged(async u=>{
     else if(!ME.drv){await auth.signOut();alert('This dispatcher access is switched off. Contact the office.');return}
   }
   TB=[];if(CD)TB.push(['sched','Schedule']);if(CV)TB.push(['trips','Trips'],['cash','Cash'],['appr','Approvals'],['info','Info']);TAB=TB[0][0];
-  if(CV&&PUSH_ON){const r=await pushState(false);if(r!='ok'){showGate(r);return}hideGate()}
+  if(CV){const r=await pushState(false);if(r!='ok'){showGate(r);return}hideGate()}
   buildNav();show('home');live(false,'Connecting…');paint();
   const err=e=>live(false,e.code=='permission-denied'?'Not allowed to read this data':'Connection problem');
   if(CV){
@@ -429,7 +429,7 @@ function notifs(){const sn=nseen();return notifsAll().filter(x=>!sn[nk(x)])}
 function closeNotif(){if(!NOP)return;NOP=false;const sn=nseen(),live={};notifsAll().forEach(x=>{const k=nk(x);if(sn[k]||NSHOWN.some(y=>nk(y)==k))live[k]=1});try{localStorage.setItem(NKEY(),JSON.stringify(live))}catch(e){}NSHOWN=[];bellPaint()}
 function tripN(L){const t=Date.now()-3*864e5;SCHD.filter(s=>isNew(s)&&(s._ts||s.at||0)>t).forEach(s=>L.push({lv:'w',t:'New trip · '+fsh(s.date)+' '+(s.time||''),s:[s.customer,[s.from,s.to].filter(Boolean).join(' → ')].filter(Boolean).join(' · '),go:'trips'}))}
 /* ---------- push notifications (FCM web push; works with the app closed) ---------- */
-const VAPID='BAGjGXDTs2xqyoEM79qnMkDstc8-7hvgFO74AC_YAy7vxkWpOhwzHGiFvMFH-uS5W5sHfWJert6gAcDRSyZ0lC0',PUSH_ON=!!VAPID,STAND=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
+const VAPID='BAGjGXDTs2xqyoEM79qnMkDstc8-7hvgFO74AC_YAy7vxkWpOhwzHGiFvMFH-uS5W5sHfWJert6gAcDRSyZ0lC0',PUSH_ON=!!VAPID,STAND=['standalone','fullscreen','minimal-ui'].some(m=>matchMedia('(display-mode: '+m+')').matches)||navigator.standalone===true||String(document.referrer).indexOf('android-app://')==0,IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
 let MSG=null,SWR=null,MURL=null;
 const hsh=s=>{let x=5381;for(let i=0;i<s.length;i++)x=((x<<5)+x+s.charCodeAt(i))>>>0;return x.toString(36)};
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -442,25 +442,32 @@ async function pushSync(){try{if(!PUSH_ON||!U)return false;const reg=await pushR
   if(tok!==old||Date.now()-at>6048e5){await db.collection('pushtokens').doc(U.uid+'_'+hsh(tok)).set({uid:U.uid,token:tok,plat:IOS?'ios':/android/i.test(navigator.userAgent)?'android':'web',ua:navigator.userAgent.slice(0,120),at:Date.now()});
     if(old&&old!==tok)db.collection('pushtokens').doc(U.uid+'_'+hsh(old)).delete().catch(()=>{});LS(k,tok);LS(k+'_t',String(Date.now()))}
   if(!MSG._h){MSG._h=1;MSG.onMessage(p=>inApp(p.data||{}))}return true}catch(e){return false}}
-async function pushState(ask){
+async function pushState0(ask){
   if(!pushSupported())return IOS&&!STAND?'ios':'nosup';if(IOS&&!STAND)return 'ios';
   let p=Notification.permission;if(p=='default'&&ask){try{p=await Notification.requestPermission()}catch(e){p='default'}}
   if(p=='denied')return 'denied';if(p!='granted')return 'need';
   if(LS('sn_ptok_'+(U&&U.uid))&&!ask){pushSync();return 'ok'}
   if(!navigator.onLine&&!ask)return 'ok';
   const r=await Promise.race([pushSync(),new Promise(f=>setTimeout(()=>f(false),12000))]);return r?'ok':'err'}
+const MOBILE=IOS||/android/i.test(navigator.userAgent);let GS='';
+async function pushState(ask){const r=PUSH_ON?await pushState0(ask):'ok';if(r!='ok')return r;return(STAND||!MOBILE)?'ok':'install'}
 async function pushDrop(){try{const k='sn_ptok_'+(U&&U.uid),t=LS(k);if(t){await Promise.race([db.collection('pushtokens').doc(U.uid+'_'+hsh(t)).delete(),new Promise(f=>setTimeout(f,3000))]);LS(k,null);LS(k+'_t',null)}if(MSG)MSG.deleteToken().catch(()=>{})}catch(e){}}
-function showGate(r){const IOSN=' Settings › Notifications › Driver App.',AND=' Phone Settings › Apps › this app › Notifications (or Chrome menu › Site settings › Notifications).';
+function showGate(r){GS=r;const IOSN=' Settings › Notifications › Driver App.',AND=' Phone Settings › Apps › this app › Notifications (or Chrome menu › Site settings › Notifications).';
   const M={need:['Turn on notifications','Trips from the office must reach you instantly, even when the app is closed. You need to allow notifications to use this app.','Turn on notifications'],
    denied:['Notifications are blocked','Allow notifications for this app in your phone settings:'+(IOS?IOSN:AND)+' Then come back and tap the button.','I have turned it on'],
    ios:['Install the app first','On iPhone, notifications work only from the Home Screen app (iOS 16.4 or newer). Tap Share in Safari, choose “Add to Home Screen”, open the app from your Home Screen and sign in.','Check again'],
    nosup:['Browser not supported','This browser cannot receive notifications. Use Chrome on Android, or Safari on iPhone with the app added to the Home Screen.','Check again'],
-   err:['Could not turn on notifications','Check your internet connection and try again.','Try again']}[r]||[];
+   err:['Could not turn on notifications','Check your internet connection and try again.','Try again'],
+   install:dip?['Add to Home Screen','Notifications are on. One last step: add this app to your Home Screen so it opens like a normal app.','Add to Home Screen']:['Add to Home Screen','Notifications are on. One last step: add this app to your Home Screen. Open the browser menu (⋮) and tap “Install app” or “Add to Home screen”, then open the app from its Home Screen icon and sign in.','Check again'],
+   installed:['App added','Now close this page and open the app from its icon on your Home Screen. Sign in there to continue.','Check again']}[r]||[];
   $('#ng_t').textContent=M[0];$('#ng_s').textContent=M[1];$('#ng_on').textContent=M[2];$('#ngate').classList.remove('hide');$('#boot').classList.add('hide');$('#ng_on').disabled=false}
 function hideGate(){$('#ngate').classList.add('hide')}
-$('#ng_on').onclick=async()=>{const b=$('#ng_on');b.disabled=true;const r=await pushState(true);if(r=='ok')location.reload();else showGate(r)};
+$('#ng_on').onclick=async()=>{const b=$('#ng_on');b.disabled=true;
+  if(GS=='install'&&dip){try{dip.prompt();const c=await dip.userChoice;dip=null;if(c&&c.outcome=='accepted'){showGate('installed');return}}catch(e){dip=null}showGate('install');return}
+  const r=await pushState(true);if(r=='ok')location.reload();else showGate(r)};
+addEventListener('appinstalled',()=>{if(U&&CV&&!STAND)showGate('installed')});
 $('#ng_out').onclick=async()=>{await pushDrop();auth.signOut()};
-document.addEventListener('visibilitychange',async()=>{if(document.hidden||!U||!CV||!PUSH_ON)return;const r=await pushState(false);if(r!='ok')showGate(r);else if(!$('#ngate').classList.contains('hide'))location.reload()});
+document.addEventListener('visibilitychange',async()=>{if(document.hidden||!U||!CV)return;const r=await pushState(false);if(r!='ok')showGate(r);else if(!$('#ngate').classList.contains('hide'))location.reload()});
 function inApp(d){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}const o=$('#pbn');if(o)o.remove();const e=document.createElement('div');e.id='pbn';e.innerHTML='<b>'+esc(d.title||'Notification')+'</b><small>'+esc(d.body||'')+'</small>';e.onclick=()=>{e.remove();TAB='trips';paint();scrollTo(0,0)};document.body.appendChild(e);setTimeout(()=>e.remove(),9000);paintS(true)}
 async function pushDriver(s,kind){try{if(!s||!s.uid)return;if(MURL===null){const c=await db.collection('lookup').doc('mail').get();MURL=(c.exists&&c.data().url)||''}if(!MURL)return;
   const head={new:'New trip',upd:'Trip changed',can:'Trip cancelled'}[kind];if(!head)return;
