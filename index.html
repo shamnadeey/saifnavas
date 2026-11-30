@@ -4532,7 +4532,7 @@ var SVT=[{k:'oil',n:'Engine oil',iv:10000},{k:'gear',n:'Gear oil',iv:80000},{k:'
 var KMV={},SV={},SDP={},started=0,tried={};
 var nf=function(n){return Math.round(+n||0).toLocaleString('en-US')},soon=function(t){return Math.min(1000,t.iv/10)};
 function rows(){var ks={};Object.keys(KMV).forEach(function(k){ks[k]=1});try{VE.forEach(function(v){var k=vk(v);if(k)ks[k]=1})}catch(e){}Object.keys(SV).forEach(function(k){ks[k]=1});
- return Object.keys(ks).map(function(k){var g=KMV[k]||null,s=SV[k]||{},nm=(function(){try{var f=VE.find(function(v){return vk(v)==k});if(f)return f}catch(e){}return (g&&g.veh)||s.veh||k})(),cur=g?(+g.km||0):null;
+ return Object.keys(ks).map(function(k){var g=KMV[k]&&+KMV[k].km>0?KMV[k]:null,s=SV[k]||{},nm=(function(){try{var f=VE.find(function(v){return vk(v)==k});if(f)return f}catch(e){}return (g&&g.veh)||s.veh||k})(),cur=g?(+g.km||0):null;
   var sv=SVT.map(function(t){var l=s[t.k]&&typeof s[t.k].km=='number'?s[t.k].km:null;if(l==null)return{t:t,set:false};var nx=l+t.iv,rem=cur==null?null:nx-cur;return{t:t,set:true,last:l,next:nx,rem:rem,st:rem==null?'ok':rem<=0?'due':rem<=soon(t)?'soon':'ok'}});
   return{k:k,name:nm,g:g,s:s,cur:cur,sv:sv}}).sort(function(a,b){return String(a.name)<String(b.name)?-1:1})}
 function dueList(){var o=[];rows().forEach(function(r){r.sv.forEach(function(x){if(x.set&&x.st=='due')o.push({r:r,x:x})})});return o}
@@ -4602,12 +4602,12 @@ setInterval(start,3000);
 const office=window.auditV;if(typeof office!='function')return;
 let SRC='office',L=[],UN=null,ERR='',Q='',BUSY=false;
 const own=()=>{try{return !!(fbAuth&&fbAuth.currentUser&&fbAuth.currentUser.uid===OWNER_UID)}catch(e){return false}};
-const NAME={sched:'Trip scheduled',edit:'Trip edited',cancel:'Trip cancelled',accept:'Trip accepted',start:'Trip started',done:'Trip completed',correct:'Amounts corrected',flag:'Correction requested'};
-const REV=['sched','edit','cancel','accept','start','done'];
+const NAME={sched:'Trip scheduled',edit:'Trip edited',cancel:'Trip cancelled',accept:'Trip accepted',start:'Trip started',done:'Trip completed',km:'Vehicle km entered',correct:'Amounts corrected',flag:'Correction requested'};
+const REV=['sched','edit','cancel','accept','start','done','km'];
 const F={driver:'Driver',date:'Date',time:'Time',customer:'Customer',company:'Company',from:'From',to:'To',type:'Type',veh:'Vehicle no',vname:'Vehicle name',note:'Location & note',status:'Status',bill:'Bill',cbill:'Copy bill',obill:'Original bill',charge:'Charge',fuel:'Fuel',salik:'Salik',parking:'Parking',paid:'Paid',pm:'Paid by',cpr:'Copy pair',fnote:'Reason'};
 const isNewT=d=>!d.status||d.status=='scheduled'||d.status=='accepted';
 const val=v=>v==null||v===''?'—':String(v);
-const diff=l=>(l.items||[]).map(i=>{const a=i.before,b=i.after,who=esc((b||a||{}).driver||'');
+const diff=l=>l.act=='km'?(l.items||[]).map(i=>'<div><b>'+esc(i.after.veh)+'</b>: '+esc(val(i.before&&i.before.km))+' → '+esc(val(i.after.km))+' km</div>').join(''):(l.items||[]).map(i=>{const a=i.before,b=i.after,who=esc((b||a||{}).driver||'');
   if(!a)return '<div><b>'+who+'</b>: new trip</div>';if(!b)return '<div><b>'+who+'</b>: trip removed</div>';
   const c=Object.keys(F).filter(k=>val(a[k])!=val(b[k])).map(k=>F[k]+': '+esc(val(a[k]))+' → '+esc(val(b[k])));
   return c.length?'<div><b>'+who+'</b>: '+c.join(', ')+'</div>':''}).join('');
@@ -4615,22 +4615,39 @@ const switcher=()=>'<div style="display:flex;gap:8px;margin-bottom:12px">'+[['of
 const onPage=()=>!!document.getElementById('audDrv');
 function listen(){if(UN)return;ERR='';UN=db.collection('drvlog').orderBy('at','desc').limit(500).onSnapshot(sn=>{L=sn.docs.map(d=>Object.assign({id:d.id},d.data()));ERR='';if(onPage())rows()},e=>{ERR=e.code||String(e);UN=null;if(onPage())rows()})}
 function rows(){
-  const q=Q.toLowerCase(),R=L.filter(l=>!q||[l.who,NAME[l.act],l.trip].join(' ').toLowerCase().includes(q));
+  const q=Q.toLowerCase(),R=L.filter(l=>!(l.act=='km'&&!(+(((l.items||[])[0]||{}).after||{}).km>0))).filter(l=>!q||[l.who,NAME[l.act],l.trip].join(' ').toLowerCase().includes(q));
   document.getElementById('audRows').innerHTML=ERR?'<p class="note">Could not read the driver app log ('+esc(ERR)+'). Publish the new Firestore rules, then open this tab again.</p>':
     !R.length?'<p class="note">No driver app entries yet.</p>':
     '<div class="note" style="margin-bottom:8px">'+R.length+' entries (latest 500)</div><div class="tw"><table><tr><th>Time</th><th>By</th><th>Action</th><th>Trip</th><th>Changes</th><th></th></tr>'+
     R.map(l=>'<tr><td>'+esc(new Date(l.at).toLocaleString('en-GB'))+'</td><td>'+esc(l.who||'')+'</td><td><b>'+esc(NAME[l.act]||l.act)+'</b></td><td>'+esc(l.trip||'')+'</td><td>'+diff(l)+'</td><td>'+(l.rev?'<span class="note">Reversed by '+esc(l.revBy||'')+'</span>':REV.includes(l.act)?'<button class="btn g" onclick="audRev(\''+l.id+'\')">Reverse</button>':'<span class="note">View only</span>')+'</td></tr>').join('')+'</table></div>';
 }
 function driverV(){
-  $('#view').innerHTML=switcher()+'<div class="card" id="audDrv"><h3 style="margin-bottom:6px">Driver app log</h3><div class="note" style="margin-bottom:10px">Reverse takes a trip back one step. Reverse the latest action of a trip first. Verified (posted) trips cannot be reversed.</div><input id="audQ" placeholder="Search driver, customer, action" value="'+esc(Q)+'" style="margin-bottom:10px"><div id="audRows"><p class="note">Loading…</p></div></div>';
+  $('#view').innerHTML=switcher()+'<div class="card" id="audDrv"><h3 style="margin-bottom:6px">Driver app log</h3><div class="note" style="margin-bottom:10px">Reverse takes a trip or km entry back one step. Reverse the latest action first. Verified (posted) trips cannot be reversed.</div><input id="audQ" placeholder="Search driver, customer, action" value="'+esc(Q)+'" style="margin-bottom:10px"><div id="audRows"><p class="note">Loading…</p></div></div>';
   document.getElementById('audQ').oninput=e=>{Q=e.target.value;rows()};
   listen();if(L.length||ERR)rows();
 }
 window.auditV=function(){if(!own())return office.apply(this,arguments);if(SRC=='driver')return driverV();const r=office.apply(this,arguments);$('#view').insertAdjacentHTML('afterbegin',switcher());return r};
 window.audSrc=function(x){SRC=x;auditV()};
 
+/* wrong meter reading: put back the previous one, for the vehicle and for the driver's own km log */
+async function reverseKm(l){
+  const i=l.items[0],del=firebase.firestore.FieldValue.delete();
+  await db.runTransaction(async tx=>{
+    const lref=db.collection('drvlog').doc(l.id),vref=db.collection('vehkm').doc(i.id),kref=db.collection('kmlog').doc(l.uid);
+    const ls=await tx.get(lref),vs=await tx.get(vref),ks=await tx.get(kref);
+    if(!ls.exists||ls.data().rev)throw new Error('Already reversed.');
+    const cur=vs.exists?vs.data():null,k=ks.exists?ks.data():null;
+    if(cur&&+cur.km>0&&(cur.uid!=l.uid||cur.at!=i.after.at))throw new Error('A newer reading exists for this vehicle, so this one cannot be reversed.');
+    if(cur){if(i.before&&+i.before.km>0)tx.set(vref,i.before);else tx.delete(vref)}
+    if(k){const w=i.log||{},u={days:{[i.key]:w.day||del},veh:{[i.id]:w.veh||del},_ts:Date.now()};
+      if(k.last&&k.last.at==i.after.at)u.last=w.last||del;
+      tx.set(kref,u,{merge:true})}
+    tx.update(lref,{rev:true,revBy:BY(),revAt:Date.now()});
+  });
+}
 async function reverse(l){
   const col=db.collection('schedule'),del=firebase.firestore.FieldValue.delete(),ids=l.ids||[];
+  if(l.act=='km')return reverseKm(l);
   /* a later action on the same trip must be reversed first */
   for(const id of ids){const sn=await db.collection('drvlog').where('ids','array-contains',id).get();
     if(sn.docs.some(d=>{const x=d.data();return d.id!=l.id&&!x.rev&&x.at>l.at&&REV.includes(x.act)}))throw new Error('A later action exists on this trip. Reverse that one first.')}

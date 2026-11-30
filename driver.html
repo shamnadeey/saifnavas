@@ -275,8 +275,8 @@ function live(on,t){const l=$('#lv');l.className='pill '+(on?'g':'w');l.textCont
 /* ---------- vehicle KM (one meter reading per vehicle per day) ---------- */
 const vk=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const kmKey=(d,v)=>d+'_'+vk(v);
-const kmDay=(d,v)=>((KM&&KM.days)||{})[kmKey(d,v)]||null;
-function kmPrev(v,before){let best=null;const k=vk(v),days=(KM&&KM.days)||{};Object.keys(days).forEach(key=>{const e=days[key]||{},d=key.slice(0,10);if(vk(e.veh)!==k||d>=before)return;if(!best||d>best.d||(d==best.d&&e.km>best.km))best={d:d,km:+e.km}});const pv=((KM&&KM.veh)||{})[k];if(pv&&pv.date<before&&(!best||pv.date>best.d))best={d:pv.date,km:+pv.km};const g=VKC[k];if(g&&g.date<before&&(!best||g.date>=best.d))best={d:g.date,km:+g.km};return best}
+const kmDay=(d,v)=>{const e=((KM&&KM.days)||{})[kmKey(d,v)];return e&&+e.km>0?e:null};
+function kmPrev(v,before){let best=null;const k=vk(v),days=(KM&&KM.days)||{};Object.keys(days).forEach(key=>{const e=days[key]||{},d=key.slice(0,10);if(vk(e.veh)!==k||d>=before||!(+e.km>0))return;if(!best||d>best.d||(d==best.d&&e.km>best.km))best={d:d,km:+e.km}});const pv=((KM&&KM.veh)||{})[k];if(pv&&+pv.km>0&&pv.date<before&&(!best||pv.date>best.d))best={d:pv.date,km:+pv.km};const g=VKC[k];if(g&&+g.km>0&&g.date<before&&(!best||g.date>=best.d))best={d:g.date,km:+g.km};return best}
 const VKC={};
 async function loadVk(v){const k=vk(v);if(!k)return null;try{const s=await db.collection('vehkm').doc(k).get();VKC[k]=s.exists?s.data():null}catch(e){VKC[k]=undefined}return VKC[k]}
 /* service due (oil 10,000 km, gear oil 80,000 km, tyre rotation 15,000 km): office records the last service km in vehsvc */
@@ -287,13 +287,18 @@ function svcState(k){const s=SVD[k]||{},g=VKC[k],mv=((KM&&KM.veh)||{})[k],cur=Ma
 function svcDueN(){let n=0;svcKeys().forEach(k=>svcState(k).items.forEach(x=>{if(x.set&&x.st=='due')n++}));return n}
 function svcHtml(){const ks=svcKeys();if(!ks.length)return '';svcWatch();const days=(KM&&KM.days)||{},nm=k=>{let r='';Object.keys(days).forEach(d=>{if(vk(days[d].veh)==k)r=days[d].veh});return r||((KM&&KM.last&&vk(KM.last.veh)==k)?KM.last.veh:k)};
   return '<div class="sub2" style="margin-top:14px">Service due \u00b7 your vehicles</div>'+ks.map(k=>{const st=svcState(k);return '<div class="sub" style="margin:8px 0 2px"><b>'+esc(nm(k))+'</b> \u00b7 now '+fmtn(st.cur)+' km</div>'+st.items.map(x=>svcX(k,x,rowH(x.nm+'<div class="sub">Every '+fmtn(x.iv)+' km'+(x.set?' \u00b7 next at '+fmtn(x.next):'')+'</div>',!x.set?'<span class="pill">Not recorded</span>':x.st=='due'?'<span class="pill r">DUE \u00b7 '+fmtn(-x.rem)+' km over</span>':x.st=='soon'?'<span class="pill w">'+fmtn(x.rem)+' km left</span>':'<span class="pill g">'+fmtn(x.rem)+' km left</span>'))).join('')}).join('')+'<div class="sub" style="margin-top:8px">If a service is due, bring the vehicle to the workshop. After the work is done press <b>Service completed</b> and enter the meter reading and the amount. The accountant verifies it and records it.</div>'}
-const vkTaken=v=>{const g=VKC[vk(v)];return g&&g.date==TODAY&&U&&g.uid!=U.uid?g:null};
+const vkTaken=v=>{const g=VKC[vk(v)];return g&&+g.km>0&&g.date==TODAY&&U&&g.uid!=U.uid?g:null};
 async function saveKm(v,km){const at=Date.now(),days={},veh={},vr=db.collection('vehkm').doc(vk(v));
-  await db.runTransaction(async tx=>{const s=await tx.get(vr),g=s.exists?s.data():null;if(g&&g.date==TODAY&&g.uid!=U.uid){const e=new Error('taken');e.code='veh-taken';e.by=g.driver||'another driver';throw e}tx.set(vr,{veh:v,km:km,date:TODAY,uid:U.uid,driver:(D&&D.name)||ME.name||'',at:at})});
+  let prevV=null;const k0=(KM&&KM.days&&KM.days[kmKey(TODAY,v)])||null,was={last:(KM&&KM.last)||null,day:k0,veh:(KM&&KM.veh&&KM.veh[vk(v)])||null};
+  await db.runTransaction(async tx=>{const s=await tx.get(vr),g=s.exists?s.data():null;prevV=g;if(g&&+g.km>0&&g.date==TODAY&&g.uid!=U.uid){const e=new Error('taken');e.code='veh-taken';e.by=g.driver||'another driver';throw e}tx.set(vr,{veh:v,km:km,date:TODAY,uid:U.uid,driver:(D&&D.name)||ME.name||'',at:at})});
   VKC[vk(v)]={veh:v,km:km,date:TODAY,uid:U.uid,at:at};days[kmKey(TODAY,v)]={veh:v,km:km,at:at};veh[vk(v)]={veh:v,km:km,date:TODAY,at:at};
   const ex=Object.keys((KM&&KM.days)||{}),ds=ex.map(k=>k.slice(0,10)).concat([TODAY]).filter((x,i,a)=>a.indexOf(x)==i).sort().reverse().slice(0,3);
   ex.forEach(k=>{if(ds.indexOf(k.slice(0,10))<0)days[k]=firebase.firestore.FieldValue.delete()});
-  await db.collection('kmlog').doc(U.uid).set({uid:U.uid,driver:(D&&D.name)||ME.name||'',last:{veh:v,km:km,date:TODAY,at:at},veh:veh,days:days,_ts:at},{merge:true})}
+  await db.collection('kmlog').doc(U.uid).set({uid:U.uid,driver:(D&&D.name)||ME.name||'',last:{veh:v,km:km,date:TODAY,at:at},veh:veh,days:days,_ts:at},{merge:true});
+  /* km entry in the activity log, so the office can reverse a wrong reading */
+  const name=(D&&D.name)||ME.name||'';
+  db.collection('drvlog').add({at:Date.now(),uid:U.uid,who:name,act:'km',ids:['km:'+vk(v)],trip:v+' · '+km+' km · '+TODAY,
+    items:[{id:vk(v),before:prevV,after:{veh:v,km:km,date:TODAY,uid:U.uid,driver:name,at:at},key:kmKey(TODAY,v),log:JSON.parse(JSON.stringify(was))}]}).catch(e=>console.warn('drvlog',e.code||e))}
 
 /* ---------- linked copy / original bill (assigned by the dispatcher) ---------- */
 const roleN=r=>r=='c'?'Copy bill':'Original bill';
@@ -312,7 +317,7 @@ function sc(s,who){
   h+='<div class="tags">'+(s.type=='Round'?'<span class="pill">Round trip</span>':s.type=='Others'?'<span class="pill">Others</span>':'')+(s.cat?'<span class="pill">'+esc(s.cat)+'</span>':'')+(!who&&isNew(s)?(s.accAt?'<span class="pill g">Accepted '+hm(s.accAt)+'</span>':'<span class="pill w">Waiting for your acceptance</span>'):'')+'</div>';
   h+=lnkBox(s);
   if(s.veh)h+='<div class="sub" style="margin-top:10px">Vehicle '+esc(s.veh)+(s.vname?' ('+esc(s.vname)+')':'')+'</div>';
-  if(s.startAt)h+='<div class="sub" style="margin-top:4px">Started at '+hm(s.startAt)+(s.sKm!=null?' · meter '+fmtn(s.sKm)+' km':'')+'</div>';
+  if(s.startAt)h+='<div class="sub" style="margin-top:4px">Started at '+hm(s.startAt)+(s.sKm>0?' · meter '+fmtn(s.sKm)+' km':'')+'</div>';
   if(s.note)h+='<div class="sub" style="margin-top:6px">'+esc(s.note)+'</div>';
   if(s.status=='completed'||s.status=='posted')h+='<div class="rt sub">'+(s.cwait?'<b>Copy bill '+esc(s.cbill||'')+' · waiting for the original bill</b>':'Bill '+esc(s.bill||'—')+(s.copy&&s.cbill?' · Copy '+esc(s.cbill):''))+' · '+amtLine(s)+((s.cat||'Company')=='Company'?' · Company outstanding':' · '+(s.paid?'Paid ('+esc(s.pm||'')+')':'Not paid'))+'</div>';
   if(!who){
@@ -741,11 +746,13 @@ async function saveStart(){
   let km,have=kmDay(TODAY,v);
   if(have)km=+have.km;
   else{const raw=(($('#s_k')||{}).value||'').trim();if(!/^\d{1,7}$/.test(raw))return E('Enter the meter reading using digits only.');km=+raw;if(km>2000000)return E('That reading looks too high. Check the meter.');
-    const pv=kmPrev(v,TODAY);if(pv&&km<pv.km)return E('This is lower than the last reading ('+fmtn(pv.km)+' km on '+fsh(pv.d)+'). Check the meter and try again.');
-    if(pv&&km-pv.km>1500&&!confirm('This is '+fmtn(km-pv.km)+' km more than the last reading. Is the meter reading correct?'))return}
+    const pv=kmPrev(v,TODAY);const real=pv||(VKC[vk(v)]&&+VKC[vk(v)].km>0?{km:+VKC[vk(v)].km}:null);
+    if(km===0&&real)return E('0 is not allowed. This vehicle already has a reading of '+fmtn(real.km)+' km. Enter the number on the meter.');
+    if(km>0&&pv&&km<=pv.km)return E('The reading must be higher than the last one ('+fmtn(pv.km)+' km on '+fsh(pv.d)+'). Check the meter and try again.');
+    if(km>0&&pv&&km-pv.km>1500&&!confirm('This is '+fmtn(km-pv.km)+' km more than the last reading. Is the meter reading correct?'))return}
   $('#s_s').disabled=true;
   try{
-    if(!have)await saveKm(v,km);
+    if(!have&&km>0)await saveKm(v,km);
     const u={status:'started',startAt:Date.now(),sKm:km};if(s.veh!==v)u.veh=v;if(!s.accAt)u.accAt=Date.now();
     await db.collection('schedule').doc(s.id).update(u);dlog('start',[{id:s.id,before:s,after:Object.assign({},s,u)}]);vsay('Trip started, drive safely');$('#dlg').classList.add('hide');paint();
   }catch(e){E(e.code=='veh-taken'?(e.by+' already logged this vehicle today. Only the first driver can log a vehicle each day.'):e.code=='permission-denied'?'Not allowed. The office must publish the latest Firestore rules (vehkm).':'Could not save. Check your connection.');$('#s_s').disabled=false}
