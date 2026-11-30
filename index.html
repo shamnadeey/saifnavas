@@ -4601,6 +4601,7 @@ setInterval(start,3000);
 (function(){
 const office=window.auditV;if(typeof office!='function')return;
 let SRC='office',L=[],UN=null,ERR='',Q='',BUSY=false;
+const own=()=>{try{return !!(fbAuth&&fbAuth.currentUser&&fbAuth.currentUser.uid===OWNER_UID)}catch(e){return false}};
 const NAME={sched:'Trip scheduled',edit:'Trip edited',cancel:'Trip cancelled',accept:'Trip accepted',start:'Trip started',done:'Trip completed',correct:'Amounts corrected',flag:'Correction requested'};
 const REV=['sched','edit','cancel','accept','start','done'];
 const F={driver:'Driver',date:'Date',time:'Time',customer:'Customer',company:'Company',from:'From',to:'To',type:'Type',veh:'Vehicle no',vname:'Vehicle name',note:'Location & note',status:'Status',bill:'Bill',cbill:'Copy bill',obill:'Original bill',charge:'Charge',fuel:'Fuel',salik:'Salik',parking:'Parking',paid:'Paid',pm:'Paid by',cpr:'Copy pair',fnote:'Reason'};
