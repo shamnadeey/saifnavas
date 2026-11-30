@@ -4596,4 +4596,80 @@ function start(){if(started)return;try{if(!fbAuth||!fbAuth.currentUser||!LOADED|
 setInterval(start,3000);
 })();
 </script>
+<script>
+/* ---- Audit Log: switch between office app log and driver app log, with reverse ---- */
+(function(){
+const office=window.auditV;if(typeof office!='function')return;
+let SRC='office',L=[],UN=null,ERR='',Q='',BUSY=false;
+const NAME={sched:'Trip scheduled',edit:'Trip edited',cancel:'Trip cancelled',accept:'Trip accepted',start:'Trip started',done:'Trip completed',correct:'Amounts corrected',flag:'Correction requested'};
+const REV=['sched','edit','cancel','accept','start','done'];
+const F={driver:'Driver',date:'Date',time:'Time',customer:'Customer',company:'Company',from:'From',to:'To',type:'Type',veh:'Vehicle no',vname:'Vehicle name',note:'Location & note',status:'Status',bill:'Bill',cbill:'Copy bill',obill:'Original bill',charge:'Charge',fuel:'Fuel',salik:'Salik',parking:'Parking',paid:'Paid',pm:'Paid by',cpr:'Copy pair',fnote:'Reason'};
+const isNewT=d=>!d.status||d.status=='scheduled'||d.status=='accepted';
+const val=v=>v==null||v===''?'—':String(v);
+const diff=l=>(l.items||[]).map(i=>{const a=i.before,b=i.after,who=esc((b||a||{}).driver||'');
+  if(!a)return '<div><b>'+who+'</b>: new trip</div>';if(!b)return '<div><b>'+who+'</b>: trip removed</div>';
+  const c=Object.keys(F).filter(k=>val(a[k])!=val(b[k])).map(k=>F[k]+': '+esc(val(a[k]))+' → '+esc(val(b[k])));
+  return c.length?'<div><b>'+who+'</b>: '+c.join(', ')+'</div>':''}).join('');
+const switcher=()=>'<div style="display:flex;gap:8px;margin-bottom:12px">'+[['office','Office app log'],['driver','Driver app log']].map(x=>'<button class="btn'+(SRC==x[0]?'':' g')+'" onclick="audSrc(\''+x[0]+'\')">'+x[1]+'</button>').join('')+'</div>';
+const onPage=()=>!!document.getElementById('audDrv');
+function listen(){if(UN)return;ERR='';UN=db.collection('drvlog').orderBy('at','desc').limit(500).onSnapshot(sn=>{L=sn.docs.map(d=>Object.assign({id:d.id},d.data()));ERR='';if(onPage())rows()},e=>{ERR=e.code||String(e);UN=null;if(onPage())rows()})}
+function rows(){
+  const q=Q.toLowerCase(),R=L.filter(l=>!q||[l.who,NAME[l.act],l.trip].join(' ').toLowerCase().includes(q));
+  document.getElementById('audRows').innerHTML=ERR?'<p class="note">Could not read the driver app log ('+esc(ERR)+'). Publish the new Firestore rules, then open this tab again.</p>':
+    !R.length?'<p class="note">No driver app entries yet.</p>':
+    '<div class="note" style="margin-bottom:8px">'+R.length+' entries (latest 500)</div><div class="tw"><table><tr><th>Time</th><th>By</th><th>Action</th><th>Trip</th><th>Changes</th><th></th></tr>'+
+    R.map(l=>'<tr><td>'+esc(new Date(l.at).toLocaleString('en-GB'))+'</td><td>'+esc(l.who||'')+'</td><td><b>'+esc(NAME[l.act]||l.act)+'</b></td><td>'+esc(l.trip||'')+'</td><td>'+diff(l)+'</td><td>'+(l.rev?'<span class="note">Reversed by '+esc(l.revBy||'')+'</span>':REV.includes(l.act)?'<button class="btn g" onclick="audRev(\''+l.id+'\')">Reverse</button>':'<span class="note">View only</span>')+'</td></tr>').join('')+'</table></div>';
+}
+function driverV(){
+  $('#view').innerHTML=switcher()+'<div class="card" id="audDrv"><h3 style="margin-bottom:6px">Driver app log</h3><div class="note" style="margin-bottom:10px">Reverse takes a trip back one step. Reverse the latest action of a trip first. Verified (posted) trips cannot be reversed.</div><input id="audQ" placeholder="Search driver, customer, action" value="'+esc(Q)+'" style="margin-bottom:10px"><div id="audRows"><p class="note">Loading…</p></div></div>';
+  document.getElementById('audQ').oninput=e=>{Q=e.target.value;rows()};
+  listen();if(L.length||ERR)rows();
+}
+window.auditV=function(){if(!own())return office.apply(this,arguments);if(SRC=='driver')return driverV();const r=office.apply(this,arguments);$('#view').insertAdjacentHTML('afterbegin',switcher());return r};
+window.audSrc=function(x){SRC=x;auditV()};
+
+async function reverse(l){
+  const col=db.collection('schedule'),del=firebase.firestore.FieldValue.delete(),ids=l.ids||[];
+  /* a later action on the same trip must be reversed first */
+  for(const id of ids){const sn=await db.collection('drvlog').where('ids','array-contains',id).get();
+    if(sn.docs.some(d=>{const x=d.data();return d.id!=l.id&&!x.rev&&x.at>l.at&&REV.includes(x.act)}))throw new Error('A later action exists on this trip. Reverse that one first.')}
+  await db.runTransaction(async tx=>{
+    const lref=db.collection('drvlog').doc(l.id),ls=await tx.get(lref);if(!ls.exists||ls.data().rev)throw new Error('Already reversed.');
+    const cur=[];for(const i of l.items){const s=await tx.get(col.doc(i.id));cur.push(s.exists?s.data():null)}
+    if(cur.some(c=>c&&c.status=='posted'))throw new Error('This trip is already verified (posted). It cannot be reversed.');
+    const stop=()=>{throw new Error('The trip has changed since this action, so it cannot be reversed.')};
+    const note=(id,d)=>{if(d&&d.uid)tx.set(db.collection('tripcancel').doc(id),{uid:d.uid,date:d.date||'',time:d.time||'',at:Date.now()})};
+    l.items.forEach((i,n)=>{
+      const c=cur[n],a=i.before,ref=col.doc(i.id),back=k=>a&&a[k]!==undefined?a[k]:del;
+      if(l.act=='sched'||l.act=='edit'){
+        if(!a){if(c){if(!isNewT(c))stop();tx.delete(ref);note(i.id,c)}}
+        else if(!i.after){if(c)stop();tx.set(ref,a);tx.delete(db.collection('tripcancel').doc(i.id))}
+        else{if(!c||!isNewT(c))stop();tx.set(ref,a);if(c.uid!=a.uid)note(i.id,c)}
+      }else if(l.act=='cancel'){if(c)stop();tx.set(ref,a);tx.delete(db.collection('tripcancel').doc(i.id))}
+      else if(n==0){
+        /* driver actions: only that driver's own trip, and only the fields the action can change */
+        if(!c||c.uid!=l.uid)stop();
+        if(l.act=='accept'){if(!isNewT(c))stop();tx.update(ref,{accAt:del})}
+        else if(l.act=='start'){if(c.status!='started')stop();tx.update(ref,{status:a.status||'scheduled',startAt:del,sKm:del,accAt:back('accAt'),veh:a.veh||''})}
+        else if(l.act=='done'){if(c.status!='completed')stop();const u={};['status','doneAt','bill','cbill','copy','cwait','veh','vname','charge','fuel','salik','parking','lk','paid','pm'].forEach(k=>u[k]=back(k));tx.update(ref,u)}
+      }else if(l.act=='done'&&c&&c.puid==l.uid){
+        /* original bill reversed: take the number back off the linked copy bill trip */
+        const u={obill:back('obill')};
+        if(c.status=='completed'&&c.copy&&(!a||a.obill===undefined)){u.bill='';u.cwait=true}
+        else if(c.status=='completed'&&c.copy){u.bill=a.obill;u.cwait=false}
+        tx.update(ref,u)}
+    });
+    tx.update(lref,{rev:true,revBy:BY(),revAt:Date.now()});
+  });
+}
+window.audRev=async function(id){
+  const l=L.find(x=>x.id==id);if(!l||BUSY||!own())return;
+  if(!confirm('Reverse "'+(NAME[l.act]||l.act)+'" by '+(l.who||'')+'?\n'+(l.trip||'')))return;
+  BUSY=true;
+  try{await reverse(l);try{lg('Driver app action reversed',(NAME[l.act]||l.act)+' · '+(l.who||'')+' · '+(l.trip||''))}catch(e){}toast('Reversed. Tell the driver if needed.')}
+  catch(e){alert(e.code?'Could not reverse ('+e.code+'). Check the connection and the Firestore rules.':e.message)}
+  BUSY=false;
+};
+})();
+</script>
 </body></html>
