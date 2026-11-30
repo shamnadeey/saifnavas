@@ -216,6 +216,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script>
 const FB={apiKey:"AIzaSyDjIdRU9ZheXDQYmE-8onjE3Vow_cX7t44",authDomain:"saifnavastransportation.firebaseapp.com",projectId:"saifnavastransportation",storageBucket:"saifnavastransportation.firebasestorage.app",messagingSenderId:"858865289383",appId:"1:858865289383:web:750474764d16a68ec7f382"};
+const ALLOW_USERNAME=false; /* false = drivers must sign in with email; set true to allow old username logins again */
 const DOMAIN='driver.saifnavas.app',VER='v5',FROM='2026-11-01';
 const HIDDEN=['username','name','phone','photo','updated','trips','cash','approvals','basic','allow','salary','wps','pays','leaves','pt','pi','pe','pxo'];
 firebase.initializeApp(FB);
@@ -1052,6 +1053,7 @@ function loginEmail(){const r=$('#u').value.trim().toLowerCase().replace(/\s+/g,
 async function login(){
   const em=loginEmail(),old=em.endsWith('@'+DOMAIN),btn=$('#go');$('#e').textContent='';
   if(!em){$('#e').textContent='Enter your email.';return}
+  if(old&&!ALLOW_USERNAME){$('#e').textContent='Username login is switched off. Enter your email address. If you do not have one registered, contact the office.';return}
   btn.disabled=true;
   try{
     if(LST==0){
