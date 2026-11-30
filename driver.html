@@ -253,8 +253,9 @@ auth.onAuthStateChanged(async u=>{
     UNS.push(db.collection('vaentry').where('uid','==',u.uid).onSnapshot(s=>{VAQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS(true)},()=>{}));
     UNS.push(db.collection('advreq').where('uid','==',u.uid).onSnapshot(s=>{ADQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS()},()=>{}));
     UNS.push(db.collection('depreq').where('uid','==',u.uid).onSnapshot(s=>{DEPQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS()},()=>{}));
-    UNS.push(db.collection('schedule').where('uid','==',u.uid).onSnapshot(s=>{SCHD=s.docs.map(x=>Object.assign({id:x.id},x.data()));paintS()},err));
+    UNS.push(db.collection('schedule').where('uid','==',u.uid).onSnapshot(s=>{SCHD=s.docs.map(x=>Object.assign({id:x.id},x.data()));VSR=true;paintS()},err));
     UNS.push(db.collection('copybills').where('status','==','waiting').onSnapshot(s=>{CBW=s.docs.map(x=>Object.assign({id:x.id},x.data())).filter(x=>x.uid!=u.uid);paintS()},()=>{}));
+    UNS.push(db.collection('tripcancel').where('uid','==',u.uid).onSnapshot(s=>{s.docs.forEach(x=>{const c=x.data();vsay('Your trip '+vw(c)+' has been cancelled.','C'+x.id);x.ref.delete().catch(()=>{})})},()=>{}));
     UNS.push(db.collection('kmlog').doc(u.uid).onSnapshot(s=>{KM=s.exists?s.data():null;paintS()},()=>{}));
     UNS.push(db.collection('svcdone').where('uid','==',u.uid).onSnapshot(s=>{SDQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS()},()=>{}));
   }
@@ -462,13 +463,14 @@ async function pushState0(ask){
   if(!navigator.onLine&&!ask)return 'ok';
   const r=await Promise.race([pushSync(),new Promise(f=>setTimeout(()=>f(false),12000))]);return r?'ok':'err'}
 const MOBILE=IOS||/android/i.test(navigator.userAgent);let GS='';
-async function pushState(ask){const r=PUSH_ON?await pushState0(ask):'ok';if(r!='ok')return r;return(STAND||!MOBILE)?'ok':'install'}
+async function pushState(ask){const r=PUSH_ON?await pushState0(ask):'ok';if(r!='ok')return r;if(!VOK())return 'novoice';return(STAND||!MOBILE)?'ok':'install'}
 async function pushDrop(){try{const k='sn_ptok_'+(U&&U.uid),t=LS(k);if(t){await Promise.race([db.collection('pushtokens').doc(U.uid+'_'+hsh(t)).delete(),new Promise(f=>setTimeout(f,3000))]);LS(k,null);LS(k+'_t',null)}if(MSG)MSG.deleteToken().catch(()=>{})}catch(e){}}
 function showGate(r){GS=r;const IOSN=' Settings › Notifications › Driver App.',AND=' Phone Settings › Apps › this app › Notifications (or Chrome menu › Site settings › Notifications).';
   const M={need:['Turn on notifications','Trips from the office must reach you instantly, even when the app is closed. You need to allow notifications to use this app.','Turn on notifications'],
    denied:['Notifications are blocked','Allow notifications for this app in your phone settings:'+(IOS?IOSN:AND)+' Then come back and tap the button.','I have turned it on'],
    ios:['Install the app first','On iPhone, notifications work only from the Home Screen app (iOS 16.4 or newer). Tap Share in Safari, choose “Add to Home Screen”, open the app from your Home Screen and sign in.','Check again'],
    nosup:['Browser not supported','This browser cannot receive notifications. Use Chrome on Android, or Safari on iPhone with the app added to the Home Screen.','Check again'],
+   novoice:['Voice is required','This phone or browser cannot speak announcements. Voice is required to use this app. Use Chrome on Android, or Safari on iPhone with the app added to the Home Screen.','Try again'],
    err:['Could not turn on notifications','Check your internet connection and try again.','Try again'],
    install:dip?['Add to Home Screen','Notifications are on. One last step: add this app to your Home Screen so it opens like a normal app.','Add to Home Screen']:['Add to Home Screen','Notifications are on. One last step: add this app to your Home Screen. Open the browser menu (⋮) and tap “Install app” or “Add to Home screen”, then open the app from its Home Screen icon and sign in.','Check again'],
    installed:['App added','Now close this page and open the app from its icon on your Home Screen. Sign in there to continue.','Check again']}[r]||[];
@@ -489,7 +491,40 @@ async function pushDriver(s,kind){try{if(!s||!s.uid)return;if(MURL===null){const
   if(r&&r.ok&&r.sent>0)ptoast('Notification delivered to '+(s.driver||'the driver'));
   else ptoast('Notification NOT delivered: '+((r&&r.err)||(r&&r.ok?'this driver has no phone with notifications turned on':'no reply from the server')),true)}catch(e){ptoast('Notification NOT sent: could not reach the server',true)}}
 /* coalesce bursts of live updates into one render per frame */
-let PQ=0,PQQ=true;function paintS(q){PQQ=PQQ&&!!q;if(PQ)return;PQ=requestAnimationFrame(()=>{PQ=0;const z=PQQ;PQQ=true;paint(z)})}
+
+/* ---------- voice announcements (Indian English, simple words, never speaks amounts) ---------- */
+const VOK=()=>'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!='undefined';
+let VUN=false,VQ=[],VSD={},VPV={},VSR=false,VUID='';
+function vpick(){try{const v=speechSynthesis.getVoices();return v.find(x=>/^en[-_]IN$/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}catch(e){return null}}
+function vflush(){if(!VUN||!VOK())return;try{while(VQ.length){const u=new SpeechSynthesisUtterance(VQ.shift()),v=vpick();u.lang='en-IN';if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u)}}catch(e){}}
+function vsay(t,k){if(!VOK()||!U||!CV)return;if(k){if(VSD[k])return;VSD[k]=1}VQ.push(t);vflush()}
+['pointerdown','touchend','keydown','click'].forEach(ev=>addEventListener(ev,()=>{if(VUN)return;VUN=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}vflush()},{passive:true,capture:true}));
+function vdaily(kind,fn){try{const k='sn_vday_'+U.uid+'_'+kind;if(localStorage.getItem(k)==TODAY)return;const L=fn();if(!L.length)return;L.slice(0,3).forEach(x=>vsay(x));localStorage.setItem(k,TODAY)}catch(e){}}
+const vt=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');if(!m)return '';let h=+m[1];const mi=+m[2],ap=h>=12?'PM':'AM';h=h%12||12;return h+(mi?' '+(mi<10?'0':'')+mi:'')+' '+ap};
+const vw=s=>{const d=dparse(s.date),dm=s.date==TODAY?'today':d?'on '+d.toLocaleDateString('en-GB',{day:'numeric',month:'long'}):'',tm=vt(s.time);return dm+(tm?' at '+tm:'')};
+function voiceScan(){
+  if(!U||!CV||!VOK())return;
+  if(VUID!=U.uid){VUID=U.uid;VSD={};VPV={}}
+  if(VSR){
+    const nw={};SCHD.forEach(s=>{nw[s.id]=s});
+    Object.keys(VPV).forEach(id=>{const o=VPV[id],s=nw[id];
+      if(!s){if(isNew(o)&&o.date>=TODAY)vsay('Your trip '+vw(o)+' has been cancelled.','C'+id)}
+      else if(o.accAt&&!s.accAt&&isNew(s)){VSD['P'+id]=1;vsay('Your trip '+vw(s)+' was changed. Please accept it again.')}});
+    VPV=nw;
+    const pe=SCHD.filter(s=>isNew(s)&&!s.accAt&&s.date>=TODAY).sort((a,b)=>stt(a)-stt(b)),nn=pe.filter(s=>!VSD['P'+s.id]);
+    nn.slice(0,3).forEach(s=>vsay('You have a trip '+vw(s)+'. It is not accepted. Please accept it.','P'+s.id));
+    if(nn.length>3)vsay((nn.length-3)+' more trips are waiting to be accepted.','PM'+nn.length);
+    SCHD.filter(s=>s.status=='started'&&s.date<TODAY).slice(0,3).forEach(s=>vsay('Your trip '+vw(s)+' is started but not completed. Please complete it today.','U'+s.id));
+    SCHD.filter(s=>s.flag=='ok').forEach(s=>vsay('The office approved your bill correction. You can edit it now.','F'+s.id));
+  }
+  ADQ.filter(a=>advSt(a)=='pending').forEach(a=>vsay('An advance request is waiting for your approval. Please open Approvals.','A'+a.id));
+  DEPQ.filter(r=>depSt(r)=='approved').forEach(r=>vsay('Your cash deposit is approved. Enter the PIN to complete it.','D'+r.id));
+  if(!D)return;
+  vdaily('doc',()=>(D.docs||[]).filter(x=>x.n!=null&&x.n<0).map(x=>'Your '+x.l+' has expired. Please renew it.'));
+  vdaily('svc',()=>{const o=[];svcKeys().forEach(k=>svcState(k).items.forEach(x=>{if(x.set&&x.st=='due')o.push(x.id=='tyre'?'Tyre rotation is due for your vehicle.':x.nm+' service is due for your vehicle.')}));return o});
+  vdaily('cash',()=>(((D.cash)||{}).items||[]).some(t=>(+t.pend||0)>0)?['You have cash pending to deposit.']:[]);
+}
+let PQ=0,PQQ=true;function paintS(q){PQQ=PQQ&&!!q;if(PQ)return;PQ=requestAnimationFrame(()=>{PQ=0;try{voiceScan()}catch(e){}const z=PQQ;PQQ=true;paint(z)})}
 
 /* ---------- documents (all details + Drive link) ---------- */
 function docHtml(){const L=(D.docs||[]).slice().sort((p,q)=>(p.n==null?1e9:p.n)-(q.n==null?1e9:q.n)),ex=L.filter(x=>x.n!=null&&x.n<0);
@@ -617,7 +652,7 @@ async function saveStart(){
   try{
     if(!have)await saveKm(v,km);
     const u={status:'started',startAt:Date.now(),sKm:km};if(s.veh!==v)u.veh=v;if(!s.accAt)u.accAt=Date.now();
-    await db.collection('schedule').doc(s.id).update(u);$('#dlg').classList.add('hide');paint();
+    await db.collection('schedule').doc(s.id).update(u);vsay('Trip started, drive safely');$('#dlg').classList.add('hide');paint();
   }catch(e){E(e.code=='veh-taken'?(e.by+' already logged this vehicle today. Only the first driver can log a vehicle each day.'):e.code=='permission-denied'?'Not allowed. The office must publish the latest Firestore rules (vehkm).':'Could not save. Check your connection.');$('#s_s').disabled=false}
 }
 
@@ -681,7 +716,7 @@ async function saveDone(){
     if(lkId){try{await db.collection('copybills').doc(lkId).update({status:'linked',obill:b,lkTrip:DN.id,lkUid:U.uid,lkAt:Date.now()})}catch(e){alert('Your trip was saved, but linking the copy bill failed. Ask the office.')}}
     if(DN.copy&&u.cwait){try{const n=Date.now();await db.collection('copybills').doc(DN.id).set({uid:U.uid,driver:(D&&D.name)||ME.name||'',trip:DN.id,customer:s.customer||'',company:s.company||'',cbill:b,veh:vh,status:'waiting',at:n,_ts:n})}catch(e){console.warn('copy bill wait',e.code||e)}}
     else if(!DN.copy&&s.copy&&s.cwait){try{await db.collection('copybills').doc(DN.id).delete()}catch(e){}}
-    $('#dlg').classList.add('hide');paint()}
+    if(s.status=='started')vsay('Trip completed, thank you');$('#dlg').classList.add('hide');paint()}
   catch(e){E(e.code=='permission-denied'?'Not allowed. This trip may already be verified, or the office must update the Firestore rules.':'Could not save. Check your connection.');$('#d_s').disabled=false}
 }
 
@@ -752,7 +787,7 @@ async function depVerify(id){const r=DEPQ.find(x=>x.id==id),v=($('#dep_in')||{})
 
 /* ---------- driver: accept a scheduled trip (the dispatcher and the office see it) ---------- */
 function accTrip(id,b){const s=SCHD.find(x=>x.id==id);if(!s||s.accAt)return;if(b)b.disabled=true;
-  db.collection('schedule').doc(id).update({accAt:Date.now()}).then(()=>{ptoast('Trip accepted · the dispatcher can see it');if(NOP)openNotif();paint()},()=>{if(b)b.disabled=false;alert('Could not accept the trip. Check your connection, or ask the office to publish the latest Firestore rules.')})}
+  db.collection('schedule').doc(id).update({accAt:Date.now()}).then(()=>{vsay('Trip accepted');ptoast('Trip accepted · the dispatcher can see it');if(NOP)openNotif();paint()},()=>{if(b)b.disabled=false;alert('Could not accept the trip. Check your connection, or ask the office to publish the latest Firestore rules.')})}
 /* ---------- dispatcher: compact trip card with accepted / not accepted ---------- */
 const phWa=p=>{p=String(p||'').replace(/[^\d]/g,'');if(p.indexOf('00')==0)p=p.slice(2);else if(p.charAt(0)=='0')p='971'+p.slice(1);return p};
 function scd(s){
@@ -796,7 +831,7 @@ document.addEventListener('click',e=>{
   else if(a=='day'){SEL=v;paint()}
   else if(a=='new')openForm();
   else if(a=='edit')openForm(id);
-  else if(a=='del'){if(confirm('Cancel this scheduled trip?')){const s=Object.assign({},SCHA.find(x=>x.id==id)||{});db.collection('schedule').doc(id).delete().then(()=>mailDriver(s,'can'),()=>alert('Could not cancel. The trip may already be started or completed.'))}}
+  else if(a=='del'){if(confirm('Cancel this scheduled trip?')){const s=Object.assign({},SCHA.find(x=>x.id==id)||{});db.collection('schedule').doc(id).delete().then(()=>{mailDriver(s,'can');if(s.uid&&s.status!='completed'&&s.status!='posted')db.collection('tripcancel').doc(id).set({uid:s.uid,date:s.date||'',time:s.time||'',at:Date.now()}).catch(()=>{});},()=>alert('Could not cancel. The trip may already be started or completed.'))}}
   else if(a=='cat'){FC=v;document.querySelectorAll('#f_cat button').forEach(x=>x.classList.toggle('on',x.dataset.v==v));$('#f_cow').classList.toggle('hide',v!='Company')}
   else if(a=='cpy'){DN.copy=v=='1';drawCopy()}
   else if(a=='ty'){FT=v;document.querySelectorAll('#f_ty button').forEach(x=>x.classList.toggle('on',x.dataset.v==v))}
