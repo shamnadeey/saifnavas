@@ -241,7 +241,7 @@ const ICON={info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path 
 auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
 auth.onAuthStateChanged(async u=>{
   UNS.forEach(f=>{try{f()}catch(e){}});UNS=[];SVW={};SVD={};SDQ=[];$('#dlg').classList.add('hide');
-  if(!u){hideGate();U=null;D=null;SCHD=[];SCHA=[];LK=null;DEPQ=[];DF={};KM=null;$('#prof').classList.add('hide');show('login');return}
+  if(!u){hideGate();MYI=null;ISS=[];U=null;D=null;SCHD=[];SCHA=[];LK=null;DEPQ=[];DF={};KM=null;$('#prof').classList.add('hide');show('login');return}
   U=u;WARNED=false;show('boot');ME={};CD=false;CV=true;
   try{const s=await db.collection('users').doc(u.uid).get();if(s.exists)ME=s.data()}catch(e){ME={_err:e.code||'error'}}
   if(ME.role=='dispatcher'){
@@ -258,12 +258,14 @@ auth.onAuthStateChanged(async u=>{
     UNS.push(db.collection('advreq').where('uid','==',u.uid).onSnapshot(s=>{ADQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS()},()=>{}));
     UNS.push(db.collection('depreq').where('uid','==',u.uid).onSnapshot(s=>{DEPQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS()},()=>{}));
     UNS.push(db.collection('schedule').where('uid','==',u.uid).onSnapshot(s=>{SCHD=s.docs.map(x=>Object.assign({id:x.id},x.data()));VSR=true;healCopy();paintS()},err));
+    UNS.push(db.collection('vissues').doc(u.uid).onSnapshot(s=>{const was=blocked();MYI=s.exists?s.data():null;if(was&&!blocked()){ptoast('Your problem is marked solved. You can start trips again.');vsay('Your problem is solved')}paintS()},()=>{}));
     UNS.push(db.collection('tripcancel').where('uid','==',u.uid).onSnapshot(s=>{s.docs.forEach(x=>{const c=x.data();vsay('Your trip '+vw(c)+' has been cancelled.','C'+x.id);x.ref.delete().catch(()=>{})})},()=>{}));
     UNS.push(db.collection('kmlog').doc(u.uid).onSnapshot(s=>{KM=s.exists?s.data():null;paintS()},()=>{}));
     UNS.push(db.collection('svcdone').where('uid','==',u.uid).onSnapshot(s=>{SDQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS()},()=>{}));
   }
   if(CD){
     const since=ymd(new Date(Date.now()-60*864e5));
+    ISEEN=null;UNS.push(db.collection('vissues').where('status','==','open').onSnapshot(s=>{ISS=s.docs.map(x=>x.data()).sort((a,b)=>a.at-b.at);ISS.forEach(i=>{if(!ISEEN||!ISEEN.has(i.uid+i.at)){ptoast(i.driver+' reported: '+i.reason,true);vsay(i.driver+' reported a problem')}});ISEEN=new Set(ISS.map(i=>i.uid+i.at));paintS()},()=>{}));
     UNS.push(db.collection('schedule').where('date','>=',since).onSnapshot(s=>{SCHA=s.docs.map(x=>Object.assign({id:x.id},x.data()));live(!s.metadata.fromCache,s.metadata.fromCache?'Offline · saved copy':'Live');paintS()},err));
     UNS.push(db.collection('lookup').doc('dispatch').onSnapshot(s=>{LK=s.exists?s.data():{}},()=>{}));
   }
@@ -307,6 +309,68 @@ const lnkBox=s=>s&&s.cpr?'<div class="lnk">'+esc(lnkTxt(s))+(s.cpr=='c'&&s.obill
 const HEAL={};
 function healCopy(){SCHD.forEach(s=>{if(s.cpr!='c'||s.status!='completed'||!s.cwait||!s.obill||HEAL[s.id+s.obill])return;HEAL[s.id+s.obill]=1;db.collection('schedule').doc(s.id).update({bill:String(s.obill),cwait:false}).catch(e=>{delete HEAL[s.id+s.obill];console.warn('copy bill',e.code||e)})})}
 
+/* ---------- vehicle problem on a running trip ---------- */
+let MYI=null,ISS=[],ISEEN=null,PR='',RA=null;
+const REASONS=['Vehicle breakdown','Tyre problem','Engine / overheating','Accident','Driver unwell','Other'];
+const blocked=()=>!!(MYI&&MYI.status=='open');
+const blockMsg='You cannot start the next trip until your reported problem is marked solved by the dispatcher or office.';
+const issBox=s=>blocked()&&MYI.trip==s.id?'<div class="lnk" style="background:var(--badbg);color:var(--bad)">Problem reported: '+esc(MYI.reason)+(MYI.note?' · '+esc(MYI.note):'')+' · waiting to be solved</div>':'';
+function openProblem(id){
+  const s=SCHD.find(x=>x.id==id);if(!s||s.status!='started')return;if(blocked())return alert('You already reported a problem. Wait until it is marked solved.');
+  PR='';RA={trip:id};$('#dt').textContent='Report a problem';
+  $('#dgb').innerHTML=tripBox(s)+'<div class="card"><label style="margin-top:0">Reason'+REQ+'</label><div class="chips" id="p_r">'+REASONS.map(r=>'<button type="button" data-a="prs" data-v="'+r+'">'+r+'</button>').join('')+'</div>'+
+    '<label>What happened and where are you?'+REQ+'</label><textarea id="p_n" rows="3" maxlength="300"></textarea>'+
+    '<label class="tick"><input type="checkbox" id="p_d"> I need another driver or vehicle</label>'+
+    '<div class="err" id="p_e"></div><button class="btn" id="p_s" data-a="psave" style="margin-top:6px">Send to dispatcher and office</button></div>';
+  $('#dlg').classList.remove('hide');
+}
+async function saveProblem(){
+  const E=m=>{$('#p_e').textContent=m},s=SCHD.find(x=>x.id==(RA&&RA.trip)),n=$('#p_n').value.trim();if(!s)return;
+  if(!PR)return E('Choose the reason.');if(n.length<3)return E('Write what happened and where you are.');
+  const d={uid:U.uid,driver:(D&&D.name)||ME.name||'',trip:s.id,customer:s.customer||'',veh:s.veh||'',reason:PR,note:n.slice(0,300),needDriver:$('#p_d').checked,status:'open',at:Date.now()};
+  $('#p_s').disabled=true;
+  try{await db.collection('vissues').doc(U.uid).set(d);dlog('issue',[{id:s.id,before:s,after:Object.assign({},s,{problem:PR+' · '+d.note})}]);ptoast('Sent to the dispatcher and office');$('#dlg').classList.add('hide');paint()}
+  catch(e){E(e.code=='permission-denied'?'Not allowed. The office must publish the latest Firestore rules.':'Could not send. Check your connection and try again.');$('#p_s').disabled=false}
+}
+function issHtml(){
+  return ISS.map(i=>{const s=SCHA.find(x=>x.id==i.trip),dr=((LK&&LK.drivers)||[]).find(x=>x.uid==i.uid),ph=phWa(dr&&dr.ph),can=s&&s.status=='started'&&s.uid==i.uid;
+    return '<div class="trip" style="border-color:var(--bad);border-width:2px"><span class="pill r">Vehicle problem</span><div class="cu"><b>'+esc(i.driver)+' · '+esc(i.reason)+'</b></div><div class="sub">'+esc(i.note||'')+'</div><div class="sub">'+esc([i.customer,i.veh&&'Vehicle '+i.veh,hm(i.at)].filter(Boolean).join(' · '))+'</div>'+
+    (i.needDriver?'<div class="sub"><b style="color:var(--bad)">Needs another driver or vehicle</b></div>':'')+
+    (s&&s.uid!=i.uid?'<div class="sub">Trip reassigned to '+esc(s.driver)+'</div>':'')+
+    (ph?'<a class="sm p" href="tel:+'+ph+'">Call</a>':'')+(can?'<button class="sm p" data-a="reas" data-id="'+esc(i.uid)+'">Reassign driver</button>':'')+'<button class="sm" data-a="solve" data-id="'+esc(i.uid)+'">Mark solved</button></div>'}).join('');
+}
+function openReassign(uid){
+  const i=ISS.find(x=>x.uid==uid),s=i&&SCHA.find(x=>x.id==i.trip);if(!s||s.status!='started')return alert('This trip is no longer running.');
+  RA={uid:uid,trip:s.id};
+  const L=(LK&&LK.drivers)||[],p=s.pid?SCHA.find(x=>x.id==s.pid):null,other=s.cpr?s.pdrv:'',
+  ok=L.filter(d=>d.uid!=s.uid&&!ISS.some(x=>x.uid==d.uid)&&!(s.cpr&&(d.uid==s.puid||nm_(d.name)==nm_(other)))&&nm_(d.name)!=nm_(s.driver));
+  $('#dt').textContent='Reassign driver';
+  $('#dgb').innerHTML=tripBox(s)+'<div class="card">'+lb('r_dr','New driver',1)+'<select id="r_dr"><option value="">Select driver</option>'+ok.map(d=>'<option value="'+esc(d.uid)+'">'+esc(d.name)+'</option>').join('')+'</select>'+
+    inp('r_v','New vehicle number','')+inp('r_vn','New vehicle name','')+lb('r_n','Location &amp; note')+'<textarea id="r_n" rows="2">'+esc(s.note||'')+'</textarea>'+
+    '<div class="sub">The new driver gets this trip to accept and start. '+esc(i.driver)+' still cannot start another trip until you mark the problem solved.</div><div class="err" id="r_e"></div><button class="btn" id="r_s" data-a="rsave">Reassign trip</button></div>';
+  $('#dlg').classList.remove('hide');
+}
+async function saveReassign(){
+  const E=m=>{$('#r_e').textContent=m},s=SCHA.find(x=>x.id==(RA&&RA.trip)),d=((LK&&LK.drivers)||[]).find(x=>x.uid==$('#r_dr').value);if(!s)return;if(!d)return E('Select the new driver.');
+  const DEL=firebase.firestore.FieldValue.delete(),old=Object.assign({},s),
+  u={uid:d.uid,driver:d.name,veh:$('#r_v').value.trim(),vname:$('#r_vn').value.trim(),note:$('#r_n').value.trim(),status:'scheduled',accAt:DEL,startAt:DEL,sKm:DEL,prevDriver:s.driver||'',reAt:Date.now()};
+  $('#r_s').disabled=true;
+  try{
+    const b=db.batch();b.update(db.collection('schedule').doc(s.id),u);
+    if(s.pid&&SCHA.some(x=>x.id==s.pid))b.update(db.collection('schedule').doc(s.pid),{puid:d.uid,pdrv:d.name});
+    await b.commit();
+    const now=Object.assign({},old,u,{accAt:0,startAt:0,sKm:null});
+    mailDriver(old,'can');mailDriver(now,'new');
+    db.collection('tripcancel').doc(s.id).set({uid:old.uid,date:old.date||'',time:old.time||'',at:Date.now()}).catch(()=>{});
+    dlog('reassign',[{id:s.id,before:old,after:Object.assign({},old,{uid:d.uid,driver:d.name,veh:u.veh,vname:u.vname,note:u.note,status:'scheduled'})}]);
+    ptoast('Trip reassigned to '+d.name);$('#dlg').classList.add('hide');paint()}
+  catch(e){E(e.code=='permission-denied'?'Not allowed. The trip may have changed, or the new Firestore rules are not published.':'Could not save. Check your connection.');$('#r_s').disabled=false}
+}
+function solveIssue(uid){
+  const i=ISS.find(x=>x.uid==uid);if(!i||!confirm('Mark the problem of '+i.driver+' as solved? The driver can then start trips again.'))return;
+  db.collection('vissues').doc(uid).update({status:'solved',solvedBy:ME.name||'Dispatcher',solvedAt:Date.now()}).then(()=>dlog('solved',[{id:i.trip,before:{driver:i.driver,customer:i.customer,problem:i.reason},after:{driver:i.driver,customer:i.customer,problem:'Solved'}}]),()=>alert('Could not update. Check your connection.'));
+}
+
 /* ---------- trip cards ---------- */
 const chipsStat=L=>{const n=f=>L.filter(f).length;return '<div class="chips2"><span class="pill b">'+n(s=>s.status=='started')+' on trip</span><span class="pill r">'+n(s=>isNew(s)&&!s.accAt)+' not accepted</span><span class="pill">'+n(isNew)+' not started</span><span class="pill g">'+n(s=>s.status=='completed'||s.status=='posted')+' completed</span></div>'};
 function sc(s,who){
@@ -323,9 +387,10 @@ function sc(s,who){
   if(!who){
     if(s.status=='posted')h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+flagUi(s)+'</div>';
     else if(s.status=='completed')h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+trAct(s)+'</div>';
-    else if(s.status=='started')h+='<button class="btn" data-a="done" data-id="'+s.id+'">Complete trip</button>';
-    else if(!s.accAt&&isNew(s))h+='<button class="btn" data-a="acc" data-id="'+s.id+'">Accept trip</button>'+(s.date<=TODAY?'<button class="sm" data-a="start" data-id="'+s.id+'">Start trip</button>':'');
+    else if(s.status=='started')h+=issBox(s)+'<button class="btn" data-a="done" data-id="'+s.id+'">Complete trip</button>'+(blocked()?'':'<button class="sm d" data-a="prob" data-id="'+s.id+'">Report a problem</button>');
+    else if(!s.accAt&&isNew(s))h+='<button class="btn" data-a="acc" data-id="'+s.id+'">Accept trip</button>'+(s.date<=TODAY&&!blocked()?'<button class="sm" data-a="start" data-id="'+s.id+'">Start trip</button>':'');
     else if(s.date>TODAY)h+='<div class="sub" style="margin-top:10px">You can start this trip on '+fsh(s.date)+'.</div>';
+    else if(blocked())h+='<div class="lnk" style="background:var(--badbg);color:var(--bad)">'+blockMsg+'</div>';
     else h+='<button class="btn" data-a="start" data-id="'+s.id+'">Start trip</button>'+(Date.now()>=stt(s)?'<button class="sm" data-a="done" data-id="'+s.id+'">Already finished? Complete it</button>':'');
   }else if(isNew(s))h+='<button class="sm" data-a="edit" data-id="'+s.id+'">Edit</button><button class="sm d" data-a="del" data-id="'+s.id+'">Cancel trip</button>';
   return h+'</div>';
@@ -360,7 +425,7 @@ function paint(quiet){
   paintProfile(nm);
   if(quiet&&!$('#dlg').classList.contains('hide'))return;
   let h='';
-  if(TAB=='sched')h=dispView();
+  if(TAB=='sched')h=issHtml()+dispView();
   else if(TAB=='trips')h=tripsHtml();
   else if(TAB=='info')h=infoHtml();
   else if(!D)h=EMP('Your profile is not ready yet','The office has not published it.');
@@ -724,7 +789,7 @@ function cancelTrip(id){
 /* ---------- driver: start a trip (asks the day's meter reading once per vehicle) ---------- */
 function tripBox(s){return '<div class="card"><b style="font-size:17px">'+esc(s.customer||'Trip')+'</b><div class="sub">'+fdt(s.date)+(s.time?' · '+esc(s.time):'')+'</div><div class="rt">'+esc(s.from||'—')+(s.type=='Round'?' ⇄ ':' → ')+esc(s.to||'—')+'</div>'+(s.note?'<div class="sub">'+esc(s.note)+'</div>':'')+lnkBox(s)+'</div>'}
 function openStart(id){
-  const s=SCHD.find(x=>x.id==id);if(!s)return;ST={id:id};
+  const s=SCHD.find(x=>x.id==id);if(!s)return;if(blocked())return alert(blockMsg);ST={id:id};
   $('#dt').textContent='Start trip';
   $('#dgb').innerHTML=tripBox(s)+'<div class="card"><label style="margin-top:0">Vehicle number *</label><input id="s_v" list="dlSV" autocomplete="off" value="'+esc(s.veh||((D&&D.veh)||{}).v||'')+'"><datalist id="dlSV">'+(((D&&D.veh)||{}).vs||[]).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist><div id="s_km"></div><div class="err" id="s_e"></div><button class="btn" id="s_s" data-a="ssave" style="margin-top:6px">Start trip</button></div>';
   const lv=()=>{clearTimeout(window._vt);window._vt=setTimeout(()=>loadVk($('#s_v')&&$('#s_v').value.trim()).then(()=>{if($('#s_v'))drawKm()}),350)};$('#s_v').oninput=()=>{drawKm();lv()};drawKm();lv();$('#dlg').classList.remove('hide');
@@ -741,7 +806,7 @@ function drawKm(){
 }
 async function saveStart(){
   const E=m=>{$('#s_e').textContent=m},v=$('#s_v').value.trim(),s=SCHD.find(x=>x.id==(ST&&ST.id));E('');
-  if(!s)return;if(!v)return E('Enter the vehicle number.');if(v.length>40)return E('Vehicle number is too long.');
+  if(!s)return;if(blocked())return E(blockMsg);if(!v)return E('Enter the vehicle number.');if(v.length>40)return E('Vehicle number is too long.');
   await loadVk(v);const tk=vkTaken(v);if(tk)return E((tk.driver||'Another driver')+' already logged this vehicle today. Only the first driver can log a vehicle each day.');
   let km,have=kmDay(TODAY,v);
   if(have)km=+have.km;
@@ -765,7 +830,7 @@ const flagUi=s=>{const f=s.flag||'';if(f=='req')return '<span class="pill w">Cor
 const trAct=s=>(s.status=='completed'&&s.flag!='ok'?'<button class="sm" data-a="done" data-id="'+s.id+'">Edit details</button>':'')+flagUi(s);
 function flagTrip(id){const r=prompt('Why does this bill or its amounts need correction? The office must approve before you can edit.');if(r===null)return;if(r.trim().length<3)return alert('Please write a short reason.');const was=SCHD.find(x=>x.id==id);db.collection('schedule').doc(id).update({flag:'req',fnote:r.trim().slice(0,120)}).then(()=>{if(was)dlog('flag',[{id:id,before:was,after:Object.assign({},was,{flag:'req',fnote:r.trim().slice(0,120)})}])}).catch(()=>alert('Could not send. Check your connection, or ask the office to publish the latest Firestore rules.'))}
 function openDone(id){
-  const s=SCHD.find(x=>x.id==id);if(!s)return;const cat=s.cat||(s.company=='PERSONAL'?'Personal':'Company'),unl=s.flag=='ok',sk=lkOf(s);
+  const s=SCHD.find(x=>x.id==id);if(!s)return;if(blocked()&&isNew(s))return alert(blockMsg);const cat=s.cat||(s.company=='PERSONAL'?'Personal':'Company'),unl=s.flag=='ok',sk=lkOf(s);
   DN={id:id,cat:cat,copy:s.cpr?s.cpr=='c':!!s.copy,paid:s.paid===undefined?null:s.paid,pm:s.pm||'',lk:unl?'':sk,unl:unl};
   const L=c=>DN.lk.indexOf(c)>=0,ro=unl||s.status=='posted',
   fld=(c,i,k,lab)=>'<label>'+lab+(L(c)?' (locked)':'')+'</label><input id="'+i+'" inputmode="decimal" autocomplete="off" placeholder="0"'+(L(c)?' readonly style="opacity:.55"':'')+' value="'+(sk.indexOf(c)>=0?esc(s[k]||0):'')+'">';
@@ -944,6 +1009,12 @@ document.addEventListener('click',e=>{
   else if(a=='save')saveForm();
   else if(a=='start')openStart(id);
   else if(a=='ssave')saveStart();
+  else if(a=='prob')openProblem(id);
+  else if(a=='prs'){PR=v;document.querySelectorAll('#p_r button').forEach(x=>x.classList.toggle('on',x.dataset.v==v))}
+  else if(a=='psave')saveProblem();
+  else if(a=='reas')openReassign(id);
+  else if(a=='rsave')saveReassign();
+  else if(a=='solve')solveIssue(id);
   else if(a=='icard'){IV=v;paint();scrollTo(0,0)}
   else if(a=='iback'){IV='';paint();scrollTo(0,0)}
   else if(a=='cfil'){CF2=v;paint()}

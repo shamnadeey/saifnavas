@@ -4602,9 +4602,9 @@ setInterval(start,3000);
 const office=window.auditV;if(typeof office!='function')return;
 let SRC='office',L=[],UN=null,ERR='',Q='',BUSY=false;
 const own=()=>{try{return !!(fbAuth&&fbAuth.currentUser&&fbAuth.currentUser.uid===OWNER_UID)}catch(e){return false}};
-const NAME={sched:'Trip scheduled',edit:'Trip edited',cancel:'Trip cancelled',accept:'Trip accepted',start:'Trip started',done:'Trip completed',km:'Vehicle km entered',correct:'Amounts corrected',flag:'Correction requested'};
+const NAME={sched:'Trip scheduled',edit:'Trip edited',cancel:'Trip cancelled',accept:'Trip accepted',start:'Trip started',done:'Trip completed',km:'Vehicle km entered',issue:'Vehicle problem reported',reassign:'Driver reassigned',solved:'Problem solved',correct:'Amounts corrected',flag:'Correction requested'};
 const REV=['sched','edit','cancel','accept','start','done','km'];
-const F={driver:'Driver',date:'Date',time:'Time',customer:'Customer',company:'Company',from:'From',to:'To',type:'Type',veh:'Vehicle no',vname:'Vehicle name',note:'Location & note',status:'Status',bill:'Bill',cbill:'Copy bill',obill:'Original bill',charge:'Charge',fuel:'Fuel',salik:'Salik',parking:'Parking',paid:'Paid',pm:'Paid by',cpr:'Copy pair',fnote:'Reason'};
+const F={driver:'Driver',date:'Date',time:'Time',customer:'Customer',company:'Company',from:'From',to:'To',type:'Type',veh:'Vehicle no',vname:'Vehicle name',note:'Location & note',problem:'Problem',status:'Status',bill:'Bill',cbill:'Copy bill',obill:'Original bill',charge:'Charge',fuel:'Fuel',salik:'Salik',parking:'Parking',paid:'Paid',pm:'Paid by',cpr:'Copy pair',fnote:'Reason'};
 const isNewT=d=>!d.status||d.status=='scheduled'||d.status=='accepted';
 const val=v=>v==null||v===''?'—':String(v);
 const diff=l=>l.act=='km'?(l.items||[]).map(i=>'<div><b>'+esc(i.after.veh)+'</b>: '+esc(val(i.before&&i.before.km))+' → '+esc(val(i.after.km))+' km</div>').join(''):(l.items||[]).map(i=>{const a=i.before,b=i.after,who=esc((b||a||{}).driver||'');
@@ -4688,6 +4688,30 @@ window.audRev=async function(id){
   catch(e){alert(e.code?'Could not reverse ('+e.code+'). Check the connection and the Firestore rules.':e.message)}
   BUSY=false;
 };
+})();
+</script>
+<script>
+/* ---- vehicle problems reported by drivers: banner on every page ---- */
+(function(){
+let L=[],UN=null,first=true;
+const box=document.createElement('div');box.id='viBar';box.style.cssText='position:fixed;right:16px;bottom:16px;z-index:9998;max-width:360px;width:calc(100% - 32px);max-height:60vh;overflow:auto;display:none';
+document.body.appendChild(box);
+let openList=false;
+const staff=()=>{try{return !!(fbAuth&&fbAuth.currentUser&&(role=='corp'||role=='acc'))}catch(e){return false}};
+function draw(){
+  if(!staff()||!L.length){box.style.display='none';return}
+  box.style.display='block';
+  box.innerHTML='<button class="btn" style="background:#b91c1c;color:#fff;width:100%" onclick="viToggle()">'+L.length+' vehicle problem'+(L.length>1?'s':'')+' reported · '+(openList?'hide':'view')+'</button>'+
+    (openList?L.map(i=>'<div class="card" style="margin-top:8px;border:2px solid #b91c1c;color:inherit"><b>'+esc(i.driver)+' · '+esc(i.reason)+'</b><div>'+esc(i.note||'')+'</div><div class="note">'+esc([i.customer,i.veh&&'Vehicle '+i.veh,new Date(i.at).toLocaleString('en-GB')].filter(Boolean).join(' · '))+'</div>'+(i.needDriver?'<div style="color:#b91c1c"><b>Needs another driver or vehicle</b></div>':'')+'<button class="btn g" style="margin-top:8px" onclick="viSolve(\''+esc(i.uid)+'\')">Mark solved</button></div>').join(''):'');
+}
+window.viToggle=()=>{openList=!openList;draw()};
+window.viSolve=uid=>{const i=L.find(x=>x.uid==uid);if(!i||!staff()||!confirm('Mark the problem of '+i.driver+' as solved? The driver can then start trips again.'))return;
+  db.collection('vissues').doc(uid).update({status:'solved',solvedBy:BY(),solvedAt:Date.now()}).then(()=>{try{lg('Vehicle problem solved',i.driver+' · '+i.reason)}catch(e){}toast('Marked solved')},e=>alert('Could not update ('+(e.code||e)+')'))};
+setInterval(()=>{
+  if(!staff()){if(UN){UN();UN=null;L=[];first=true}draw();return}
+  if(UN)return;
+  UN=db.collection('vissues').where('status','==','open').onSnapshot(sn=>{const old=new Set(L.map(i=>i.uid+i.at));L=sn.docs.map(d=>d.data()).sort((a,b)=>a.at-b.at);L.forEach(i=>{if(first||!old.has(i.uid+i.at))toast(i.driver+' reported: '+i.reason)});first=false;draw()},e=>{console.warn('vissues',e.code);setTimeout(()=>{UN=null},30000)});
+},3000);
 })();
 </script>
 </body></html>
