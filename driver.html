@@ -172,10 +172,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 <div id="login" class="hide"><div class="wrap">
  <div class="brand"><img data-logo alt="Saif Navas Transport" style="width:min(250px,72%);height:auto;border-radius:0;margin:0 auto 6px"><h1>Driver App</h1><span>Sign in to continue</span></div>
- <label for="u" style="margin-top:0">Username</label><input id="u" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
- <label for="p">Password</label><div class="pw"><input id="p" type="password" autocomplete="current-password"><button type="button" id="sh">Show</button></div>
- <div class="err" id="e"></div><button class="btn" id="go" style="margin-top:6px">Sign in</button>
- <div class="note">Your username and password are given by the office.</div>
+ <label for="u" style="margin-top:0">Email</label><input id="u" type="email" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="you@example.com">
+ <div id="pwb" class="hide"><label for="p">Password</label><div class="pw"><input id="p" type="password" autocomplete="current-password"><button type="button" id="sh">Show</button></div>
+ <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:14px"><a href="#" id="chg">Change email</a><a href="#" id="fg">Forgot password?</a></div></div>
+ <div class="note" id="m" style="margin-top:8px"></div><div class="err" id="e"></div><button class="btn" id="go" style="margin-top:6px">Continue</button>
+ <div class="note">Use the email the office registered for you. The first time, we email you a link to set your own password.</div>
  <div id="inst" class="card hide" style="font-size:14px;margin-top:16px"></div>
  <div class="foot" data-foot></div>
 </div></div>
@@ -1044,14 +1045,35 @@ document.addEventListener('click',e=>{
 });
 $('#dx').onclick=()=>{$('#dlg').classList.add('hide');closeNotif()};
 $('#avb').onclick=()=>{$('#prof').classList.remove('hide')};$('#bellb').onclick=openNotif;$('#pc').onclick=()=>$('#prof').classList.add('hide');
+let LST=0;
+async function drvId(e){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(e).trim().toLowerCase()));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
+function loginStep(n){LST=n;$('#pwb').classList.toggle('hide',!n);$('#go').textContent=n?'Sign in':'Continue';$('#u').readOnly=!!n;if(n)setTimeout(()=>$('#p').focus(),60)}
+function loginEmail(){const r=$('#u').value.trim().toLowerCase().replace(/\s+/g,'');return r?(r.indexOf('@')<0?r+'@'+DOMAIN:r):''}
 async function login(){
-  const u=$('#u').value.trim().toLowerCase().replace(/\s+/g,''),p=$('#p').value;$('#e').textContent='';
-  if(!u||!p){$('#e').textContent='Enter your username and password.';return}
-  $('#go').disabled=true;$('#go').textContent='Signing in…';
-  try{await auth.signInWithEmailAndPassword(u+'@'+DOMAIN,p);$('#p').value=''}
-  catch(e){const c=e.code||'';$('#e').textContent=/network/.test(c)?'No internet connection.':/too-many/.test(c)?'Too many attempts. Try again later.':'Wrong username or password.'}
-  $('#go').disabled=false;$('#go').textContent='Sign in';
+  const em=loginEmail(),old=em.endsWith('@'+DOMAIN),btn=$('#go');$('#e').textContent='';
+  if(!em){$('#e').textContent='Enter your email.';return}
+  btn.disabled=true;
+  try{
+    if(LST==0){
+      btn.textContent='Checking…';
+      if(old){loginStep(1);return}
+      const s=await db.collection('drvlogin').doc(await drvId(em)).get();
+      if(!s.exists){$('#e').textContent='This email is not registered. Please contact the office.';return}
+      if(s.data().pw===true){$('#m').textContent='';loginStep(1);return}
+      await auth.sendPasswordResetEmail(em);
+      $('#m').textContent='We sent a link to '+em+'. Open it, set your password, then enter it below. Check spam if you do not see it.';
+      loginStep(1);return;
+    }
+    const p=$('#p').value;if(!p){$('#e').textContent='Enter your password.';return}
+    btn.textContent='Signing in…';
+    await auth.signInWithEmailAndPassword(em,p);$('#p').value='';
+    if(!old)drvId(em).then(h=>db.collection('drvlogin').doc(h).update({pw:true})).catch(()=>{});
+  }catch(e){const c=e.code||'';$('#e').textContent=/network/.test(c)?'No internet connection.':/too-many/.test(c)?'Too many attempts. Try again later.':/invalid-email/.test(c)?'Enter a valid email.':LST==0?'Could not check this email. Try again.':'Wrong email or password.'}
+  finally{btn.disabled=false;btn.textContent=LST?'Sign in':'Continue'}
 }
+$('#chg').onclick=e=>{e.preventDefault();$('#m').textContent='';$('#e').textContent='';$('#p').value='';loginStep(0);$('#u').focus()};
+$('#fg').onclick=async e=>{e.preventDefault();const em=loginEmail();$('#e').textContent='';if(!em||em.endsWith('@'+DOMAIN)){$('#e').textContent='Enter your email first.';return}try{await auth.sendPasswordResetEmail(em);$('#m').textContent='Reset link sent to '+em+'. Check spam too.'}catch(x){$('#e').textContent=/too-many/.test(x.code||'')?'Too many attempts. Try again later.':'Could not send the link.'}};
+$('#u').onkeydown=e=>{if(e.key=='Enter')login()};
 $('#go').onclick=login;$('#p').onkeydown=e=>{if(e.key=='Enter')login()};
 $('#sh').onclick=()=>{const p=$('#p'),h=p.type=='password';p.type=h?'text':'password';$('#sh').textContent=h?'Hide':'Show'};
 $('#out').onclick=async()=>{await pushDrop();auth.signOut()};
