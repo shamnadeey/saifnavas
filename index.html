@@ -3437,6 +3437,7 @@ window.ptEx=function(i,el){const d=DR[i],want=el.checked;if(!OWNR()){el.checked=
 </script>
 <script id="fuel-wallets">
 (function(){
+const RE=/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/,call=o=>window.mailCall(o);   /* FIX: drvLinkEmail / drvCreate need these (they live in the mailer script) */
 const R=rnd2,KD={adnoc:{n:'Adnoc',f:'fuel',no:'Bill no.',lb:'fuel'},salik:{n:'Salik',f:'salik',no:'Trip bill no.',lb:'Salik'}},WF={adnoc:{f:'',t:'',q:''},salik:{f:'',t:'',q:''}};
 IC['Adnoc']='<path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M4 21h12"/><path d="M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3"/><path d="M7 8h6"/>';
 IC['Salik']='<path d="M4 20V8l8-4 8 4v12"/><path d="M8 20v-8h8v8"/><path d="M3 20h18"/>';
@@ -4077,6 +4078,7 @@ window.stmFd=function(id){const e=BL.find(x=>x.id==id&&x.scr);if(!e)return;const
 <script id="mailer">
 /* ===== Mail tab: log, compose, week closing, receipts, driver addresses, owner's automatic emails ===== */
 (function(){
+window.mailCall=call;   /* FIX: lets the Driver app logins card use the mail relay */
 const url=()=>{try{return dvC().url||''}catch(e){return''}},RE=/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/,owner=()=>fbAuth.currentUser&&fbAuth.currentUser.uid===OWNER_UID;
 let _mg=null,_mgAt=0;const tmo=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('Timed out - check the internet and try again')),ms||15000))]),hms=()=>new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 window.mailGate=async cat=>{try{if(!_mg||Date.now()-_mgAt>20000){const x=await db.collection('lookup').doc('mailcfg').get();_mg=(x.exists&&x.data().cfg)||{};_mgAt=Date.now()}}catch(e){return ''}
