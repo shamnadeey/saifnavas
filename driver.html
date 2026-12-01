@@ -239,8 +239,7 @@ const t12=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');if(!m)return t||'';let h=
 const tpSet=(id,v)=>{const b=document.querySelector('[data-tp="'+id+'"]');if(!b)return;const m=/^(\d{1,2}):(\d{2})/.exec(v||''),q=k=>b.querySelector('[data-p="'+k+'"]');if(!m){q('h').value='';q('m').value='';q('a').value='';return}let h=+m[1];q('a').value=h>=12?'PM':'AM';q('h').value=String(h%12||12);q('m').value=m[2]};
 const tpSync=b=>{const q=k=>b.querySelector('[data-p="'+k+'"]').value,el=document.getElementById(b.dataset.tp);if(!el)return;if(q('h')&&q('m')&&q('a'))el.value=String((+q('h'))%12+(q('a')=='PM'?12:0)).padStart(2,'0')+':'+q('m');else el.value=''};
 document.addEventListener('change',e=>{const b=e.target.closest&&e.target.closest('[data-tp]');if(b)tpSync(b);const c=e.target.dataset&&e.target.dataset.cdf;if(c){CDF[c]=e.target.value;paint()}},true);
-const tin=(id,t,val,r)=>{const mm=val&&/^(\d{1,2}):(\d{2})/.exec(val),h=mm?+mm[1]:-1,H=h<0?'':String(h%12||12),M=mm?mm[2]:'',A=h<0?'':h>=12?'PM':'AM',o=(a,sel)=>a.map(x=>'<option value="'+x+'"'+(x==sel?' selected':'')+'>'+x+'</option>').join('');
-  return lb(id,t,r)+'<div data-tp="'+id+'" style="display:flex;gap:6px"><select data-p="h"><option value="">Hr</option>'+o([1,2,3,4,5,6,7,8,9,10,11,12].map(String),H)+'</select><select data-p="m"><option value="">Min</option>'+o(Array.from({length:60},(_,i)=>String(i).padStart(2,'0')),M)+'</select><select data-p="a"><option value="">--</option>'+o(['AM','PM'],A)+'</select></div><input type="hidden" id="'+id+'" data-t="1" value="'+esc(val||'')+'">'};
+const tin=(id,t,val,r)=>lb(id,t,r)+'<input type="time" id="'+id+'" data-t="1" value="'+esc(val||'')+'">';
 const stt=s=>{const m=String(s.date||'').split('-'),t=String(s.time||'00:00').split(':');return m.length<3?0:new Date(+m[0],+m[1]-1,+m[2],+t[0]||0,+t[1]||0).getTime()};
 const isNew=s=>!s.status||s.status=='scheduled'||s.status=='accepted';
 const edOk=s=>s.status!='completed'&&s.status!='posted';
@@ -793,7 +792,7 @@ const drX=(v,o)=>v=='__out'?{uid:'',name:(outList().find(x=>nm_(x.name)==nm_(o))
 const coList=()=>(LK&&LK.companies)||[],coN=n=>coList().find(x=>nm_(x)==nm_(n));
 const myVs=()=>((D&&D.veh)||{}).vs||[],myNs=()=>((D&&D.veh)||{}).ns||[];
 const REQ=' <span class="req">*</span>';
-const lb=(id,t,r)=>'<label for="'+id+'"><button type="button" class="pst" data-a="paste" data-v="'+id+'">Paste</button><span id="l_'+id+'">'+t+'</span>'+(r?'<span class="req" id="r_'+id+'"> *</span>':'')+'</label>';
+const lb=(id,t,r)=>'<label for="'+id+'"><span id="l_'+id+'">'+t+'</span>'+(r?'<span class="req" id="r_'+id+'"> *</span>':'')+'</label>';
 const inp=(id,t,val,list,type,r)=>lb(id,t,r)+'<input id="'+id+'"'+(type?' type="'+type+'"':'')+(list?' list="'+list+'"':'')+' autocomplete="off" value="'+esc(val||'')+'">';
 function openForm(id){
   const e=id?SCHA.find(x=>x.id==id):null,p=e&&e.pid?SCHA.find(x=>x.id==e.pid):null;
