@@ -243,7 +243,7 @@ const ICON={info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path 
 auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
 auth.onAuthStateChanged(async u=>{
   UNS.forEach(f=>{try{f()}catch(e){}});UNS=[];SVW={};SVD={};SDQ=[];$('#dlg').classList.add('hide');
-  if(!u){hideGate();MYI=null;ISS=[];U=null;D=null;SCHD=[];SCHA=[];LK=null;DEPQ=[];DF={};KM=null;$('#prof').classList.add('hide');show('login');return}
+  if(!u){try{GUARD.stop()}catch(e){}hideGate();MYI=null;ISS=[];U=null;D=null;SCHD=[];SCHA=[];LK=null;DEPQ=[];DF={};KM=null;$('#prof').classList.add('hide');show('login');return}
   U=u;WARNED=false;show('boot');ME={};CD=false;CV=true;
   try{const s=await db.collection('users').doc(u.uid).get();if(s.exists)ME=s.data()}catch(e){ME={_err:e.code||'error'}}
   if(ME.role=='dispatcher'){
@@ -252,7 +252,7 @@ auth.onAuthStateChanged(async u=>{
   }
   TB=[];if(CD)TB.push(['sched','Schedule']);if(CV)TB.push(['trips','Trips'],['cash','Cash'],['appr','Approvals'],['info','Info']);TAB=TB[0][0];
   if(CV){const r=await pushState(false);if(r!='ok'){showGate(r);return}hideGate()}
-  buildNav();show('home');live(false,'Connecting…');paint();
+  buildNav();show('home');live(false,'Connecting…');paint();try{GUARD.start()}catch(e){}
   const err=e=>live(false,e.code=='permission-denied'?'Not allowed to read this data':'Connection problem');
   if(CV){
     UNS.push(db.collection('driverapp').doc(u.uid).onSnapshot(s=>{D=s.exists?s.data():null;paintS();expWarn();live(!s.metadata.fromCache,s.exists?(s.metadata.fromCache?'Offline · saved copy':'Live'):(CD?'Live':'No profile published yet'))},err));
@@ -525,12 +525,13 @@ function notifs(){const sn=nseen();return notifsAll().filter(x=>x.pin||!sn[nk(x)
 function closeNotif(){if(!NOP)return;NOP=false;const sn=nseen(),live={};notifsAll().forEach(x=>{const k=nk(x);if(sn[k]||NSHOWN.some(y=>nk(y)==k))live[k]=1});try{localStorage.setItem(NKEY(),JSON.stringify(live))}catch(e){}NSHOWN=[];bellPaint()}
 function tripN(L){SCHD.filter(s=>isNew(s)&&!s.accAt&&s.date>=TODAY).sort((p,q)=>stt(p)-stt(q)).forEach(s=>L.push({lv:'r',pin:1,t:'Accept trip · '+fsh(s.date)+' '+(s.time||''),s:[s.customer,[s.from,s.to].filter(Boolean).join(' → ')].filter(Boolean).join(' · '),go:'trips',acc:s.id}))}
 /* ---------- push notifications (FCM web push; works with the app closed) ---------- */
-const VAPID='BAGjGXDTs2xqyoEM79qnMkDstc8-7hvgFO74AC_YAy7vxkWpOhwzHGiFvMFH-uS5W5sHfWJert6gAcDRSyZ0lC0',PUSH_ON=!!VAPID,STAND=['standalone','fullscreen','minimal-ui'].some(m=>matchMedia('(display-mode: '+m+')').matches)||navigator.standalone===true||String(document.referrer).indexOf('android-app://')==0,IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
+const NAT=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const VAPID='BAGjGXDTs2xqyoEM79qnMkDstc8-7hvgFO74AC_YAy7vxkWpOhwzHGiFvMFH-uS5W5sHfWJert6gAcDRSyZ0lC0',PUSH_ON=!!VAPID,STAND=NAT||['standalone','fullscreen','minimal-ui'].some(m=>matchMedia('(display-mode: '+m+')').matches)||navigator.standalone===true||String(document.referrer).indexOf('android-app://')==0,IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
 let MSG=null,SWR=null,MURL=null;
 const hsh=s=>{let x=5381;for(let i=0;i<s.length;i++)x=((x<<5)+x+s.charCodeAt(i))>>>0;return x.toString(36)};
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 function pushReg(){return SWR||(SWR=navigator.serviceWorker.register('driver-sw.js',{scope:location.pathname.endsWith('/')?location.pathname:location.pathname,updateViaCache:'none'}).then(r=>navigator.serviceWorker.ready.then(()=>r)))}
-if('serviceWorker' in navigator)addEventListener('load',()=>{pushReg().catch(()=>{})});
+if('serviceWorker' in navigator&&!NAT)addEventListener('load',()=>{pushReg().catch(()=>{})});
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){return ''}};
 async function pushSync(){try{if(!PUSH_ON||!U)return false;const reg=await pushReg();MSG=MSG||firebase.messaging();
   const tok=await MSG.getToken({vapidKey:VAPID,serviceWorkerRegistration:reg});if(!tok)return false;
@@ -546,7 +547,21 @@ async function pushState0(ask){
   if(!navigator.onLine&&!ask)return 'ok';
   const r=await Promise.race([pushSync(),new Promise(f=>setTimeout(()=>f(false),12000))]);return r?'ok':'err'}
 const MOBILE=IOS||/android/i.test(navigator.userAgent);let GS='';
-async function pushState(ask){const r=PUSH_ON?await pushState0(ask):'ok';if(r!='ok')return r;if(!VOK())return 'novoice';return(STAND||!MOBILE)?'ok':'install'}
+/* Android app: native Firebase push (the WebView has no web push). The Android token is saved like the web one. */
+let NPN=null,NHK=false;
+async function nTokSave(tok){try{if(!U||!tok)return;const k='sn_ptok_'+U.uid,old=LS(k);if(tok===old&&Date.now()-(+LS(k+'_t')||0)<6048e5)return;
+  await db.collection('pushtokens').doc(U.uid+'_'+hsh(tok)).set({uid:U.uid,token:tok,plat:'android-app',ua:navigator.userAgent.slice(0,120),at:Date.now()});
+  if(old&&old!==tok)db.collection('pushtokens').doc(U.uid+'_'+hsh(old)).delete().catch(()=>{});LS(k,tok);LS(k+'_t',String(Date.now()))}catch(e){}}
+async function nativePush(){try{if(!U)return 'ok';if(!NPN)NPN=Capacitor.registerPlugin('PushNotifications');
+  if(!NHK){NHK=true;
+    NPN.addListener('registration',t=>{if(t&&t.value)nTokSave(t.value)}).catch(()=>{});
+    NPN.addListener('registrationError',()=>{}).catch(()=>{});
+    NPN.addListener('pushNotificationReceived',n=>{try{inApp(Object.assign({title:n.title,body:n.body},n.data||{}))}catch(e){}}).catch(()=>{});
+    try{await NPN.createChannel({id:'trips',name:'Trip alerts',description:'New and changed trips from the office',importance:5,visibility:1,vibration:true,lights:true})}catch(e){}
+    setInterval(()=>{nativePush()},120000)}
+  const p=await NPN.checkPermissions();if(p&&p.receive==='granted')await NPN.register()}catch(e){}
+  return 'ok'}
+async function pushState(ask){const r=NAT?await nativePush():(PUSH_ON?await pushState0(ask):'ok');if(r!='ok')return r;if(!VOK())return 'novoice';return(STAND||!MOBILE)?'ok':'install'}
 async function pushDrop(){try{const k='sn_ptok_'+(U&&U.uid),t=LS(k);if(t){await Promise.race([db.collection('pushtokens').doc(U.uid+'_'+hsh(t)).delete(),new Promise(f=>setTimeout(f,3000))]);LS(k,null);LS(k+'_t',null)}if(MSG)MSG.deleteToken().catch(()=>{})}catch(e){}}
 function showGate(r){GS=r;const IOSN=' Settings › Notifications › Driver App.',AND=' Phone Settings › Apps › this app › Notifications (or Chrome menu › Site settings › Notifications).';
   const M={need:['Turn on notifications','Trips from the office must reach you instantly, even when the app is closed. You need to allow notifications to use this app.','Turn on notifications'],
@@ -1083,4 +1098,50 @@ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.sta
 function inst(html,cb){['#inst','#inst2'].forEach(s=>{const b=$(s);b.classList.remove('hide');b.innerHTML=html});if(cb)cb()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;if(!standalone)inst('<b>Install this app</b><div class="sub">Add it to your home screen for quick access.</div><button class="btn" data-i style="margin-top:12px">Install</button>',()=>document.querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{dip.prompt();await dip.userChoice;dip=null;['#inst','#inst2'].forEach(s=>$(s).classList.add('hide'))}))});
 if(!standalone&&/iphone|ipad|ipod/i.test(navigator.userAgent))inst('<b>Install on iPhone</b><div class="sub">Tap the Share button in Safari, then “Add to Home Screen”.</div>');
+
+/* ---------- permission guard: the driver app stays locked until location (all the time), notifications and unrestricted battery are allowed ---------- */
+const GUARD=!NAT?{start(){},stop(){}}:(function(){
+  const cap=window.Capacitor,native=!!(cap&&cap.isNativePlatform&&cap.isNativePlatform());let P=null;try{P=native?cap.registerPlugin('DriverGuard'):null}catch(e){P=null}
+  let st=null,tries={},tm=null,box=null,lastSig='',lastRep=0,running=false,shown=false;
+  const ROWS=[
+    ['notif','Notifications','Allow notifications so trips from the office reach you.','Allow'],
+    ['bat','Battery: no restrictions','Choose \u201cAllow\u201d (or \u201cUnrestricted\u201d) so the phone does not stop the app.','Allow']];
+  async function read(){
+    if(P){try{const r=await P.status();return{fine:!!r.fine,bg:!!r.bg,notif:!!r.notif,bat:!!r.battery,model:r.model||'',sdk:+r.sdk||0}}catch(e){return{fine:true,bg:true,notif:true,bat:true,unk:true}}}
+    let fine=false,notif=false;
+    try{if(navigator.permissions){const q=await navigator.permissions.query({name:'geolocation'});fine=q.state=='granted'}}catch(e){}
+    try{notif=!!window.Notification&&Notification.permission=='granted'}catch(e){}
+    return{fine:fine,bg:fine,notif:notif,bat:true}}
+  function esc2(x){return String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+  function draw(ok){
+    const lock=!!(P&&U&&st&&!ok&&!st.unk);shown=lock;
+    if(!lock){if(box)box.style.display='none';return}
+    if(!box){box=document.createElement('div');box.id='gate';box.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#0f172a;color:#fff;overflow:auto;padding:28px 18px;font-family:system-ui,sans-serif';document.body.appendChild(box);box.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b&&!b.disabled)ask(b.dataset.g)})}
+    box.style.display='block';
+    box.innerHTML='<div style="max-width:440px;margin:0 auto"><h2 style="margin:0 0 6px;font-size:22px">Allow these to use the app</h2><p style="opacity:.8;margin:0 0 18px;line-height:1.5;font-size:14px">Allow these so trips and messages from the office reach you. The app stays locked until both are allowed.</p>'+
+      ROWS.map(r=>{const on=!!st[r[0]],blocked=r[0]=='bg'&&!st.fine,n=tries[r[0]]||0;
+        return '<div style="background:#1e293b;border-radius:14px;padding:14px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:15px">'+r[1]+'</b><span style="font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;background:'+(on?'#166534':'#7f1d1d')+'">'+(on?'Allowed':'Not allowed')+'</span></div><div style="opacity:.75;font-size:13px;margin:6px 0 '+(on?'0':'10px')+';line-height:1.45">'+r[2]+'</div>'+
+        (on?'':'<button data-g="'+r[0]+'" '+(blocked?'disabled':'')+' style="width:100%;padding:11px;border:0;border-radius:10px;font:700 14px system-ui;background:'+(blocked?'#475569':'#2563eb')+';color:#fff">'+(blocked?'Allow location first':(n>0&&r[0]!='bat'?'Open settings':r[3]))+'</button>')+'</div>'}).join('')+
+      '<button data-g="refresh" style="width:100%;padding:12px;border:1px solid #475569;border-radius:10px;font:600 14px system-ui;background:transparent;color:#fff;margin-top:6px">I allowed it, check again</button>'+
+      '<p style="opacity:.6;font-size:12px;line-height:1.5;margin:14px 0 0">If no box appears when you tap Allow, tap it once more to open the phone settings. This screen closes by itself when everything is allowed.</p></div>'}
+  function report(r,ok){
+    if(!U)return;const sig=[r.fine,r.bg,r.notif,r.bat,ok,!!r.unk].join(),now=Date.now();if(sig==lastSig&&now-lastRep<600000)return;lastSig=sig;lastRep=now;
+    try{db.collection('devstat').doc(U.uid).set({uid:U.uid,driver:(D&&D.name)||ME.name||'',fine:true,bg:true,notif:!!r.notif,bat:!!r.bat,ok:!!ok,native:!!P,unk:!!r.unk,model:r.model||'',sdk:r.sdk||0,app:'3',role:ME.role=='dispatcher'?'dispatcher':'driver',t:now}).catch(()=>{})}catch(e){}}
+  async function check(){const r=await read();st=r;const ok=!!(r.notif&&r.bat);draw(ok);report(r,ok);return ok}
+  async function ask(k){
+    if(k=='refresh')return check();
+    const n=tries[k]=(tries[k]||0)+1;
+    try{
+      if(k=='fine')await(n==1?P.askLocation():P.openSettings());
+      else if(k=='bg')await(n==1?P.askBackground():P.openSettings());
+      else if(k=='notif')await(n==1?P.askNotif():P.openNotifSettings());
+      else if(k=='bat')await P.askBattery()
+    }catch(e){try{await P.openSettings()}catch(x){}}
+    setTimeout(check,1500);setTimeout(check,4000)}
+  function loop(){clearTimeout(tm);tm=setTimeout(async()=>{if(running){try{await check()}catch(e){}loop()}},shown?2500:30000)}
+  document.addEventListener('visibilitychange',()=>{if(running&&!document.hidden)check()});
+  return{
+    start(){if(running)return;running=true;tries={};check().then(loop)},
+    stop(){running=false;clearTimeout(tm);shown=false;if(box)box.style.display='none'}}
+})();
 </script></body></html>
