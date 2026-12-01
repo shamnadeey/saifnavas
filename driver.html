@@ -170,7 +170,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #ngate{z-index:90;display:flex;align-items:center;justify-content:center;text-align:center}#ngate .gi{max-width:420px;padding:28px}#ngate svg{width:56px;height:56px;stroke:#000;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}#ngate h2{margin:14px 0 8px;font-size:22px}#ngate p{color:var(--mut);margin:0 0 6px}#ngate .lk{background:none;border:0;color:var(--mut);margin-top:14px;font:inherit;font-weight:600;cursor:pointer}
 #pbn{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:99;max-width:520px;margin:0 auto;background:#000;color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px #0006;animation:sheetIn .24s}#pbn small{display:block;opacity:.75;margin-top:2px}
 </style><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<style>.tc.tcg{display:flex;gap:10px;align-items:flex-start}.tcl{flex:1;min-width:0}.tcl .tcn{white-space:normal;overflow:visible}.tcl .tc1{align-items:flex-start}.tcr{flex:none;width:118px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}.tcr .stamp{box-sizing:border-box;width:100%;transform:none;animation:none;white-space:normal}.tcd{font-size:13.5px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}.tcr .asg{margin:0;width:100%;padding:7px 4px;font-size:12.5px}.tcr .wa{width:28px;height:28px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;text-decoration:none}</style>
+<style>.tc.tcg{display:flex;gap:10px;align-items:flex-start}.tcl{flex:1;min-width:0}.tcl .tcn{white-space:normal;overflow:visible}.tcl .tc1{align-items:flex-start}.tcr{flex:none;width:118px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}.tcr .stamp{box-sizing:border-box;width:100%;transform:none;animation:none;white-space:normal}.tcd{font-size:13.5px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}.tcr .asg{margin:0;width:100%;padding:7px 4px;font-size:12.5px}.gl{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin-left:6px;vertical-align:middle;border-radius:50%;background:#1a73e8;color:#fff;font-size:14px;text-decoration:none}.gl.map{background:#d93025}.tcr .wa{width:28px;height:28px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;text-decoration:none}</style>
 </head><body>
 <div id="boot" class="spin"></div>
 
@@ -387,6 +387,22 @@ function solveIssue(uid){
   db.collection('vissues').doc(uid).update({status:'solved',solvedBy:ME.name||'Dispatcher',solvedAt:Date.now()}).then(()=>dlog('solved',[{id:i.trip,before:{driver:i.driver,customer:i.customer,problem:i.reason},after:{driver:i.driver,customer:i.customer,problem:'Solved'}}]),()=>alert('Could not update. Check your connection.'));
 }
 
+/* note text with a tiny button for each valid Google Maps / Google link */
+const GHOST=/^(www\.)?google\.(com|ae|co\.in|com\.sa|com\.om|com\.qa|com\.kw|com\.bh|com\.pk|com\.bd|com\.np|lk|co\.uk)$/;
+function linkKind(t){
+  if(!/^(https?:\/\/|www\.|maps\.|goo\.gl\/|g\.co\/|g\.page\/|share\.google\/|google\.)/i.test(t))return null;
+  let u;try{u=new URL(/^https?:\/\//i.test(t)?t:'https://'+t)}catch(e){return null}
+  if(u.username||u.password||u.port)return null;
+  const h=u.hostname.toLowerCase(),p=u.pathname,g=GHOST.test(h),has=p.length>1;
+  const map=(h=='maps.app.goo.gl'&&has)||(h=='goo.gl'&&p.indexOf('/maps/')==0)||/^maps\.google\.(com|ae|co\.in)$/.test(h)||(g&&/^\/maps(\/|$)/.test(p))||(h=='g.page'&&has);
+  const goo=g||/^(search|share|drive|docs|photos)\.google\.com$/.test(h)||(h=='share.google'&&has)||((h=='g.co'||h=='goo.gl'||h=='photos.app.goo.gl')&&has);
+  if(!map&&!goo)return null;u.protocol='https:';return {map:map,url:u.href};
+}
+function noteHtml(note,cls,st){
+  const links=[],text=String(note||'').replace(/\S+/g,w=>{const t=w.replace(/^[(<\[]+|[)>\].,;!]+$/g,''),k=linkKind(t);if(!k)return w;links.push(k);return ''}).replace(/[ \t]{2,}/g,' ').trim();
+  const ic=links.map(l=>'<a class="gl'+(l.map?' map':'')+'" target="_blank" rel="noopener noreferrer" href="'+esc(l.url)+'" title="'+(l.map?'Open in Google Maps':'Open Google link')+'" aria-label="'+(l.map?'Open in Google Maps':'Open Google link')+'"><i class="'+(l.map?'fa-solid fa-location-dot':'fa-brands fa-google')+'" aria-hidden="true"></i></a>').join('');
+  return '<div class="'+cls+'"'+(st?' style="'+st+'"':'')+'>'+(text?'<span style="white-space:pre-line">'+esc(text)+'</span>':'')+ic+'</div>';
+}
 /* ---------- trip cards ---------- */
 const chipsStat=L=>{const n=f=>L.filter(f).length;return '<div class="chips2"><span class="pill b">'+n(s=>s.status=='started')+' on trip</span>'+(n(s=>!s.uid&&!s.driver&&isNew(s))?'<span class="pill r">'+n(s=>!s.uid&&!s.driver&&isNew(s))+' no driver</span>':'')+'<span class="pill r">'+n(s=>isNew(s)&&!!s.uid&&!s.accAt)+' not accepted</span><span class="pill">'+n(isNew)+' not started</span><span class="pill g">'+n(s=>s.status=='completed'||s.status=='posted')+' completed</span></div>'};
 function sc(s,who){
@@ -398,7 +414,7 @@ function sc(s,who){
   h+=lnkBox(s);
   if(s.veh||s.vname)h+='<div class="sub" style="margin-top:10px">'+(s.veh?'Vehicle '+esc(s.veh)+(s.vname?' ('+esc(s.vname)+')':''):'Vehicle selected by the office: <b>'+esc(s.vname)+'</b>')+'</div>';
   if(s.startAt)h+='<div class="sub" style="margin-top:4px">Started at '+hm(s.startAt)+(s.sKm>0?' · meter '+fmtn(s.sKm)+' km':'')+'</div>';
-  if(s.note)h+='<div class="sub" style="margin-top:6px">'+esc(s.note)+'</div>';
+  if(s.note)h+=noteHtml(s.note,'sub','margin-top:6px');
   if(s.status=='completed'||s.status=='posted')h+='<div class="rt sub">'+(s.cwait?'<b>Copy bill '+esc(s.cbill||'')+' · waiting for the original bill</b>':'Bill '+esc(s.bill||'—')+(s.copy&&s.cbill?' · Copy '+esc(s.cbill):''))+' · '+amtLine(s)+((s.cat||'Company')=='Company'?' · Company outstanding':' · '+(s.paid?'Paid ('+esc(s.pm||'')+')':'Not paid'))+'</div>';
   if(!who){
     if(s.status=='posted')h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+flagUi(s)+'</div>';
@@ -957,7 +973,7 @@ function cancelTrip(id){
 }
 
 /* ---------- driver: start a trip (asks the day's meter reading once per vehicle) ---------- */
-function tripBox(s){return '<div class="card"><b style="font-size:17px">'+esc(s.customer||'Trip')+'</b><div class="sub">'+fdt(s.date)+(s.time?' · '+esc(s.time):'')+'</div><div class="rt">'+esc(s.from||'—')+(s.type=='Round'?' ⇄ ':' → ')+esc(s.to||'—')+'</div>'+(s.note?'<div class="sub">'+esc(s.note)+'</div>':'')+lnkBox(s)+'</div>'}
+function tripBox(s){return '<div class="card"><b style="font-size:17px">'+esc(s.customer||'Trip')+'</b><div class="sub">'+fdt(s.date)+(s.time?' · '+esc(s.time):'')+'</div><div class="rt">'+esc(s.from||'—')+(s.type=='Round'?' ⇄ ':' → ')+esc(s.to||'—')+'</div>'+(s.note?noteHtml(s.note,'sub'):'')+lnkBox(s)+'</div>'}
 function openStart(id){
   const s=SCHD.find(x=>x.id==id);if(!s)return;if(blocked())return alert(blockMsg);ST={id:id};if(s.vname)vsay('The office has selected the vehicle '+s.vname+' for this trip.','V'+id);
   $('#dt').textContent='Start trip';
@@ -1135,7 +1151,7 @@ function scd(s){
   let h='<div class="tc tcg'+(s.status=='started'?' on':'')+'"><div class="tcl"><div class="tc1"><b class="tcm">'+(s.time?esc(s.time):'—')+'</b><span class="tcn">'+esc(s.customer||'Trip')+'</span></div>';
   h+='<div class="tc2">'+esc(s.from||'—')+(s.type=='Round'?' ⇄ ':' → ')+esc(s.to||'—')+'</div>';
   h+='<div class="tc3">'+(isNew(s)&&s.uid?(s.accAt?'<span class="pill g">✓ Accepted '+hm(s.accAt)+'</span>':'<span class="pill r">Not accepted</span>'):'')+(DV=='done'?'<span>'+fsh(s.date)+'</span>':'')+(s.company&&s.company!='PERSONAL'?'<span>'+esc(s.company)+'</span>':'')+(s.cat?'<span>'+esc(s.cat)+'</span>':'')+(s.type=='Round'?'<span>Round</span>':s.type=='Others'?'<span>Others</span>':'')+(s.veh?'<span>'+esc(s.veh)+'</span>':'')+(s.startAt?'<span>Started '+hm(s.startAt)+'</span>':'')+(done?'<span>'+(s.cwait?'Copy '+esc(s.cbill||'')+' · waiting original':'Bill '+esc(s.bill||'—'))+'</span>':'')+'</div>';
-  if(s.note)h+='<div class="tc3">'+esc(s.note)+'</div>';
+  if(s.note)h+=noteHtml(s.note,'tc3');
   h+=lnkBox(s);
   let a='';
   if(edOk(s)){if(s.uid||s.driver)a+='<button class="sm" data-a="edit" data-id="'+s.id+'">Edit</button>'}
