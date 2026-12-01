@@ -3582,7 +3582,7 @@ window.schApplyEdits=function(){(window.SCH||[]).forEach(s=>{if(s.status!='poste
 window.schFill=function(s,quiet){if(window._filling)return;window._filling=1;const oc=window.calc;try{if(typeof oc=='function')window.calc=function(){};schFill2(s)}finally{if(typeof oc=='function')window.calc=oc;window._filling=0}try{calc()}catch(e){}};
 window.schFill2=function(s){const cat=s.cat||(s.company=='PERSONAL'?'Personal':'Company'),set=(k,v)=>{const e=document.getElementById(k);if(!e||v==null||v==='')return;if(e.tagName=='SELECT'&&![...e.options].some(o=>o.value==v||o.text==v))return;e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))};
 try{tmSet(s.copy?'Copy':cat)}catch(e){console.error(e)}
-set('fb',s.bill);set('fd',s.date);if(cat=='Company')set('fc',s.company);set('fty',s.type);set('fdr',s.driver);set('fcu',s.customer);set('ff',s.from);set('ft',s.to);
+set('fd',s.date);if(cat=='Company')set('fc',s.company);set('fty',s.type);set('fdr',s.driver);set('fcu',s.customer);set('ff',s.from);set('ft',s.to);
 set('c1',s.charge);set('e1',s.fuel);set('c3',s.salik);set('c2',s.parking);set('cc2',s.parking);
 {const sv=(sel,oth,ob,val)=>{if(!val)return;const e=document.getElementById(sel);if(!e)return;if([...e.options].some(o=>o.value==val||o.text==val))set(sel,val);else if([...e.options].some(o=>o.value==ob)){set(sel,ob);set(oth,val)}};sv('fv','fvo','__v',s.veh);sv('fvn','fvn2','__n',s.vname)}
 set('fpm',cat=='Company'?'credit':(s.paid===true?(s.pm=='Bank'?'bank':'pend'):'cust'));
@@ -3591,7 +3591,7 @@ try{calc()}catch(e){}
 try{schLock(s)}catch(e){}
 toast('Filled from the driver\u2019s completed trip. Check the details, then save.')};
 window.schOpen=function(id){const s=SCH.find(x=>x.id==id);if(!s)return;const i=NAV[role].indexOf('Trip Sheet');if(i>=0)go(i,document.querySelectorAll('.nav a')[i],1);else sheet();setTimeout(()=>schFill(s),150)};
-document.addEventListener('change',e=>{if(!e.target||e.target.id!='fb'||window._editBill)return;try{schUnlock()}catch(_){}const b=String(e.target.value||'').trim();if(!b||T.some(x=>String(x.bill)==b))return;const s=(window.SCH||[]).find(x=>x.status=='completed'&&String(x.bill)==b);if(s)setTimeout(()=>schFill(s,1),0)},true);
+document.addEventListener('change',e=>{if(!e.target||e.target.id!='fb'||window._editBill||window._filling)return;try{schUnlock()}catch(_){}const b=String(e.target.value||'').trim();if(!b)window._lastFill='';if(!b||T.some(x=>String(x.bill)==b))return;const s=(window.SCH||[]).find(x=>x.status=='completed'&&String(x.bill)==b);if(s&&window._lastFill!=s.id+'|'+b){window._lastFill=s.id+'|'+b;setTimeout(()=>schFill(s,1),0)}},true);
 window.schLink=function(t){const s=SCH.find(x=>x.status=='completed'&&String(x.bill)==String(t.bill));if(!s)return;db.collection('schedule').doc(s.id).update({status:'posted',postedAt:Date.now()}).then(()=>toast('Scheduled trip for bill '+t.bill+' is now verified')).catch(e=>console.warn('schedule link',e.code||e))};
 (function(){const o=window.saveTrip;if(typeof o!='function')return;window.saveTrip=function(){const n=T.length,r=o.apply(this,arguments);try{for(let k=n;k<T.length;k++)schLink(T[k])}catch(e){console.error(e)}if(T.length>n)try{schUnlock()}catch(e){}setTimeout(()=>{try{drvSyncAll()}catch(e){}},1500);return r}})();
 
