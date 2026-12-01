@@ -597,11 +597,12 @@ const WOK=()=>'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!='und
 const VOK=()=>NAT||WOK();
 /* Android app: the WebView has no browser voice, so speak through the phone's own text-to-speech (DriverGuard plugin). Falls back to the browser voice if the plugin is old. */
 let NG=null,NVT=0;
-function ngd(){try{if(!NG)NG=Capacitor.registerPlugin('DriverGuard')}catch(e){NG=null}return NG}
+let NGE='';
+function ngd(){if(NG)return NG;try{NG=window.__DG||(Capacitor.Plugins&&Capacitor.Plugins.DriverGuard)||Capacitor.registerPlugin('DriverGuard')}catch(e){NG=null;NGE=String((e&&e.message)||e).slice(0,80)}return NG}
 function wspeak(t){if(!WOK())return;try{const u=new SpeechSynthesisUtterance(t),v=vpick();u.lang='en-IN';if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
 function nspeak(t){const g=ngd();if(!g){wspeak(t);return}g.speak({text:t}).then(r=>{if(r&&r.ok===false)wspeak(t)}).catch(()=>wspeak(t))}
 let VDIAG='';
-async function voiceOk(){VDIAG='';if(NAT){const g=ngd();if(g){try{const r=await g.ttsStatus();if(r&&r.ready)return true;VDIAG='engine: '+((r&&r.reason)||'not ready')}catch(e){const m=String((e&&e.message)||e);VDIAG=/not implemented|unimplemented/i.test(m)?'OLD':m.slice(0,120)}}else VDIAG='no native bridge'}return WOK()}
+async function voiceOk(){VDIAG='';if(NAT){const g=ngd();if(g){try{const r=await g.ttsStatus();if(r&&r.ready)return true;VDIAG='engine: '+((r&&r.reason)||'not ready')}catch(e){const m=String((e&&e.message)||e);VDIAG=/not implemented|unimplemented/i.test(m)?'OLD':m.slice(0,120)}}else VDIAG='no native bridge'+(NGE?': '+NGE:'')}return WOK()}
 let VUN=false,VQ=[],VSD={},VPV={},VSR=false,VUID='';
 function vpick(){try{const v=speechSynthesis.getVoices();return v.find(x=>/^en[-_]IN$/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}catch(e){return null}}
 function vflush(){if(NAT){while(VQ.length)nspeak(VQ.shift());return}if(!VUN||!VOK())return;try{while(VQ.length){const u=new SpeechSynthesisUtterance(VQ.shift()),v=vpick();u.lang='en-IN';if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u)}}catch(e){}}
@@ -1111,7 +1112,7 @@ if(!standalone&&/iphone|ipad|ipod/i.test(navigator.userAgent))inst('<b>Install o
 
 /* ---------- permission guard: the driver app stays locked until location (all the time), notifications and unrestricted battery are allowed ---------- */
 const GUARD=!NAT?{start(){},stop(){}}:(function(){
-  const cap=window.Capacitor,native=!!(cap&&cap.isNativePlatform&&cap.isNativePlatform());let P=null;try{P=native?cap.registerPlugin('DriverGuard'):null}catch(e){P=null}
+  const cap=window.Capacitor,native=!!(cap&&cap.isNativePlatform&&cap.isNativePlatform());let P=null;try{P=native?cap.registerPlugin('DriverGuard'):null}catch(e){P=null}window.__DG=P;
   let st=null,tries={},tm=null,box=null,lastSig='',lastRep=0,running=false,shown=false;
   const ROWS=[
     ['notif','Notifications','Allow notifications so trips from the office reach you.','Allow'],
