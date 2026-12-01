@@ -744,6 +744,8 @@ const lb=(id,t,r)=>'<label for="'+id+'"><button type="button" class="pst" data-a
 const inp=(id,t,val,list,type,r)=>lb(id,t,r)+'<input id="'+id+'"'+(type?' type="'+type+'"':'')+(list?' list="'+list+'"':'')+' autocomplete="off" value="'+esc(val||'')+'">';
 function openForm(id){
   const e=id?SCHA.find(x=>x.id==id):null,p=e&&e.pid?SCHA.find(x=>x.id==e.pid):null;
+  if(e&&e.status=='completed')return openEditDone(e);
+  if(p&&p.status=='completed'&&e.cpr=='c')return openCopy(p.id,e.id);
   if(p&&!edOk(p))return alert('The linked trip of '+(p.driver||'the other driver')+' is already completed, so this pair cannot be edited.');
   FE=id||null;const v=e||{date:SEL<TODAY?TODAY:SEL,time:'09:00'},w=p||{};
   FT=e?(e.type=='Round'?'Round':e.type=='Others'?'':'One Way'):'One Way';FTP=FT;FC=e?(e.cat||(e.company=='PERSONAL'?'Personal':'Company')):'Company';FCP=!!p;
@@ -859,12 +861,89 @@ async function saveForm(){
     SEL=f.date;CM=new Date(+f.date.slice(0,4),+f.date.slice(5,7)-1,1);$('#dlg').classList.add('hide');DV='cal';paint();
   }catch(e){E(e.code=='permission-denied'?'Not allowed. The trip may be completed, or the Firestore rules do not yet allow editing a started trip.':'Could not save. Check your connection.');$('#f_s').disabled=false}
 }
+/* ---------- dispatcher: add or change only the copy bill ---------- */
+let CPX=null,EDX=null;
+const LINK=['cpr','pid','puid','pdrv','ptime','pfrom','pto','copy'];
+const canCopy=s=>s.status!='posted'&&!s.cpr&&!s.copy;
+const dopt=(L,sel,skip)=>'<option value="">Not assigned yet</option>'+L.filter(x=>x.uid!=skip).map(x=>'<option value="'+esc(x.uid)+'"'+(sel==x.uid?' selected':'')+'>'+esc(x.name)+'</option>').join('');
+const linkOf=(me,other,id)=>({cpr:me,copy:me=='c',pid:id,puid:other.uid||'',pdrv:other.driver||'',ptime:other.time||'',pfrom:other.from||'',pto:other.to||''});
+function openCopy(aid,bid){
+  const a=SCHA.find(x=>x.id==aid),b=bid?SCHA.find(x=>x.id==bid):null;if(!a||(!b&&!canCopy(a)))return;
+  CPX={a:aid,b:bid||null};const w=b||{},L=LK||{},done=a.status=='completed';
+  $('#dt').textContent=b?'Edit copy bill':'Add copy bill';
+  $('#dgb').innerHTML=tripBox(a)+'<div class="card"><b>Copy bill · second driver</b><div class="sub">Same date, customer and company as the trip above. Trip type is Round trip. '+(done?'The trip above is already completed (bill '+esc(a.bill||'')+'), so it is the original bill. The copy bill time must be earlier than '+esc(a.time||'')+'.':'The earlier time is the copy bill and the later time is the original bill.')+'</div>'+
+    lb('g_dr','Second driver (optional)')+'<select id="g_dr">'+dopt(L.drivers||[],w.uid,a.uid)+'</select>'+inp('g_t','Time',w.time,'','time',1)+inp('g_f','From',w.from||(b?'':a.from),'dlP','',1)+inp('g_to','To',w.to||(b?'':a.to),'dlP','',1)+'<datalist id="dlP">'+(L.places||[]).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'+
+    inp('g_vn','Vehicle name (optional)',w.vname,'dlVN')+'<datalist id="dlVN">'+(L.ns||[]).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'+lb('g_n','Location &amp; note')+'<textarea id="g_n" rows="2">'+esc(w.note||'')+'</textarea></div>'+
+    '<div class="err" id="f_e"></div><button class="btn" id="f_s" data-a="cpsave" style="margin-top:0">'+(b?'Save changes':'Assign copy bill')+'</button>';
+  $('#dlg').classList.remove('hide');
+}
+async function saveCopy(){
+  const g=i=>$('#'+i).value.trim(),E=m=>{$('#f_e').textContent=m};E('');
+  const a=SCHA.find(x=>x.id==CPX.a),b=CPX.b?SCHA.find(x=>x.id==CPX.b):null;
+  if(!a||a.status=='posted')return E('This trip is already verified. A copy bill cannot be added now.');
+  if(CPX.b?(!b||!edOk(b)):!canCopy(a))return E('This trip has changed. Close this and check it again.');
+  const dr=((LK||{}).drivers||[]).find(x=>x.uid==g('g_dr'))||{uid:'',name:''},t=g('g_t'),done=a.status=='completed';
+  if(dr.uid&&a.uid&&(dr.uid==a.uid||nm_(dr.name)==nm_(a.driver)))return E('Copy bill: the two drivers cannot be the same.');
+  if(!t)return E('Copy bill: enter the time.');if(t==a.time)return E('Copy bill: the two times must be different.');
+  if(done&&t>a.time)return E('The copy bill time must be earlier than '+a.time+', because the completed trip is the original bill.');
+  if(!g('g_f')||!g('g_to'))return E('Copy bill: enter the From and To locations.');
+  if(dr.uid&&SCHA.some(x=>x.id!=CPX.b&&x.uid==dr.uid&&x.date==a.date&&x.time==t&&x.status!='posted')&&!confirm('This driver already has a trip at that date and time. Schedule anyway?'))return;
+  const col=db.collection('schedule'),ar=col.doc(a.id),br=b?col.doc(b.id):col.doc(),DEL=firebase.firestore.FieldValue.delete();
+  const h={uid:dr.uid,driver:dr.name,time:t,vname:g('g_vn'),from:g('g_f'),to:g('g_to'),note:g('g_n'),date:a.date,customer:a.customer||'',cat:a.cat||(a.company=='PERSONAL'?'Personal':'Company'),company:a.company||'',type:'Round'};
+  const br_=done||a.time>t?'c':'o';
+  Object.assign(h,linkOf(br_,a,a.id));if(done&&br_=='c')h.obill=String(a.bill||'');
+  const au=Object.assign(linkOf(br_=='c'?'o':'c',h,br.id),{type:'Round'});
+  /* same rule as the trip form: a driver who accepted must accept again if the trip became a copy pair */
+  const reA=!!(!b&&a.accAt&&isNew(a)),au2=Object.assign({},au);if(reA)au2.accAt=DEL;
+  let hu=h,moved=false;
+  if(b){moved=b.uid!=h.uid;hu=Object.assign({},h);if(b.status=='started'&&moved)Object.assign(hu,{status:'scheduled',startAt:DEL,sKm:DEL,accAt:DEL});else if(b.accAt&&isNew(b)&&['uid','time','from','to'].some(k=>String(b[k]||'')!=String(h[k]||'')))hu.accAt=DEL}
+  $('#f_s').disabled=true;
+  try{
+    const batch=db.batch(),bn=b?Object.assign({},b,h):Object.assign({},h,{status:'scheduled',by:U.uid,byName:ME.name||'',at:Date.now(),_ts:Date.now()});
+    if(b){if(hu.accAt===DEL)delete bn.accAt;batch.update(br,hu)}else batch.set(br,bn);
+    batch.update(ar,au2);
+    await batch.commit();
+    const an=Object.assign({},a,au);if(reA)delete an.accAt;
+    if(!b){mailDriver(bn,'new');if(!done)mailDriver(an,'upd')}
+    else if(moved){mailDriver(b,'can');cancelNote(b);mailDriver(bn,'new')}
+    else if(['time','from','to','vname','note'].some(k=>String(b[k]||'')!=String(h[k]||'')))mailDriver(bn,'upd');
+    dlog(b?'edit':'sched',[{id:br.id,before:b,after:bn},{id:a.id,before:a,after:an}]);
+    $('#dlg').classList.add('hide');paint();
+  }catch(e){E(e.code=='permission-denied'?'Not allowed. The office must update the Firestore rules so a dispatcher can link a copy bill to this trip.':'Could not save. Check your connection.');$('#f_s').disabled=false}
+}
+/* ---------- dispatcher: edit a trip that is waiting for bill check (driver, bill and amounts stay) ---------- */
+function openEditDone(s){
+  EDX=s.id;const L=LK||{},per=(s.cat||(s.company=='PERSONAL'?'Personal':'Company'))=='Personal';
+  $('#dt').textContent='Edit trip';
+  $('#dgb').innerHTML='<div class="card"><div class="sub">This trip is waiting for bill check. The driver, bill number and amounts stay as the driver entered them.</div><div class="two"><div>'+inp('e_d','Date',s.date,'','date',1)+'</div><div>'+inp('e_t','Time',s.time,'','time',1)+'</div></div>'+inp('e_c','Customer name',s.customer,'','',1)+
+    (per?'':inp('e_co','Company name',s.company,''))+inp('e_f','From',s.from,'')+inp('e_to','To',s.to,'')+inp('e_vn','Vehicle name',s.vname,'')+lb('e_n','Location &amp; note')+'<textarea id="e_n" rows="2">'+esc(s.note||'')+'</textarea></div>'+
+    '<div class="err" id="f_e"></div><button class="btn" id="f_s" data-a="edsave" style="margin-top:0">Save changes</button>';
+  $('#dlg').classList.remove('hide');
+}
+async function saveEditDone(){
+  const g=i=>$('#'+i)?$('#'+i).value.trim():null,E=m=>{$('#f_e').textContent=m},s=SCHA.find(x=>x.id==EDX);E('');
+  if(!s||s.status!='completed')return E('This trip has changed. Close this and check it again.');
+  const u={date:g('e_d'),time:g('e_t'),customer:g('e_c'),from:g('e_f'),to:g('e_to'),vname:g('e_vn'),note:g('e_n')};if(g('e_co')!==null)u.company=g('e_co');
+  if(!u.date||!u.time)return E('Choose the date and time.');if(!u.customer)return E('Enter the customer name.');
+  const p=s.pid?SCHA.find(x=>x.id==s.pid):null;
+  if(p&&p.time&&(s.cpr=='c'?u.time>=p.time:u.time<=p.time))return E('The copy bill time must stay earlier than the original bill time.');
+  $('#f_s').disabled=true;
+  try{
+    const col=db.collection('schedule'),batch=db.batch();batch.update(col.doc(s.id),u);
+    const log=[{id:s.id,before:s,after:Object.assign({},s,u)}];
+    if(p&&p.status!='posted'){const w={ptime:u.time,pfrom:u.from,pto:u.to,date:u.date,customer:u.customer};if('company' in u)w.company=u.company;batch.update(col.doc(p.id),w);log.push({id:p.id,before:p,after:Object.assign({},p,w)})}
+    await batch.commit();dlog('edit',log);$('#dlg').classList.add('hide');paint();
+  }catch(e){E(e.code=='permission-denied'?'Not allowed. The office must update the Firestore rules so a dispatcher can edit a completed trip.':'Could not save. Check your connection.');$('#f_s').disabled=false}
+}
 const cancelNote=s=>{if(s.uid&&s.status!='completed'&&s.status!='posted')db.collection('tripcancel').doc(s.id).set({uid:s.uid,date:s.date||'',time:s.time||'',at:Date.now()}).catch(()=>{})};
 function cancelTrip(id){
   const s=SCHA.find(x=>x.id==id);if(!s)return;const p=s.pid?SCHA.find(x=>x.id==s.pid):null,both=p&&p.status!='completed'&&p.status!='posted';
   if(!confirm(both?'This is a copy bill pair. Cancel BOTH trips ('+(s.driver||'')+' and '+(p.driver||'')+')?':'Cancel this scheduled trip?'))return;
   const L=both?[s,p]:[s],b=db.batch();L.forEach(x=>b.delete(db.collection('schedule').doc(x.id)));
-  b.commit().then(()=>{L.forEach(x=>{mailDriver(x,'can');cancelNote(x)});dlog('cancel',L.map(x=>({id:x.id,before:x,after:null})))},()=>alert('Could not cancel. The trip may already be started or completed.'));
+  b.commit().then(()=>{L.forEach(x=>{mailDriver(x,'can');cancelNote(x)});
+    /* copy bill cancelled but the original is already completed: unlink it so a new copy bill can be added */
+    if(!both&&p&&p.status=='completed'&&p.cpr=='o'){const u={};LINK.concat('obill').forEach(k=>u[k]=firebase.firestore.FieldValue.delete());db.collection('schedule').doc(p.id).update(u).catch(e=>console.warn('unlink',e.code||e))}
+    dlog('cancel',L.map(x=>({id:x.id,before:x,after:null})))},()=>alert('Could not cancel. The trip may already be started or completed.'));
 }
 
 /* ---------- driver: start a trip (asks the day's meter reading once per vehicle) ---------- */
@@ -1050,6 +1129,8 @@ function scd(s){
   h+=lnkBox(s);
   let a='';
   if(edOk(s))a+='<button class="sm'+(s.uid?'':' p')+'" data-a="edit" data-id="'+s.id+'">'+(s.uid?'Edit':'Assign driver')+'</button>';
+  else if(s.status=='completed')a+='<button class="sm" data-a="edit" data-id="'+s.id+'">Edit</button>';
+  if(canCopy(s))a+='<button class="sm" data-a="cpadd" data-id="'+s.id+'">Copy bill</button>';
   if(isNew(s))a+='<button class="sm d" data-a="del" data-id="'+s.id+'">Cancel</button>';
   if(un){if(ph){const m='Hello '+(s.driver||'')+', your trip on '+fsh(s.date)+' '+(s.time||'')+' ('+(s.customer||'Trip')+(s.from||s.to?', '+[s.from,s.to].filter(Boolean).join(' to '):'')+') is not accepted in the Driver App yet. Please accept it, or tell me the reason. - Saif Navas Transport';
     a+='<a class="sm p" href="tel:+'+ph+'">Call</a><a class="sm p" target="_blank" rel="noopener" href="https://wa.me/'+ph+'?text='+encodeURIComponent(m)+'">WhatsApp</a>'}
@@ -1089,6 +1170,9 @@ document.addEventListener('click',e=>{
   else if(a=='ty'){FT=v;document.querySelectorAll('#f_ty button[data-a=ty]').forEach(x=>x.classList.toggle('on',x.dataset.v==v));rv()}
   else if(a=='paste'){e.preventDefault();pasteTo(v)}
   else if(a=='save')saveForm();
+  else if(a=='cpadd')openCopy(id);
+  else if(a=='cpsave')saveCopy();
+  else if(a=='edsave')saveEditDone();
   else if(a=='start')openStart(id);
   else if(a=='ssave')saveStart();
   else if(a=='prob')openProblem(id);
