@@ -572,7 +572,7 @@ function showGate(r){GS=r;const IOSN=' Settings › Notifications › Driver App
    err:['Could not turn on notifications','Check your internet connection and try again.','Try again'],
    install:dip?['Add to Home Screen','Notifications are on. One last step: add this app to your Home Screen so it opens like a normal app.','Add to Home Screen']:['Add to Home Screen','Notifications are on. One last step: add this app to your Home Screen. Open the browser menu (⋮) and tap “Install app” or “Add to Home screen”, then open the app from its Home Screen icon and sign in.','Check again'],
    installed:['App added','Now close this page and open the app from its icon on your Home Screen. Sign in there to continue.','Check again']}[r]||[];
-  if(r=='novoice'&&NAT){M[1]=VDIAG=='OLD'?'This is the old version of the app, without voice support. Install the newly built APK over it (GitHub \u203a Actions \u203a Build driver APK), then open the app again.':'This phone has no working text-to-speech voice, and voice is required to use this app. Open Phone Settings \u203a Language \u203a Text-to-speech output, choose \u201cSpeech Services by Google\u201d (install it from the Play Store if it is missing), then come back and tap the button.'+(VDIAG?' ['+VDIAG+']':'');M[2]='Try again'}
+  if(r=='novoice'&&NAT){M[1]=VDIAG=='OLD'?'This is the old version of the app, without voice support. Install the newly built APK over it (GitHub \u203a Actions \u203a Build driver APK), then open the app again. [v4]':'This phone has no working text-to-speech voice, and voice is required to use this app. Open Phone Settings \u203a Language \u203a Text-to-speech output, choose \u201cSpeech Services by Google\u201d (install it from the Play Store if it is missing), then come back and tap the button.'+' [v4'+(VDIAG?' '+VDIAG:'')+']';M[2]='Try again'}
   $('#ng_t').textContent=M[0];$('#ng_s').textContent=M[1];$('#ng_on').textContent=M[2];$('#ngate').classList.remove('hide');$('#boot').classList.add('hide');$('#ng_on').disabled=false}
 function hideGate(){$('#ngate').classList.add('hide')}
 $('#ng_on').onclick=async()=>{const b=$('#ng_on');b.disabled=true;
@@ -598,7 +598,9 @@ const VOK=()=>NAT||WOK();
 /* Android app: the WebView has no browser voice, so speak through the phone's own text-to-speech (DriverGuard plugin). Falls back to the browser voice if the plugin is old. */
 let NG=null,NVT=0;
 let NGE='';
-function ngd(){if(NG)return NG;try{NG=window.__DG||(Capacitor.Plugins&&Capacitor.Plugins.DriverGuard)||Capacitor.registerPlugin('DriverGuard')}catch(e){NG=null;NGE=String((e&&e.message)||e).slice(0,80)}return NG}
+function ngd(){if(NG)return NG;try{const C=window.Capacitor;NG=window.__DG||(C&&C.Plugins&&C.Plugins.DriverGuard)||null;
+  if(!NG&&C&&typeof C.nativePromise=='function'){const np=(m,o)=>C.nativePromise('DriverGuard',m,o||{});NG={ttsStatus:()=>np('ttsStatus'),speak:o=>np('speak',o),openTtsSettings:()=>np('openTtsSettings')}}
+  if(!NG&&C)NG=C.registerPlugin('DriverGuard')}catch(e){NG=null;NGE=String((e&&e.message)||e).slice(0,80)}return NG}
 function wspeak(t){if(!WOK())return;try{const u=new SpeechSynthesisUtterance(t),v=vpick();u.lang='en-IN';if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
 function nspeak(t){const g=ngd();if(!g){wspeak(t);return}g.speak({text:t}).then(r=>{if(r&&r.ok===false)wspeak(t)}).catch(()=>wspeak(t))}
 let VDIAG='';
