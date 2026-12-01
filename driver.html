@@ -75,7 +75,7 @@ h2{font-size:19px;font-weight:800;margin:26px 2px 12px;letter-spacing:-.4px}
 .sub{font-size:13px;color:var(--mut);margin-top:3px}.rt{margin-top:10px;font-size:14px}
 .pill{display:inline-block;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:#e9e9e9;color:#000;white-space:nowrap}
 .pill.w{background:var(--warnbg);color:var(--warn)}.pill.g{background:var(--okbg);color:var(--ok)}.pill.b{background:var(--bluebg);color:var(--blue)}.pill.r{background:var(--badbg);color:var(--bad)}
-.stamp{display:inline-block;flex:none;transform:rotate(-5deg);font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;line-height:1.25;padding:2px 7px;border:2px solid currentColor;border-radius:6px;box-shadow:inset 0 0 0 1px currentColor;white-space:nowrap;opacity:.92;color:#555;animation:stampin .35s cubic-bezier(.2,.8,.3,1) both}.stamp.g{color:var(--ok)}.stamp.w{color:var(--warn)}.stamp.b{color:var(--blue)}.stamp.r{color:var(--bad)}.stamp.o{color:#7c3aed}@keyframes stampin{from{transform:rotate(-5deg) scale(1.7);opacity:0}to{transform:rotate(-5deg) scale(1);opacity:.92}}
+.stamp{display:inline-block;flex:none;transform:rotate(-5deg);font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;line-height:1.25;padding:2px 7px;border:2px solid currentColor;border-radius:6px;box-shadow:inset 0 0 0 1px currentColor;white-space:nowrap;opacity:.92;color:#555;animation:stampin .35s cubic-bezier(.2,.8,.3,1) both}.stamp.g{color:var(--ok)}.stamp.w{color:var(--warn)}.stamp.b{color:var(--blue)}.stamp.r{color:var(--bad)}.stamp.o{color:#7c3aed}.per{font-size:9px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-left:5px;opacity:.6;vertical-align:middle}@keyframes stampin{from{transform:rotate(-5deg) scale(1.7);opacity:0}to{transform:rotate(-5deg) scale(1);opacity:.92}}
 .emp{text-align:center;color:var(--mut);padding:36px 12px}.emp svg{width:40px;height:40px;stroke:#bdbdbd;margin-bottom:8px}.emp b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}
 .tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabs>div{max-width:560px;margin:0 auto;display:flex}
@@ -156,7 +156,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .ic svg{width:26px;height:26px;fill:none;stroke:#000;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:4px}
 .ic b{font-size:15px;font-weight:800;letter-spacing:-.2px}.ic span{font-size:12.5px;color:var(--mut);line-height:1.35}
 .ic.al{background:var(--badbg)}.ic.al span{color:var(--bad);font-weight:700}
-.idt{padding:0}.idt .blk{border:0;padding:6px 16px}.bk{background:none;border:0;font:inherit;font-weight:700;color:var(--blue);padding:4px 0 10px;cursor:pointer}
+.idt{padding:0}.idt .blk{border:0;padding:6px 16px}.bk .ar{color:var(--bad);font-size:30px;font-weight:700;line-height:.8;vertical-align:-3px;margin-right:2px}.dc{display:flex;gap:12px;align-items:flex-start}.dcl{flex:1;min-width:0}.dcl .sub{white-space:normal;overflow:visible}.dcr{flex:none;text-align:right;font-size:11px;line-height:1.55;color:var(--mut)}.dcr b{color:var(--ink);font-weight:700}.dcr .bn{font-size:12px;color:var(--ink);font-weight:800;margin-bottom:2px}.dfl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.dfl label{margin:0;font-size:11px;font-weight:700;color:var(--mut)}.dfl input{width:auto;min-width:0;padding:6px 8px;font-size:13px}.dfl button{padding:6px 10px;font-size:12px}.bk{background:none;border:0;font:inherit;font-weight:700;color:var(--blue);padding:4px 0 10px;cursor:pointer}
 .chips.sc{display:flex;gap:8px;overflow:auto;margin:0 0 12px;padding-bottom:2px}.chips.sc button{flex:none}
 
 .top>.hrow{position:relative}.top>.hrow h1{flex:none;font-size:22px;max-width:36%}
@@ -232,7 +232,15 @@ const P=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+P(d.getMonth()+1
 const dparse=s=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],+m[2]-1,+m[3]):null};
 const fdt=s=>{const d=dparse(s);return d?d.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}):esc(s||'')};
 const fsh=s=>{const d=dparse(s);return d?d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):esc(s||'')};
-const hm=t=>t?new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
+const hm=t=>t?new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true}):'';
+const per=t=>{const m=/^(\d{1,2}):/.exec(t||'');if(!m)return '';const h=+m[1];return '<span class="per">'+(h>=6&&h<11?'morning':h>=11&&h<15?'noon':h>=15&&h<19?'evening':'night')+'</span>'};
+const t12=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');if(!m)return t||'';let h=+m[1];const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+m[2]+' '+ap};
+/* 12-hour time picker: hour, minute, AM/PM; the hidden box keeps HH:MM for saving */
+const tpSet=(id,v)=>{const b=document.querySelector('[data-tp="'+id+'"]');if(!b)return;const m=/^(\d{1,2}):(\d{2})/.exec(v||''),q=k=>b.querySelector('[data-p="'+k+'"]');if(!m){q('h').value='';q('m').value='';q('a').value='';return}let h=+m[1];q('a').value=h>=12?'PM':'AM';q('h').value=String(h%12||12);q('m').value=m[2]};
+const tpSync=b=>{const q=k=>b.querySelector('[data-p="'+k+'"]').value,el=document.getElementById(b.dataset.tp);if(!el)return;if(q('h')&&q('m')&&q('a'))el.value=String((+q('h'))%12+(q('a')=='PM'?12:0)).padStart(2,'0')+':'+q('m');else el.value=''};
+document.addEventListener('change',e=>{const b=e.target.closest&&e.target.closest('[data-tp]');if(b)tpSync(b);const c=e.target.dataset&&e.target.dataset.cdf;if(c){CDF[c]=e.target.value;paint()}},true);
+const tin=(id,t,val,r)=>{const mm=val&&/^(\d{1,2}):(\d{2})/.exec(val),h=mm?+mm[1]:-1,H=h<0?'':String(h%12||12),M=mm?mm[2]:'',A=h<0?'':h>=12?'PM':'AM',o=(a,sel)=>a.map(x=>'<option value="'+x+'"'+(x==sel?' selected':'')+'>'+x+'</option>').join('');
+  return lb(id,t,r)+'<div data-tp="'+id+'" style="display:flex;gap:6px"><select data-p="h"><option value="">Hr</option>'+o([1,2,3,4,5,6,7,8,9,10,11,12].map(String),H)+'</select><select data-p="m"><option value="">Min</option>'+o(Array.from({length:60},(_,i)=>String(i).padStart(2,'0')),M)+'</select><select data-p="a"><option value="">--</option>'+o(['AM','PM'],A)+'</select></div><input type="hidden" id="'+id+'" data-t="1" value="'+esc(val||'')+'">'};
 const stt=s=>{const m=String(s.date||'').split('-'),t=String(s.time||'00:00').split(':');return m.length<3?0:new Date(+m[0],+m[1]-1,+m[2],+t[0]||0,+t[1]||0).getTime()};
 const isNew=s=>!s.status||s.status=='scheduled'||s.status=='accepted';
 const edOk=s=>s.status!='completed'&&s.status!='posted';
@@ -320,7 +328,7 @@ async function saveKm(v,km){const at=Date.now(),days={},veh={},vr=db.collection(
 
 /* ---------- linked copy / original bill (assigned by the dispatcher) ---------- */
 const roleN=r=>r=='c'?'Copy bill':'Original bill';
-const lnkTxt=s=>s&&s.cpr?'This is the '+roleN(s.cpr).toUpperCase()+' trip. '+roleN(s.cpr=='c'?'o':'c')+' trip: '+(s.pdrv||'—')+(s.ptime?' at '+s.ptime:'')+(s.pfrom||s.pto?' · '+[s.pfrom,s.pto].filter(Boolean).join(' → '):''):'';
+const lnkTxt=s=>s&&s.cpr?'This is the '+roleN(s.cpr).toUpperCase()+' trip. '+roleN(s.cpr=='c'?'o':'c')+' trip: '+(s.pdrv||'—')+(s.ptime?' at '+t12(s.ptime):'')+(s.pfrom||s.pto?' · '+[s.pfrom,s.pto].filter(Boolean).join(' → '):''):'';
 const lnkBox=s=>s&&s.cpr?'<div class="lnk">'+esc(lnkTxt(s))+(s.cpr=='c'&&s.obill?' · Original bill no '+esc(s.obill):'')+'</div>':'';
 const HEAL={};
 function healCopy(){SCHD.forEach(s=>{if(s.cpr!='c'||s.status!='completed'||!s.cwait||!s.obill||HEAL[s.id+s.obill])return;HEAL[s.id+s.obill]=1;db.collection('schedule').doc(s.id).update({bill:String(s.obill),cwait:false}).catch(e=>{delete HEAL[s.id+s.obill];console.warn('copy bill',e.code||e)})})}
@@ -413,7 +421,7 @@ document.addEventListener('touchstart',()=>{},{passive:true});
 const chipsStat=L=>{const n=f=>L.filter(f).length;return '<div class="chips2"><span class="pill b">'+n(s=>s.status=='started')+' on trip</span>'+(n(s=>!s.uid&&!s.driver&&isNew(s))?'<span class="pill r">'+n(s=>!s.uid&&!s.driver&&isNew(s))+' no driver</span>':'')+'<span class="pill r">'+n(s=>isNew(s)&&!!s.uid&&!s.accAt)+' not accepted</span><span class="pill">'+n(isNew)+' not started</span><span class="pill g">'+n(s=>s.status=='completed'||s.status=='posted')+' completed</span></div>'};
 function sc(s,who){
   const st=isNew(s)&&!!s.uid&&!s.accAt?{c:'na',t:'Not accepted'}:stat(s),np=noteParts(s.note);
-  let h='<div class="trip'+(s.status=='started'?' on':'')+'"><div class="tt"><div class="tm">'+(s.time?esc(s.time):'—')+'<small>'+fsh(s.date)+'</small></div>'+stampH(st)+'</div>';
+  let h='<div class="trip'+(s.status=='started'?' on':'')+'"><div class="tt"><div class="tm">'+(s.time?esc(t12(s.time))+per(s.time):'—')+'<small>'+fsh(s.date)+'</small></div>'+stampH(st)+'</div>';
   h+='<div class="cu"><b>'+esc(s.customer||'Trip')+'</b>'+(s.company&&s.company!='PERSONAL'?'<div class="sub">'+esc(s.company)+'</div>':'')+(who?'<div class="sub">Driver: '+esc(s.driver||'')+'</div>':'')+'</div>';
   h+='<div class="rte"><div class="rl"><i class="d1"></i><i class="d2"></i></div><div class="rn"><div>'+esc(s.from||'—')+'</div><div>'+esc(s.to||'—')+'</div></div></div>';
   h+='<div class="tags">'+(s.type=='Round'?'<span class="pill">Round trip</span>':s.type=='Others'?'<span class="pill">Others</span>':'')+(s.cat?'<span class="pill">'+esc(s.cat)+'</span>':'')+(!who&&isNew(s)?(s.accAt?'<span class="pill g">Accepted '+hm(s.accAt)+'</span>':'<span class="pill w">Waiting for your acceptance</span>'):'')+(np.icons?'<span class="gls">'+np.icons+'</span>':'')+'</div>';
@@ -434,7 +442,7 @@ function sc(s,who){
   return h+'</div>';
 }
 const act=a=>(a||SCHD).filter(s=>s.status!='completed'&&s.status!='posted').sort((p,q)=>stt(p)-stt(q));
-const don=a=>(a||SCHD).filter(s=>s.status=='completed'||s.status=='posted').sort((p,q)=>stt(q)-stt(p)).slice(0,60);
+const don=a=>(a||SCHD).filter(s=>s.status=='completed'||s.status=='posted').sort((p,q)=>p.date<q.date?1:p.date>q.date?-1:stt(p)-stt(q)).slice(0,60);
 const grp=L=>{let last='',h='';L.forEach(s=>{if(s.date!=last){last=s.date;h+='<h2>'+fdt(s.date)+'</h2>'}h+=sc(s)});return h};
 
 function tripsHtml(){
@@ -444,7 +452,7 @@ function tripsHtml(){
   let h='<div class="hero0"><div class="d">'+wk+'</div><div class="big">'+(tot?tot+' trip'+(tot==1?'':'s')+' today':'No trips today')+'</div><div class="st"><span>'+on.length+' on trip</span><span>'+(td.length+od.length)+' to start</span><span>'+dn.length+' done</span></div></div>';
   if(on.length)h+='<h2>On trip</h2>'+on.map(s=>sc(s)).join('');
   if(od.length)h+='<h2>Earlier trips not completed</h2>'+od.map(s=>sc(s)).join('');
-  if(td.length||dn.length)h+='<h2>Today</h2>'+td.concat(dn).map(s=>sc(s)).join('');
+  if(td.length||dn.length)h+='<h2>Today</h2>'+td.concat(dn).sort((p,q)=>stt(p)-stt(q)).map(s=>sc(s)).join('');
   else if(!on.length&&!od.length)h+=EMP('Nothing to do today','Trips the office schedules for you will appear here.');
   if(up.length)h+='<div style="margin-top:8px"><div class="sub" style="margin:22px 2px 0;font-weight:700">Coming up</div>'+grp(up)+'</div>';
   return h}
@@ -518,21 +526,21 @@ const trStat=t=>{const q=DEPQ.find(r=>(r.bills||[]).map(String).indexOf(String(t
 function doneList(){
   const sc=SCHD.filter(s=>s.status=='completed'||s.status=='posted'),
   mk=(s,st,k)=>({k:k,c:s.customer||'Trip',d:s.date,b:s.cwait?'':(s.bill||''),cb:s.copy?s.cbill:'',r:[s.from,s.to].filter(Boolean).join(' → '),s:s,al:amtLine(s),st:st,amt:null}),
-  w=sc.filter(s=>s.status=='completed').sort((p,q)=>stt(q)-stt(p)).map(s=>mk(s,s.cwait?['w','Waiting for the original bill','ver']:['w','Pending verification with accounts','ver'],'ver')),
+  w=sc.filter(s=>s.status=='completed').sort((p,q)=>stt(q)-stt(p)).map(s=>mk(s,s.cwait?['w','Waiting for the original bill','ver']:['w','At accountant','ver'],'ver')),
   dn=((D&&D.done)||[]).map(t=>{const sch=sc.find(s=>s.status=='posted'&&String(s.bill)==String(t.bill)),st=trStat(t),av=x=>x==null?'—':fmt(x);return {k:st[2],c:t.customer||'Trip',d:t.date,b:t.bill,cb:'',r:[t.fr,t.to].filter(Boolean).join(' → '),amt:t.pm=='Cash'?t.amt:null,st:st,s:sch||null,al:sch?amtLine(sch):(t.ch!=null?'Charge '+av(t.ch)+' · Fuel '+av(t.fu)+' · Salik '+av(t.sl)+' · Parking '+av(t.pk):'')}}),
   have=dn.map(x=>String(x.b)),pp=sc.filter(s=>s.status=='posted'&&have.indexOf(String(s.bill))<0).map(s=>mk(s,['g','Completed','done'],'done'));
   return w.concat(pp,dn)}
-function doneHtml(){const L=doneList(),n=k=>L.filter(x=>x.k==k).length,tc=D&&D.tc,
-  F=[['all','All ('+L.length+')'],['ver','Pending verification ('+n('ver')+')'],['cash','Cash pending ('+n('cash')+')'],['dep','Deposited ('+n('dep')+')'],['done','Completed ('+n('done')+')']],
+function doneHtml(){const L0=doneList(),L=L0.filter(x=>(!CDF.f||x.d>=CDF.f)&&(!CDF.t||x.d<=CDF.t)),n=k=>L.filter(x=>x.k==k).length,tc=D&&D.tc,
+  F=[['all','All ('+L.length+')'],['ver','At accountant ('+n('ver')+')'],['cash','Cash with you ('+n('cash')+')'],['dep','Deposited ('+n('dep')+')'],['done','Completed ('+n('done')+')']],
   R=L.filter(x=>CF2=='all'||x.k==CF2);
-  return (tc?'<div class="card kpi"><small>Trips completed</small><b>'+L.length+'</b><span>Current month only · starts again from 0 when the office closes the month</span></div>':'')+
-  '<div class="chips sc">'+F.map(f=>'<button data-a="cfil" data-v="'+f[0]+'" class="'+(CF2==f[0]?'on':'')+'">'+f[1]+'</button>').join('')+'</div>'+
-  (R.length?R.map(x=>'<div class="card"><div class="it"><div><b>'+esc(x.c)+'</b><div class="sub">'+(x.b?'Bill '+esc(x.b)+' · ':'')+(x.cb?'Copy bill '+esc(x.cb)+' · ':'')+fdt(x.d)+(x.r?' · '+esc(x.r):'')+'</div></div>'+(x.amt!=null?'<div class="r"><b>AED '+fmt(x.amt)+'</b></div>':'')+'</div><div class="rt"><span class="pill '+x.st[0]+'">'+x.st[1]+'</span></div>'+(x.al?'<div class="sub" style="margin-top:8px">'+x.al+'</div>':'')+lnkBox(x.s)+(x.s&&trAct(x.s).length+(x.s.status=='posted'?flagUi(x.s).length:0)>0?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+(x.s.status=='posted'?flagUi(x.s):trAct(x.s))+'</div>':'')+'</div>').join('')+'<div class="note">Trips of the current open month. When the office closes the month this list starts again from 0.</div>':EMP('No trips here','Nothing matches this filter.'))}
+  return (tc?'<div class="card kpi"><small>Trips completed</small><b>'+L0.length+'</b><span>Current month only · starts again from 0 when the office closes the month</span></div>':'')+
+  '<div class="dfl"><label>From</label><input type="date" data-cdf="f" value="'+esc(CDF.f)+'"><label>To</label><input type="date" data-cdf="t" value="'+esc(CDF.t)+'">'+(CDF.f||CDF.t?'<button class="sm" data-a="cdfx">Clear</button>':'')+'</div><div class="chips sc">'+F.map(f=>'<button data-a="cfil" data-v="'+f[0]+'" class="'+(CF2==f[0]?'on':'')+'">'+f[1]+'</button>').join('')+'</div>'+
+  (R.length?R.map(x=>'<div class="card"><div class="dc"><div class="dcl"><b>'+esc(x.c)+'</b><div class="sub">'+fdt(x.d)+(x.r?' · '+esc(x.r):'')+'</div><div class="rt"><span class="pill '+x.st[0]+'">'+x.st[1]+'</span></div></div><div class="dcr">'+(x.b?'<div class="bn">Bill '+esc(x.b)+'</div>':'')+(x.cb?'<div class="bn">Copy '+esc(x.cb)+'</div>':'')+(x.amt!=null?'<div><b>AED '+fmt(x.amt)+'</b></div>':'')+(x.al?x.al.split(' · ').map(z=>{const i=z.indexOf(' ');return '<div>'+esc(z.slice(0,i))+' <b>'+esc(z.slice(i+1))+'</b></div>'}).join(''):'')+'</div></div>'+lnkBox(x.s)+(x.s&&trAct(x.s).length+(x.s.status=='posted'?flagUi(x.s).length:0)>0?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+(x.s.status=='posted'?flagUi(x.s):trAct(x.s))+'</div>':'')+'</div>').join('')+'<div class="note">Trips of the current open month. When the office closes the month this list starts again from 0.</div>':EMP('No trips here','Nothing matches this filter.'))}
 function infoSum(k){const w=D.work,rw=D.rw||[],f=D.fines,ad=D.adv,de=D.docsExp||[],wait=SCHD.filter(s=>s.status=='completed').length,kd=Object.keys((KM&&KM.days)||{}).filter(x=>x.slice(0,10)==TODAY).length;
   return {done:wait?wait+' waiting for verification':((D.tc&&D.tc.all)||((D.done||[]).length))+' trips done',doc:(D.docs||[]).some(x=>x.n!=null&&x.n<0)?(D.docs||[]).filter(x=>x.n!=null&&x.n<0).length+' expired · send to office':de.length?de.length+' due soon':((D.docs||[]).length?(D.docs||[]).length+' documents · all valid':'All valid'),va:D.acct?((+D.acct.bal<-0.004?'Company owes you AED '+fmt(-D.acct.bal):'Balance AED '+fmt(D.acct.bal))):'',work:w?w.worked+' of '+w.days+' days this month':'View details',rw:rw.length?rw.length+' reward'+(rw.length==1?'':'s'):'Not set up',fine:f&&f.total>0?'AED '+fmt(f.total)+' deducted':'No deductions',adv:ad&&ad.n?'AED '+fmt(ad.total)+' received':'None on record',km:svcDueN()?svcDueN()+' service due':kd?kd+' reading today':'No reading yet',bill:wait?wait+' waiting':'All confirmed'}[k]}
 function infoHtml(){if(!D)return EMP('Your profile is not ready yet','The office has not published it.');
   if(IV){const m=INF.find(x=>x[0]==IV)||INF[0];let b;if(IV=='done')b=doneHtml();else if(IV=='doc')b=docHtml();else if(IV=='va')b=vaHtml();else{const q=infoSecs().find(x=>x[0]==INT[IV]);b='<div class="card idt">'+(q?'<div class="blk">'+q[1]+'</div>':'<div class="blk"><div class="sub">Nothing to show yet.</div></div>')+'</div>'}
-    return '<button class="bk" data-a="iback">‹ Info</button><h2 style="margin-top:0">'+m[1]+'</h2>'+b}
+    return '<button class="bk" data-a="iback"><span class="ar">‹</span> Info</button><h2 style="margin-top:0">'+m[1]+'</h2>'+b}
   return '<div class="igrid">'+INF.filter(x=>x[0]!='va'||D.acct).map(x=>'<button class="ic'+(x[0]=='doc'&&(D.docsExp||[]).length?' al':'')+'" data-a="icard" data-v="'+x[0]+'"><svg viewBox="0 0 24 24">'+x[2]+'</svg><b>'+x[1]+'</b><span>'+infoSum(x[0])+'</span></button>').join('')+'</div>'}
 
 
@@ -560,7 +568,7 @@ const nk=x=>x.lv+'|'+x.t+'|'+(x.s||''),NKEY=()=>'sn_nseen_'+(U?U.uid:'');
 function nseen(){try{return JSON.parse(localStorage.getItem(NKEY())||'{}')}catch(e){return{}}}
 function notifs(){const sn=nseen();return notifsAll().filter(x=>x.pin||!sn[nk(x)])}
 function closeNotif(){if(!NOP)return;NOP=false;const sn=nseen(),live={};notifsAll().forEach(x=>{const k=nk(x);if(sn[k]||NSHOWN.some(y=>nk(y)==k))live[k]=1});try{localStorage.setItem(NKEY(),JSON.stringify(live))}catch(e){}NSHOWN=[];bellPaint()}
-function tripN(L){SCHD.filter(s=>isNew(s)&&!s.accAt&&s.date>=TODAY).sort((p,q)=>stt(p)-stt(q)).forEach(s=>L.push({lv:'r',pin:1,t:'Accept trip · '+fsh(s.date)+' '+(s.time||''),s:[s.customer,[s.from,s.to].filter(Boolean).join(' → ')].filter(Boolean).join(' · '),go:'trips',acc:s.id}))}
+function tripN(L){SCHD.filter(s=>isNew(s)&&!s.accAt&&s.date>=TODAY).sort((p,q)=>stt(p)-stt(q)).forEach(s=>L.push({lv:'r',pin:1,t:'Accept trip · '+fsh(s.date)+' '+t12(s.time),s:[s.customer,[s.from,s.to].filter(Boolean).join(' → ')].filter(Boolean).join(' · '),go:'trips',acc:s.id}))}
 /* ---------- push notifications (FCM web push; works with the app closed) ---------- */
 const NAT=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 const VAPID='BAGjGXDTs2xqyoEM79qnMkDstc8-7hvgFO74AC_YAy7vxkWpOhwzHGiFvMFH-uS5W5sHfWJert6gAcDRSyZ0lC0',PUSH_ON=!!VAPID,STAND=NAT||['standalone','fullscreen','minimal-ui'].some(m=>matchMedia('(display-mode: '+m+')').matches)||navigator.standalone===true||String(document.referrer).indexOf('android-app://')==0,IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
@@ -662,7 +670,7 @@ function inApp(d){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(
 function ptoast(t,bad){const o=$('#ptst');if(o)o.remove();const e=document.createElement('div');e.id='ptst';e.textContent=t;e.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:99;max-width:520px;margin:0 auto;border-radius:14px;padding:12px 14px;font-weight:600;color:#fff;background:'+(bad?'#d4210a':'#05944f');document.body.appendChild(e);setTimeout(()=>e.remove(),8000)}
 async function pushDriver(s,kind){try{if(!s||!s.uid)return;if(MURL===null){const c=await db.collection('lookup').doc('mail').get();MURL=(c.exists&&c.data().url)||''}if(!MURL){ptoast('Notification NOT sent: the server address is not set (lookup/mail)',true);return}
   const head={new:'New trip · tap to accept',upd:s.accAt?'Trip changed':'Trip changed · please accept again',can:'Trip cancelled'}[kind];if(!head)return;
-  const body=[fsh(s.date)+' '+(s.time||''),s.customer,[s.from,s.to].filter(Boolean).join(' → ')].filter(Boolean).join(' · ');
+  const body=[fsh(s.date)+' '+t12(s.time),s.customer,[s.from,s.to].filter(Boolean).join(' → ')].filter(Boolean).join(' · ');
   const r=await(await fetch(MURL,{method:'POST',body:JSON.stringify({a:'push',uid:s.uid,kind:kind,title:head,body:body,tripDate:s.date,t:await auth.currentUser.getIdToken()})})).json();
   if(r&&r.ok&&r.sent>0)ptoast('Notification delivered to '+(s.driver||'the driver'));
   else ptoast('Notification NOT delivered: '+((r&&r.err)||(r&&r.ok?'this driver has no phone with notifications turned on':'no reply from the server')),true)}catch(e){ptoast('Notification NOT sent: could not reach the server',true)}}
@@ -769,7 +777,7 @@ function dispView(){
   return seg+add+g+'<h2>'+fdt(SEL)+'</h2>'+(L.length?chipsStat(L)+L.map(s=>scd(s)).join(''):EMP('Nothing scheduled on this day'));
 }
 /* ---------- dispatcher: schedule form ---------- */
-let FCP=false,FTP='';
+let FCP=false,FTP='',CDF={f:'',t:''};
 const nm_=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' ');
 /* strict lists: only entries from the office list (index.html) can be chosen */
 const selList=(id,list,cur,blank,keep,dis)=>{list=(list||[]).slice();if(keep&&cur&&list.indexOf(cur)<0)list.push(cur);return '<select id="'+id+'"'+(dis?' disabled':'')+'><option value="">'+esc(blank||'Select')+'</option>'+list.map(x=>'<option value="'+esc(x)+'"'+(x==cur?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'};
@@ -794,14 +802,14 @@ function openForm(id){
   $('#dgb').innerHTML=
   '<div class="card"><label style="margin-top:0">Trip category'+REQ+'</label><div class="chips" id="f_cat">'+['Personal','Company','Local'].map(t=>'<button type="button" data-a="cat" data-v="'+t+'" class="'+(FC==t?'on':'')+'">'+t+'</button>').join('')+'</div></div>'+
   '<div id="f_rest" class="hide">'+
-  '<div class="card"><div class="two"><div>'+inp('f_d','Date',v.date,'','date',1)+'</div><div>'+inp('f_t','Time',v.time,'','time',1)+'</div></div>'+lb('f_dr','Driver (optional)')+dsel('f_dr',selOf(v))+'<div id="f_odw" class="hide">'+lb('f_od','Outside driver name',1)+odSel('f_od',selOf(v))+'</div></div>'+
+  '<div class="card"><div class="two"><div>'+inp('f_d','Date',v.date,'','date',1)+'</div><div>'+tin('f_t','Time',v.time,1)+'</div></div>'+lb('f_dr','Driver (optional)')+dsel('f_dr',selOf(v))+'<div id="f_odw" class="hide">'+lb('f_od','Outside driver name',1)+odSel('f_od',selOf(v))+'</div></div>'+
   '<div class="card">'+inp('f_c','Customer name',v.customer,'dlC','',1)+'<datalist id="dlC">'+(L.customers||[]).map(x=>'<option value="'+esc(x.n)+'">').join('')+'</datalist>'+
     '<div id="f_cow">'+inp('f_co','Company name (select from list)',v.company=='PERSONAL'?'':v.company,'dlCo','',1)+'<datalist id="dlCo">'+opt(L.companies)+'</datalist></div></div>'+
   '<div class="card">'+inp('f_f','From',v.from,'dlP','',1)+inp('f_to','To',v.to,'dlP','',1)+'<datalist id="dlP">'+opt(L.places)+'</datalist>'+
     '<label>Trip type'+REQ+'</label><div class="chips" id="f_ty">'+[['One Way','One way'],['Round','Round trip']].map(t=>'<button type="button" data-a="ty" data-v="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>'+
     '<label class="tick"><input type="checkbox" id="f_cp"'+(FCP?' checked':'')+'> Copy bill</label></div>'+
   '<div class="card hide" id="f_copy"><b>Copy bill · second driver</b><div class="sub">Same date, customer and company. Trip type is Round trip. The earlier time is the copy bill and the later time is the original bill.</div>'+
-    lb('g_dr','Second driver (optional)')+dsel('g_dr',selOf(w))+'<div id="g_odw" class="hide">'+lb('g_od','Outside driver name',1)+odSel('g_od',selOf(w))+'</div>'+inp('g_t','Time',w.time,'','time',1)+inp('g_f','From',w.from,'dlP','',1)+inp('g_to','To',w.to,'dlP','',1)+'<div class="lnk hide" id="f_ord"></div></div>'+
+    lb('g_dr','Second driver (optional)')+dsel('g_dr',selOf(w))+'<div id="g_odw" class="hide">'+lb('g_od','Outside driver name',1)+odSel('g_od',selOf(w))+'</div>'+tin('g_t','Time',w.time,1)+inp('g_f','From',w.from,'dlP','',1)+inp('g_to','To',w.to,'dlP','',1)+'<div class="lnk hide" id="f_ord"></div></div>'+
   '<div class="card">'+lb('f_vn','Vehicle name (optional)')+selList('f_vn',L.ns,v.vname,'Not selected',1)+
     lb('f_n','Location &amp; note')+'<textarea id="f_n" rows="2">'+esc(v.note||'')+'</textarea></div>'+
   '<div class="card hide" id="g_veh">'+lb('g_vn','Vehicle name (optional)')+selList('g_vn',L.ns,w.vname,'Not selected',1)+lb('g_n','Location &amp; note')+'<textarea id="g_n" rows="2">'+esc(w.note||'')+'</textarea></div>'+
@@ -827,7 +835,7 @@ function rv(){
   [['f_vn','Vehicle name (optional)'],['f_n','Location & note']].forEach(x=>$('#l_'+x[0]).textContent=x[1]+(FCP?' · '+who(a,true):''));
   [['g_vn','Vehicle name (optional)'],['g_n','Location & note']].forEach(x=>$('#l_'+x[0]).textContent=x[1]+' · '+who(b,false));
   o.classList.toggle('hide',!ok);
-  if(ok){const x=[[t1,a.name],[t2,b.name]].sort((p,q)=>p[0]<q[0]?-1:1);o.textContent=x[0][0]+' '+x[0][1]+' → COPY BILL  |  '+x[1][0]+' '+x[1][1]+' → ORIGINAL BILL'}
+  if(ok){const x=[[t1,a.name],[t2,b.name]].sort((p,q)=>p[0]<q[0]?-1:1);o.textContent=t12(x[0][0])+' '+x[0][1]+' → COPY BILL  |  '+t12(x[1][0])+' '+x[1][1]+' → ORIGINAL BILL'}
 }
 /* paste button: works for every box, including date, time and driver lists */
 async function pasteTo(id){
@@ -835,11 +843,11 @@ async function pasteTo(id){
   try{t=(await navigator.clipboard.readText()).trim()}catch(e){el.focus();return mailNote('Your phone blocked the Paste button. Press and hold the box and choose Paste.')}
   if(!t)return mailNote('Nothing is copied yet.');let v=t,m;
   if(el.type=='date'){v='';if(m=t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))v=m[1]+'-'+P(+m[2])+'-'+P(+m[3]);else if(m=t.match(/(\d{1,2})[\/.\- ](\d{1,2})[\/.\- ](\d{4}|\d{2})/))v=(m[3].length==2?'20'+m[3]:m[3])+'-'+P(+m[2])+'-'+P(+m[1])}
-  else if(el.type=='time'){v='';if(m=t.match(/(?:^|[^\d])(\d{1,2})(?:[:.h ]?([0-5]\d))?\s*([ap])?\.?(?:m\.?)?(?![\d])/i)){let h=+m[1];const ap=(m[3]||'').toLowerCase();if(ap)h=h%12+(ap=='p'?12:0);if(h<24)v=P(h)+':'+(m[2]||'00')}}
+  else if(el.type=='time'||el.dataset.t){v='';if(m=t.match(/(?:^|[^\d])(\d{1,2})(?:[:.h ]?([0-5]\d))?\s*([ap])?\.?(?:m\.?)?(?![\d])/i)){let h=+m[1];const ap=(m[3]||'').toLowerCase();if(ap)h=h%12+(ap=='p'?12:0);if(h<24)v=P(h)+':'+(m[2]||'00')}}
   else if(el.tagName=='SELECT'){const L=[...el.options].filter(o=>o.value&&!o.disabled),o=L.find(o=>nm_(o.text)==nm_(t))||(L.filter(o=>nm_(o.text).indexOf(nm_(t))>=0).length==1?L.find(o=>nm_(o.text).indexOf(nm_(t))>=0):null);v=o?o.value:''}
   else if(el.tagName=='INPUT')v=t.replace(/\s+/g,' ');
   if(!v)return mailNote('Could not use the copied text "'+t.slice(0,40)+'" in this box.');
-  el.value=v;if(el.value!==v)return mailNote('Could not use the copied text in this box.');
+  el.value=v;if(el.value!==v)return mailNote('Could not use the copied text in this box.');if(el.dataset.t)tpSet(el.id,v);
   el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
 }
 /* ---------- activity log (shown in the office Audit Log, where it can be reversed) ---------- */
@@ -852,9 +860,9 @@ function mailNote(t){const e=document.createElement('div');e.textContent=t;e.sty
 async function mailDriver(s,kind){pushDriver(s,kind);let ok=false,err='',subject='';
   try{const c=await db.collection('lookup').doc('mail').get(),url=c.exists&&c.data().url;if(!url||!s.uid)return;
     try{const mc=await db.collection('lookup').doc('mailcfg').get(),cf=(mc.exists&&mc.data().cfg)||{};if(cf.mailOn===false||(cf.cats&&cf.cats['trip_'+kind]===false))return}catch(e){}
-    const day=fdt(s.date),head={new:'New trip',upd:'Trip changed',can:'Trip cancelled'}[kind];subject=head+': '+day+' '+(s.time||'')+' - '+(s.customer||'');
+    const day=fdt(s.date),head={new:'New trip',upd:'Trip changed',can:'Trip cancelled'}[kind];subject=head+': '+day+' '+t12(s.time)+' - '+(s.customer||'');
     const text='Dear '+(s.driver||'Driver')+',\n\n'+{new:'A trip has been scheduled for you. Please open the Driver App and press Accept trip.',upd:'Your scheduled trip has changed. The latest details are below.'+(s.accAt?'':' Please open the Driver App and accept it again.'),can:'This scheduled trip has been cancelled.'}[kind]+'\n\n'+
-      [['Date',day],['Time (UAE)',s.time],['Customer',s.customer],['Company',s.company],['From',s.from],['To',s.to],['Type',s.type],['Vehicle',[s.veh,s.vname].filter(Boolean).join(' ')],['Location & note',s.note],['Linked trip',lnkTxt(s)]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join('\n')+'\n\nPlease check the Driver App.\nSaif Navas Transport';
+      [['Date',day],['Time (UAE)',t12(s.time)],['Customer',s.customer],['Company',s.company],['From',s.from],['To',s.to],['Type',s.type],['Vehicle',[s.veh,s.vname].filter(Boolean).join(' ')],['Location & note',s.note],['Linked trip',lnkTxt(s)]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join('\n')+'\n\nPlease check the Driver App.\nSaif Navas Transport';
     const r=await(await fetch(url,{method:'POST',body:JSON.stringify({a:'mail',cat:'trip_'+kind,uid:s.uid,tripDate:s.date,subject,text,t:await auth.currentUser.getIdToken()})})).json();ok=!!r.ok;err=r.err||''}
   catch(e){err='Could not reach the email service'}
   if(!ok)mailNote('Trip saved, but the email was not sent: '+err);}
@@ -912,8 +920,8 @@ function openCopy(aid,bid){
   const a=SCHA.find(x=>x.id==aid),b=bid?SCHA.find(x=>x.id==bid):null;if(!a||(!b&&!canCopy(a)))return;
   CPX={a:aid,b:bid||null};const w=b||{},L=LK||{},done=a.status=='completed';
   $('#dt').textContent=b?'Edit copy bill':'Add copy bill';
-  $('#dgb').innerHTML=tripBox(a)+'<div class="card"><b>Copy bill · second driver</b><div class="sub">Same date, customer and company as the trip above. Trip type is Round trip. '+(done?'The trip above is already completed (bill '+esc(a.bill||'')+'), so it is the original bill. The copy bill time must be earlier than '+esc(a.time||'')+'.':'The earlier time is the copy bill and the later time is the original bill.')+'</div>'+
-    lb('g_dr','Second driver (optional)')+'<select id="g_dr">'+drOpts(selOf(w),selOf(a))+'</select>'+inp('g_t','Time',w.time,'','time',1)+inp('g_f','From',w.from||(b?'':a.from),'dlP','',1)+inp('g_to','To',w.to||(b?'':a.to),'dlP','',1)+'<datalist id="dlP">'+(L.places||[]).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'+
+  $('#dgb').innerHTML=tripBox(a)+'<div class="card"><b>Copy bill · second driver</b><div class="sub">Same date, customer and company as the trip above. Trip type is Round trip. '+(done?'The trip above is already completed (bill '+esc(a.bill||'')+'), so it is the original bill. The copy bill time must be earlier than '+esc(t12(a.time))+'.':'The earlier time is the copy bill and the later time is the original bill.')+'</div>'+
+    lb('g_dr','Second driver (optional)')+'<select id="g_dr">'+drOpts(selOf(w),selOf(a))+'</select>'+tin('g_t','Time',w.time,1)+inp('g_f','From',w.from||(b?'':a.from),'dlP','',1)+inp('g_to','To',w.to||(b?'':a.to),'dlP','',1)+'<datalist id="dlP">'+(L.places||[]).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'+
     lb('g_vn','Vehicle name (optional)')+selList('g_vn',L.ns,w.vname,'Not selected',1)+lb('g_n','Location &amp; note')+'<textarea id="g_n" rows="2">'+esc(w.note||'')+'</textarea></div>'+
     '<div class="err" id="f_e"></div><button class="btn" id="f_s" data-a="cpsave" style="margin-top:0">'+(b?'Save changes':'Assign copy bill')+'</button>';
   $('#dlg').classList.remove('hide');
@@ -926,7 +934,7 @@ async function saveCopy(){
   const dr=pickDr(g('g_dr')),t=g('g_t'),done=a.status=='completed';
   if(dr.name&&a.driver&&nm_(dr.name)==nm_(a.driver))return E('Copy bill: the two drivers cannot be the same.');
   if(!t)return E('Copy bill: enter the time.');if(t==a.time)return E('Copy bill: the two times must be different.');
-  if(done&&t>a.time)return E('The copy bill time must be earlier than '+a.time+', because the completed trip is the original bill.');
+  if(done&&t>a.time)return E('The copy bill time must be earlier than '+t12(a.time)+', because the completed trip is the original bill.');
   if(!g('g_f')||!g('g_to'))return E('Copy bill: enter the From and To locations.');
   if(dr.uid&&SCHA.some(x=>x.id!=CPX.b&&x.uid==dr.uid&&x.date==a.date&&x.time==t&&x.status!='posted')&&!confirm('This driver already has a trip at that date and time. Schedule anyway?'))return;
   const col=db.collection('schedule'),ar=col.doc(a.id),br=b?col.doc(b.id):col.doc(),DEL=firebase.firestore.FieldValue.delete();
@@ -956,7 +964,7 @@ async function saveCopy(){
 function openEditDone(s){
   EDX=s.id;const L=LK||{},per=(s.cat||(s.company=='PERSONAL'?'Personal':'Company'))=='Personal';
   $('#dt').textContent='Edit trip';
-  $('#dgb').innerHTML='<div class="card"><div class="sub">This trip is waiting for bill check. The driver, bill number and amounts stay as the driver entered them.</div><div class="two"><div>'+inp('e_d','Date',s.date,'','date',1)+'</div><div>'+inp('e_t','Time',s.time,'','time',1)+'</div></div>'+inp('e_c','Customer name',s.customer,'','',1)+
+  $('#dgb').innerHTML='<div class="card"><div class="sub">This trip is waiting for bill check. The driver, bill number and amounts stay as the driver entered them.</div><div class="two"><div>'+inp('e_d','Date',s.date,'','date',1)+'</div><div>'+tin('e_t','Time',s.time,1)+'</div></div>'+inp('e_c','Customer name',s.customer,'','',1)+
     (per?'':lb('e_co','Company name')+selList('e_co',coList(),s.company,'Select company',1))+inp('e_f','From',s.from,'')+inp('e_to','To',s.to,'')+lb('e_vn','Vehicle name')+selList('e_vn',L.ns,s.vname,'Select vehicle name',1)+lb('e_n','Location &amp; note')+'<textarea id="e_n" rows="2">'+esc(s.note||'')+'</textarea></div>'+
     '<div class="err" id="f_e"></div><button class="btn" id="f_s" data-a="edsave" style="margin-top:0">Save changes</button>';
   $('#dlg').classList.remove('hide');
@@ -988,14 +996,14 @@ function cancelTrip(id){
 }
 
 /* ---------- driver: start a trip (asks the day's meter reading once per vehicle) ---------- */
-function tripBox(s){return '<div class="card"><b style="font-size:17px">'+esc(s.customer||'Trip')+'</b><div class="sub">'+fdt(s.date)+(s.time?' · '+esc(s.time):'')+'</div><div class="rt">'+esc(s.from||'—')+(s.type=='Round'?' ⇄ ':' → ')+esc(s.to||'—')+'</div>'+(s.note?noteHtml(s.note,'sub'):'')+lnkBox(s)+'</div>'}
+function tripBox(s){return '<div class="card"><b style="font-size:17px">'+esc(s.customer||'Trip')+'</b><div class="sub">'+fdt(s.date)+(s.time?' · '+esc(t12(s.time)):'')+'</div><div class="rt">'+esc(s.from||'—')+(s.type=='Round'?' ⇄ ':' → ')+esc(s.to||'—')+'</div>'+(s.note?noteHtml(s.note,'sub'):'')+lnkBox(s)+'</div>'}
 function openStart(id){
   const s=SCHD.find(x=>x.id==id);if(!s)return;if(blocked())return alert(blockMsg);ST={id:id};if(s.vname)vsay('The office has selected the vehicle '+s.vname+' for this trip.','V'+id);
   $('#dt').textContent='Start trip';
   $('#dgb').innerHTML=tripBox(s)+'<div class="card">'+(s.vname?'<div class="lnk" style="margin:0 0 10px">The office has selected the vehicle <b>'+esc(s.vname)+'</b> for this trip.</div>':'')+'<label style="margin-top:0">Vehicle number *</label>'+selList('s_v',myVs(),s.veh||((D&&D.veh)||{}).v||'','Select vehicle')+'<div id="s_km"></div><div class="err" id="s_e"></div><button class="btn" id="s_s" data-a="ssave" style="margin-top:6px">Start trip</button></div>';
   const lv=()=>{clearTimeout(window._vt);window._vt=setTimeout(()=>loadVk($('#s_v')&&$('#s_v').value.trim()).then(()=>{if($('#s_v'))drawKm()}),350)};$('#s_v').oninput=()=>{drawKm();lv()};drawKm();lv();$('#dlg').classList.remove('hide');
 }
-function lastH(v,pv){const g=VKC[vk(v)],o=g&&+g.km>0?{km:+g.km,d:g.date,n:g.driver||''}:pv?{km:pv.km,d:pv.d,n:''}:null;return o?'<div class="lnk" style="margin-top:10px">Last entry for this vehicle'+(o.n?' by <b>'+esc(o.n)+'</b>':'')+': <b>'+fmtn(o.km)+' km</b> on '+fdt(o.d)+'<br>Enter a reading higher than this.</div>':'<div class="sub" style="margin-top:10px">No earlier reading found for this vehicle.</div>'}
+function lastH(v,pv){const g=VKC[vk(v)],o=g&&+g.km>0?{km:+g.km,d:g.date,n:g.driver||''}:pv?{km:pv.km,d:pv.d,n:''}:null;return o?'<div class="lnk" style="margin-top:10px">Last entry for this vehicle'+(o.n?' by <b>'+esc(o.n)+'</b>':'')+': <b>'+fmtn(o.km)+' km</b> on '+fdt(o.d)+'<br>Allowed: above this, up to '+fmtn(o.km+1500*Math.max(1,Math.round((Date.parse(TODAY)-Date.parse(o.d))/864e5)))+' km (1,500 km per day).</div>':'<div class="sub" style="margin-top:10px">No earlier reading found for this vehicle.</div>'}
 function drawKm(){
   const v=$('#s_v').value.trim(),box=$('#s_km'),old=($('#s_k')||{}).value||'',btn=$('#s_s');if(!v){box.innerHTML='';if(btn)btn.disabled=false;return}
   const tk=vkTaken(v);if(btn)btn.disabled=!!tk;
@@ -1016,7 +1024,7 @@ async function saveStart(){
     const pv=kmPrev(v,TODAY);const real=pv||(VKC[vk(v)]&&+VKC[vk(v)].km>0?{km:+VKC[vk(v)].km}:null);
     if(km===0&&real)return E('0 is not allowed. This vehicle already has a reading of '+fmtn(real.km)+' km. Enter the number on the meter.');
     if(km>0&&pv&&km<=pv.km)return E('The reading must be higher than the last one ('+fmtn(pv.km)+' km on '+fsh(pv.d)+'). Check the meter and try again.');
-    if(km>0&&pv&&km-pv.km>1500&&!confirm('This is '+fmtn(km-pv.km)+' km more than the last reading. Is the meter reading correct?'))return}
+    if(km>0&&pv){const dy=Math.max(1,Math.round((Date.parse(TODAY)-Date.parse(pv.d))/864e5)),mx=pv.km+1500*dy;if(km>mx)return E('Not allowed. The last reading was '+fmtn(pv.km)+' km on '+fsh(pv.d)+', and a vehicle can add at most 1,500 km per day. The highest reading you can enter is '+fmtn(mx)+' km. Check the meter and try again.')}}
   $('#s_s').disabled=true;
   try{
     if(!have&&km>0)await saveKm(v,km);
@@ -1164,7 +1172,7 @@ function accTrip(id,b){const s=SCHD.find(x=>x.id==id);if(!s||s.accAt)return;if(b
 const phWa=p=>{p=String(p||'').replace(/[^\d]/g,'');if(p.indexOf('00')==0)p=p.slice(2);else if(p.charAt(0)=='0')p='971'+p.slice(1);else if(p.length==9&&p.charAt(0)=='5')p='971'+p;return p};
 function scd(s){
   const un=isNew(s)&&!!s.uid&&!s.accAt,st=un?{c:'na',t:'Not accepted'}:stat(s),np=noteParts(s.note),dr=((LK&&LK.drivers)||[]).find(x=>x.uid==s.uid),ph=phWa(dr&&dr.ph),done=s.status=='completed'||s.status=='posted';
-  let h='<div class="tc tcg'+(s.status=='started'?' on':'')+'"><div class="tcl"><div class="tc1"><b class="tcm">'+(s.time?esc(s.time):'—')+'</b><span class="tcn">'+esc(s.customer||'Trip')+'</span></div>';
+  let h='<div class="tc tcg'+(s.status=='started'?' on':'')+'"><div class="tcl"><div class="tc1"><b class="tcm">'+(s.time?esc(t12(s.time)):'—')+'</b><span class="tcn">'+esc(s.customer||'Trip')+'</span></div>';
   h+='<div class="tc2">'+esc(s.from||'—')+(s.type=='Round'?' ⇄ ':' → ')+esc(s.to||'—')+'</div>';
   h+='<div class="tc3">'+(isNew(s)&&s.uid&&s.accAt?'<span class="pill g">✓ Accepted '+hm(s.accAt)+'</span>':'')+(DV=='done'?'<span>'+fsh(s.date)+'</span>':'')+(s.company&&s.company!='PERSONAL'?'<span>'+esc(s.company)+'</span>':'')+(s.cat?'<span>'+esc(s.cat)+'</span>':'')+(s.type=='Round'?'<span>Round</span>':s.type=='Others'?'<span>Others</span>':'')+(s.veh?'<span>'+esc(s.veh)+'</span>':'')+(s.startAt?'<span>Started '+hm(s.startAt)+'</span>':'')+(done?'<span>'+(s.cwait?'Copy '+esc(s.cbill||'')+' · waiting original':'Bill '+esc(s.bill||'—'))+'</span>':'')+'</div>';
   h+=noteText(np.text,'tc3');
@@ -1176,8 +1184,8 @@ function scd(s){
   if(isNew(s))a+='<button class="sm d" data-a="del" data-id="'+s.id+'">Cancel</button>';
   /* right column: stamp, driver name, WhatsApp */
   const out=isOutS(s),o=out?outList().find(x=>x.name==s.driver):null,num=out?phWa(o&&o.ph):ph;
-  const msg=un?'Hello '+(s.driver||'')+', your trip on '+fsh(s.date)+' '+(s.time||'')+' ('+(s.customer||'Trip')+(s.from||s.to?', '+[s.from,s.to].filter(Boolean).join(' to '):'')+') is not accepted in the Driver App yet. Please accept it, or tell me the reason. - Saif Navas Transport'
-    :['Dear '+(s.driver||'Driver')+', trip details:','Date: '+fdt(s.date),'Time (UAE): '+(s.time||''),'Customer: '+(s.customer||''),s.company&&s.company!='PERSONAL'?'Company: '+s.company:'','From: '+(s.from||'-'),'To: '+(s.to||'-'),s.type?'Type: '+s.type:'',s.vname?'Vehicle: '+s.vname:'',s.note?'Note: '+s.note:'',lnkTxt(s),'- Saif Navas Transport'].filter(Boolean).join('\n');
+  const msg=un?'Hello '+(s.driver||'')+', your trip on '+fsh(s.date)+' '+t12(s.time)+' ('+(s.customer||'Trip')+(s.from||s.to?', '+[s.from,s.to].filter(Boolean).join(' to '):'')+') is not accepted in the Driver App yet. Please accept it, or tell me the reason. - Saif Navas Transport'
+    :['Dear '+(s.driver||'Driver')+', trip details:','Date: '+fdt(s.date),'Time (UAE): '+t12(s.time),'Customer: '+(s.customer||''),s.company&&s.company!='PERSONAL'?'Company: '+s.company:'','From: '+(s.from||'-'),'To: '+(s.to||'-'),s.type?'Type: '+s.type:'',s.vname?'Vehicle: '+s.vname:'',s.note?'Note: '+s.note:'',lnkTxt(s),'- Saif Navas Transport'].filter(Boolean).join('\n');
   const has=s.uid||s.driver,wa=has&&num?'<a class="wa" target="_blank" rel="noopener" title="WhatsApp" aria-label="WhatsApp '+esc(s.driver||'')+'" href="https://wa.me/'+num+'?text='+encodeURIComponent(msg)+'"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>':has?'<span class="sub">No number</span>':'';
   const right='<div class="tcr">'+stampH(st)+(has?'<div class="tcd">'+esc(s.driver||'')+'</div>':edOk(s)?'<button class="sm p asg" data-a="edit" data-id="'+s.id+'">Assign driver</button>':'<div class="tcd" style="color:var(--bad)">Not assigned</div>')+wa+(np.icons?'<div class="gls">'+np.icons+'</div>':'')+'</div>';
   if(un&&ph)a+='<a class="sm p" href="tel:+'+ph+'">Call</a>';
@@ -1229,7 +1237,7 @@ document.addEventListener('click',e=>{
   else if(a=='solve')solveIssue(id);
   else if(a=='icard'){IV=v;paint();scrollTo(0,0)}
   else if(a=='iback'){IV='';paint();scrollTo(0,0)}
-  else if(a=='cfil'){CF2=v;paint()}
+  else if(a=='cfil'){CF2=v;paint()}else if(a=='cdfx'){CDF={f:'',t:''};paint()}
   else if(a=='dep')depStart();
   else if(a=='depsel'){if(DSEL){b.checked?DSEL.add(String(v)):DSEL.delete(String(v));selPaint()}}
   else if(a=='depall'){if(DSEL){const ci=(((D&&D.cash)||{}).items||[]).filter(t=>(+t.pend||0)>0);if(b.checked)ci.forEach(t=>DSEL.add(String(t.bill)));else DSEL.clear();selPaint()}}
