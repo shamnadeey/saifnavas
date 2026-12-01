@@ -549,9 +549,11 @@ async function pushState0(ask){
 const MOBILE=IOS||/android/i.test(navigator.userAgent);let GS='';
 /* Android app: native Firebase push (the WebView has no web push). The Android token is saved like the web one. */
 let NPN=null,NHK=false;
-async function nTokSave(tok){try{if(!U||!tok)return;const k='sn_ptok_'+U.uid,old=LS(k);if(tok===old&&Date.now()-(+LS(k+'_t')||0)<6048e5)return;
+async function nTokSave(tok){try{if(!U||!tok)return;const k='sn_ptok_'+U.uid,old=LS(k);if(tok===NLT&&Date.now()-NLA<6e5)return;NLT=tok;NLA=Date.now();
   await db.collection('pushtokens').doc(U.uid+'_'+hsh(tok)).set({uid:U.uid,token:tok,plat:'android-app',ua:navigator.userAgent.slice(0,120),at:Date.now()});
-  if(old&&old!==tok)db.collection('pushtokens').doc(U.uid+'_'+hsh(old)).delete().catch(()=>{});LS(k,tok);LS(k+'_t',String(Date.now()))}catch(e){}}
+  if(old&&old!==tok)db.collection('pushtokens').doc(U.uid+'_'+hsh(old)).delete().catch(()=>{});LS(k,tok);LS(k+'_t',String(Date.now()))}catch(e){NLT='';nErr('save token: '+String((e&&e.message)||e))}}
+let NLT='',NLA=0,NPSHOWN=0;
+function nErr(m){NDIAG=m;if(!NPSHOWN){NPSHOWN=1;try{alert('Push setup problem: '+m)}catch(e){}}}
 let NDIAG='',NBG=0,NSTM='';
 async function nativePush(ask){
   if(!U)return 'ok';
@@ -559,7 +561,7 @@ async function nativePush(ask){
   try{if(!NPN)NPN=Capacitor.registerPlugin('PushNotifications');
     if(!NHK){NHK=true;
       NPN.addListener('registration',t=>{if(t&&t.value)nTokSave(t.value)}).catch(()=>{});
-      NPN.addListener('registrationError',()=>{}).catch(()=>{});
+      NPN.addListener('registrationError',e=>{nErr('registration: '+JSON.stringify(e||'').slice(0,100))}).catch(()=>{});
       NPN.addListener('pushNotificationReceived',n=>{try{inApp(Object.assign({title:n.title,body:n.body},n.data||{}))}catch(e){}}).catch(()=>{});
       try{await NPN.createChannel({id:'trips',name:'Trip alerts',description:'New and changed trips from the office',importance:5,visibility:1,vibration:true,lights:true})}catch(e){}
       setInterval(()=>{nativePush()},120000)}
@@ -574,7 +576,7 @@ async function nativePush(ask){
     try{if(g){const st=await g.status();on=!!(st&&st.notif)}else{const p=await NPN.checkPermissions();on=!!(p&&p.receive==='granted')}}catch(e){}
   }
   if(!on)return LS('sn_nasked')?'denied':'need';
-  try{if(NPN)await NPN.register()}catch(e){}
+  try{if(NPN)await NPN.register()}catch(e){nErr('register: '+String((e&&e.message)||e).slice(0,100))}
   /* background running: the phone must not limit this app's battery use (otherwise trips arrive late or never) */
   if(g){let bt=true,st=null;const bad=x=>!!x&&(x.battery===false||x.restricted===true);
     try{st=await g.status();bt=!bad(st)}catch(e){}
