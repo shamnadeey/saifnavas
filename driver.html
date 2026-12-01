@@ -552,7 +552,7 @@ let NPN=null,NHK=false;
 async function nTokSave(tok){try{if(!U||!tok)return;const k='sn_ptok_'+U.uid,old=LS(k);if(tok===old&&Date.now()-(+LS(k+'_t')||0)<6048e5)return;
   await db.collection('pushtokens').doc(U.uid+'_'+hsh(tok)).set({uid:U.uid,token:tok,plat:'android-app',ua:navigator.userAgent.slice(0,120),at:Date.now()});
   if(old&&old!==tok)db.collection('pushtokens').doc(U.uid+'_'+hsh(old)).delete().catch(()=>{});LS(k,tok);LS(k+'_t',String(Date.now()))}catch(e){}}
-let NDIAG='';
+let NDIAG='',NBG=0,NSTM='';
 async function nativePush(ask){
   if(!U)return 'ok';
   NDIAG='';
@@ -576,12 +576,19 @@ async function nativePush(ask){
   if(!on)return LS('sn_nasked')?'denied':'need';
   try{if(NPN)await NPN.register()}catch(e){}
   /* background running: the phone must not limit this app's battery use (otherwise trips arrive late or never) */
-  if(g){let bt=true;
-    try{const st=await g.status();bt=!(st&&st.battery===false)}catch(e){}
-    if(!bt&&ask){try{await g.askBattery()}catch(e){}
+  if(g){let bt=true,st=null;const bad=x=>!!x&&(x.battery===false||x.restricted===true);
+    try{st=await g.status();bt=!bad(st)}catch(e){}
+    if(!bt&&ask){try{if(st&&st.restricted===true)await g.openSettings();else await g.askBattery()}catch(e){}
       await new Promise(f=>setTimeout(f,1500));
-      try{const st=await g.status();bt=!(st&&st.battery===false)}catch(e){bt=true}}
-    if(!bt)return 'battery'}
+      try{st=await g.status();bt=!bad(st)}catch(e){bt=true}}
+    if(!bt)return 'battery';
+    /* Phone-brand battery managers (Xiaomi, Oppo, Vivo, Samsung ...) have their own setting that Android does not let an app read,
+       so the driver must open it and confirm once on each phone. */
+    NSTM=(st&&st.model)||'';
+    if(!/google/i.test(NSTM)&&!LS('sn_bgc_'+U.uid)){
+      if(!ask)return 'bgconf';
+      if(NBG==0){NBG=1;try{await g.openSettings()}catch(e){}return 'bgconf'}
+      LS('sn_bgc_'+U.uid,'1')}}
   return 'ok'}
 async function pushState(ask){const r=NAT?await nativePush(ask):(PUSH_ON?await pushState0(ask):'ok');if(r!='ok')return r;if(!(await voiceOk()))return 'novoice';return(STAND||!MOBILE)?'ok':'install'}
 async function pushDrop(){try{const k='sn_ptok_'+(U&&U.uid),t=LS(k);if(t){await Promise.race([db.collection('pushtokens').doc(U.uid+'_'+hsh(t)).delete(),new Promise(f=>setTimeout(f,3000))]);LS(k,null);LS(k+'_t',null)}if(MSG)MSG.deleteToken().catch(()=>{})}catch(e){}}
@@ -597,8 +604,9 @@ function showGate(r){GS=r;const IOSN=' Settings › Notifications › Driver App
   if(NAT&&r=='denied'){M[1]='Notifications are switched off for this app. Tap the button to open the phone settings, switch Notifications ON for this app, then come back. You cannot use the app without notifications.';M[2]='Open settings'}
   if(NAT&&r=='need'){M[1]='Trips from the office must reach you instantly, even when the app is closed. Tap the button and choose Allow. You cannot use the app without notifications.'}
   if(NAT&&r=='battery'){M[0]='Allow background running';M[1]='To receive trips from the office even when the app is closed, the phone must not limit this app in the background. Tap the button and choose Allow (or set Battery to Unrestricted for this app). You cannot use the app without it.';M[2]='Allow background running'}
-  if(NAT&&r=='err'){M[1]='Could not check the notification permission. Close the app and open it again. [v6'+(NDIAG?' '+NDIAG:'')+']'}
-  if(r=='novoice'&&NAT){M[1]=VDIAG=='OLD'?'This is the old version of the app, without voice support. Install the newly built APK over it (GitHub \u203a Actions \u203a Build driver APK), then open the app again. [v6]':'This phone has no working text-to-speech voice, and voice is required to use this app. Open Phone Settings \u203a Language \u203a Text-to-speech output, choose \u201cSpeech Services by Google\u201d (install it from the Play Store if it is missing), then come back and tap the button.'+' [v6'+(VDIAG?' '+VDIAG:'')+']';M[2]='Try again'}
+  if(NAT&&r=='bgconf'){M[0]='Set battery to Always allow';M[1]=NBG==0?'This phone ('+NSTM+') has its own battery manager. Tap the button, open Battery (or Battery usage) and choose \u201cAlways allow\u201d (also called No restrictions or Unrestricted). If your phone has Autostart, switch it on too. Then come back to this app.':'Did you set Battery to \u201cAlways allow\u201d (No restrictions / Unrestricted) for this app? Tap the button only when it is done.';M[2]=NBG==0?'Open battery settings':'I have set it to Always allow'}
+  if(NAT&&r=='err'){M[1]='Could not check the notification permission. Close the app and open it again. [v7'+(NDIAG?' '+NDIAG:'')+']'}
+  if(r=='novoice'&&NAT){M[1]=VDIAG=='OLD'?'This is the old version of the app, without voice support. Install the newly built APK over it (GitHub \u203a Actions \u203a Build driver APK), then open the app again. [v7]':'This phone has no working text-to-speech voice, and voice is required to use this app. Open Phone Settings \u203a Language \u203a Text-to-speech output, choose \u201cSpeech Services by Google\u201d (install it from the Play Store if it is missing), then come back and tap the button.'+' [v7'+(VDIAG?' '+VDIAG:'')+']';M[2]='Try again'}
   $('#ng_t').textContent=M[0];$('#ng_s').textContent=M[1];$('#ng_on').textContent=M[2];$('#ngate').classList.remove('hide');$('#boot').classList.add('hide');$('#ng_on').disabled=false}
 function hideGate(){$('#ngate').classList.add('hide')}
 $('#ng_on').onclick=async()=>{const b=$('#ng_on');b.disabled=true;
