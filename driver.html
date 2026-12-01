@@ -445,7 +445,7 @@ function paintProfile(nm){
   $('#nm').textContent=nm||'Driver';$('#sub').textContent=(CD&&!CV)?'Dispatcher':(D&&D.phone)||'';
   const ph=$('#ph');if(D&&D.photo){ph.textContent='';ph.style.backgroundImage='url("'+String(D.photo).replace(/["\\]/g,'')+'")'}else{ph.style.backgroundImage='';ph.textContent=(nm||'?').trim().charAt(0).toUpperCase()}
   const rows=(CD&&!CV)?[['Name',ME.name],['Role','Dispatcher'],['Username',ME.username]]:[['Name',nm],['Phone',D&&D.phone],['Username',D&&D.username]].concat(CD?[['Role','Driver & dispatcher']]:[]);
-  if(NAT)rows.push(['Push status (v3)',PSTAT]);
+  if(NAT)rows.push(['Push status (v4)',PSTAT]);
   if(ME._err)rows.push(['Access check','Could not read ('+ME._err+')']);else if(ME.role=='dispatcher'&&ME.disabled)rows.push(['Dispatcher access','Off']);
   const ex=D&&D.details&&typeof D.details=='object'?D.details:{};
   Object.keys(ex).forEach(k=>{if(HIDDEN.indexOf(k.toLowerCase())>=0)return;const v=ex[k];if(v==null||typeof v=='object'||v==='')return;rows.push([k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()),v])});
@@ -553,7 +553,7 @@ let NPN=null,NHK=false;
 async function nTokSave(tok){try{if(!U||!tok)return;const k='sn_ptok_'+U.uid,old=LS(k);if(tok===NLT&&Date.now()-NLA<6e5)return;NLT=tok;NLA=Date.now();
   await db.collection('pushtokens').doc(U.uid+'_'+hsh(tok)).set({uid:U.uid,token:tok,plat:'android-app',ua:navigator.userAgent.slice(0,120),at:Date.now()});NREG=1;PSTAT='saved OK';if(!LS('sn_pok')){LS('sn_pok','1');try{alert('Push OK: this phone is registered for notifications')}catch(e){}}
   if(old&&old!==tok)db.collection('pushtokens').doc(U.uid+'_'+hsh(old)).delete().catch(()=>{});LS(k,tok);LS(k+'_t',String(Date.now()))}catch(e){NLT='';nErr('save token: '+String((e&&e.message)||e))}}
-var PSTAT='not started';let NLT='',NLA=0,NPSHOWN=0,NREG=0;
+var PSTAT='not started';setInterval(()=>{try{document.querySelectorAll('#rows .row').forEach(r=>{const a=r.querySelector('span'),b=r.querySelector('b');if(a&&b&&a.textContent=='Push status (v4)')b.textContent=PSTAT})}catch(e){}},1000);let NLT='',NLA=0,NPSHOWN=0,NREG=0;
 function nErr(m){NDIAG=m;PSTAT='ERROR: '+m;if(!NPSHOWN){NPSHOWN=1;try{alert('Push setup problem: '+m)}catch(e){}}}
 let NDIAG='',NBG=0,NSTM='';
 async function nativePush(ask){
@@ -565,19 +565,20 @@ async function nativePush(ask){
       NPN.addListener('registration',t=>{PSTAT='token received';if(t&&t.value)nTokSave(t.value)}).catch(()=>{});
       NPN.addListener('registrationError',e=>{nErr('registration: '+JSON.stringify(e||'').slice(0,100))}).catch(()=>{});
       NPN.addListener('pushNotificationReceived',n=>{try{inApp(Object.assign({title:n.title,body:n.body},n.data||{}))}catch(e){}}).catch(()=>{});
-      try{await NPN.createChannel({id:'trips',name:'Trip alerts',description:'New and changed trips from the office',importance:5,visibility:1,vibration:true,lights:true})}catch(e){}
+      try{await Promise.race([NPN.createChannel({id:'trips',name:'Trip alerts',description:'New and changed trips from the office',importance:5,visibility:1,vibration:true,lights:true}),new Promise(f=>setTimeout(f,4000))])}catch(e){}
       setInterval(()=>{nativePush()},120000)}
   }catch(e){NDIAG='push plugin: '+String((e&&e.message)||e).slice(0,60)}
-  let on=null;const g=ngd();
+  PSTAT='plugin ready';let on=null;const g=ngd();
   if(g){try{const st=await g.status();on=!!(st&&st.notif)}catch(e){NDIAG+=' status: '+String((e&&e.message)||e).slice(0,60)}}else NDIAG+=' no native bridge';
   if(on===null&&NPN){try{const p=await NPN.checkPermissions();on=!!(p&&p.receive==='granted')}catch(e){}}
-  if(on===null)return 'err';
+  if(on===null){PSTAT='cannot read notification permission';return 'err'}
+  PSTAT='permission read: '+(on?'ON':'OFF');
   if(!on&&ask){
     try{if(g){if(LS('sn_nasked'))await g.openNotifSettings();else{LS('sn_nasked','1');await g.askNotif()}}else if(NPN)await NPN.requestPermissions()}catch(e){}
     await new Promise(f=>setTimeout(f,1500));
     try{if(g){const st=await g.status();on=!!(st&&st.notif)}else{const p=await NPN.checkPermissions();on=!!(p&&p.receive==='granted')}}catch(e){}
   }
-  if(!on)return LS('sn_nasked')?'denied':'need';
+  if(!on){PSTAT='notifications are OFF for this app';return LS('sn_nasked')?'denied':'need'}
   try{if(NPN){PSTAT='asking Google for token';await NPN.register();setTimeout(()=>{if(!NREG)nErr('no token received from Google after 10 seconds')},10000)}}catch(e){nErr('register: '+String((e&&e.message)||e).slice(0,100))}
   /* background running: the phone must not limit this app's battery use (otherwise trips arrive late or never) */
   if(g){let bt=true,st=null;const bad=x=>!!x&&(x.battery===false||x.restricted===true);
