@@ -281,7 +281,7 @@ auth.onAuthStateChanged(async u=>{
     UNS.push(db.collection('vaentry').where('uid','==',u.uid).onSnapshot(s=>{VAQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS(true)},()=>{}));
     UNS.push(db.collection('advreq').where('uid','==',u.uid).onSnapshot(s=>{ADQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS()},()=>{}));
     UNS.push(db.collection('depreq').where('uid','==',u.uid).onSnapshot(s=>{DEPQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS()},()=>{}));
-    UNS.push(db.collection('schedule').where('uid','==',u.uid).onSnapshot(s=>{SCHD=s.docs.map(x=>Object.assign({id:x.id},x.data()));VSR=true;healCopy();paintS()},err));
+    UNS.push(db.collection('schedule').where('uid','==',u.uid).onSnapshot(s=>{SCHD=s.docs.map(x=>Object.assign({id:x.id},x.data()));VSR=true;healCopy();fixOrder();paintS()},err));
     UNS.push(db.collection('vissues').doc(u.uid).onSnapshot(s=>{const was=blocked();MYI=s.exists?s.data():null;if(was&&!blocked()){ptoast('Your problem is marked solved. You can start trips again.');vsay('Your problem is solved')}paintS()},()=>{}));
     UNS.push(db.collection('tripcancel').where('uid','==',u.uid).onSnapshot(s=>{s.docs.forEach(x=>{const c=x.data();vsay('Your trip '+vw(c)+' has been cancelled.','C'+x.id);x.ref.delete().catch(()=>{})})},()=>{}));
     UNS.push(db.collection('kmlog').doc(u.uid).onSnapshot(s=>{KM=s.exists?s.data():null;paintS()},()=>{}));
@@ -337,6 +337,10 @@ function healCopy(){SCHD.forEach(s=>{if(s.cpr!='c'||s.status!='completed'||!s.cw
 let MYI=null,ISS=[],ISEEN=null,PR='',RA=null;
 const REASONS=['Vehicle breakdown','Tyre problem','Engine / overheating','Accident','Driver unwell','Other'];
 const blocked=()=>!!(MYI&&MYI.status=='open');
+const pendT=x=>x.status!='completed'&&x.status!='posted',earlierPend=(s,ns)=>SCHD.find(x=>x.id!=s.id&&x.date==s.date&&pendT(x)&&(!ns||x.status!='started')&&stt(x)<stt(s)),ordMsg=e=>'Complete your earlier trip first ('+(e.customer||'Trip')+(e.time?' · '+t12(e.time):'')+'). Trips must be done in time order.';
+const FIXD={};
+function fixOrder(){try{if(!db||!U)return;SCHD.filter(s=>s.status=='started'&&!FIXD[s.id]).forEach(s=>{const e=earlierPend(s,true);if(!e)return;FIXD[s.id]=1;const DEL=firebase.firestore.FieldValue.delete();db.collection('schedule').doc(s.id).update({status:'scheduled',startAt:DEL,sKm:DEL}).then(()=>{dlog('reset',[{id:s.id,before:s,after:Object.assign({},s,{status:'scheduled'})}]);alert('The trip '+(s.customer||'Trip')+' ('+t12(s.time)+') was started before the earlier trip '+(e.customer||'Trip')+' ('+t12(e.time)+'). It is set back to not started. Complete trips in time order, then start it again.')}).catch(()=>{})})}catch(e){}}
+const running=id=>SCHD.find(x=>x.id!=id&&x.status=='started'),runMsg=r=>'Complete your running trip first ('+(r.customer||'Trip')+(r.time?' · '+t12(r.time):'')+'). Press Complete trip and enter the bill number. Then you can start this trip.';
 const blockMsg='You cannot start the next trip until your reported problem is marked solved by the dispatcher or office.';
 const issBox=s=>blocked()&&MYI.trip==s.id?'<div class="lnk" style="background:var(--badbg);color:var(--bad)">Problem reported: '+esc(MYI.reason)+(MYI.note?' · '+esc(MYI.note):'')+' · waiting to be solved</div>':'';
 function openProblem(id){
@@ -437,6 +441,8 @@ function sc(s,who){
     else if(!s.accAt&&isNew(s))h+='<button class="btn" data-a="acc" data-id="'+s.id+'">Accept trip</button>';
     else if(s.date>TODAY)h+='<div class="sub" style="margin-top:10px">You can start this trip on '+fsh(s.date)+'.</div>';
     else if(blocked())h+='<div class="lnk" style="background:var(--badbg);color:var(--bad)">'+blockMsg+'</div>';
+    else if(earlierPend(s))h+='<div class="lnk" style="background:var(--badbg);color:var(--bad)">'+ordMsg(earlierPend(s))+'</div>';
+    else if(running(s.id))h+='<div class="lnk" style="background:var(--badbg);color:var(--bad)">'+runMsg(running(s.id))+'</div>';
     else h+='<button class="btn" data-a="start" data-id="'+s.id+'">Start trip</button>';
   }else if(isNew(s))h+='<button class="sm" data-a="edit" data-id="'+s.id+'">Edit</button><button class="sm d" data-a="del" data-id="'+s.id+'">Cancel trip</button>';
   return h+'</div>';
@@ -998,7 +1004,7 @@ function cancelTrip(id){
 /* ---------- driver: start a trip (asks the day's meter reading once per vehicle) ---------- */
 function tripBox(s){return '<div class="card"><b style="font-size:17px">'+esc(s.customer||'Trip')+'</b><div class="sub">'+fdt(s.date)+(s.time?' · '+esc(t12(s.time)):'')+'</div><div class="rt">'+esc(s.from||'—')+(s.type=='Round'?' ⇄ ':' → ')+esc(s.to||'—')+'</div>'+(s.note?noteHtml(s.note,'sub'):'')+lnkBox(s)+'</div>'}
 function openStart(id){
-  const s=SCHD.find(x=>x.id==id);if(!s)return;if(blocked())return alert(blockMsg);ST={id:id};if(s.vname)vsay('The office has selected the vehicle '+s.vname+' for this trip.','V'+id);
+  const s=SCHD.find(x=>x.id==id);if(!s)return;if(blocked())return alert(blockMsg);if(running(id))return alert(runMsg(running(id)));if(earlierPend(s))return alert(ordMsg(earlierPend(s)));ST={id:id};if(s.vname)vsay('The office has selected the vehicle '+s.vname+' for this trip.','V'+id);
   $('#dt').textContent='Start trip';
   $('#dgb').innerHTML=tripBox(s)+'<div class="card">'+(s.vname?'<div class="lnk" style="margin:0 0 10px">The office has selected the vehicle <b>'+esc(s.vname)+'</b> for this trip.</div>':'')+'<label style="margin-top:0">Vehicle number *</label>'+selList('s_v',myVs(),s.veh||((D&&D.veh)||{}).v||'','Select vehicle')+'<div id="s_km"></div><div class="err" id="s_e"></div><button class="btn" id="s_s" data-a="ssave" style="margin-top:6px">Start trip</button></div>';
   const lv=()=>{clearTimeout(window._vt);window._vt=setTimeout(()=>loadVk($('#s_v')&&$('#s_v').value.trim()).then(()=>{if($('#s_v'))drawKm()}),350)};$('#s_v').oninput=()=>{drawKm();lv()};drawKm();lv();$('#dlg').classList.remove('hide');
@@ -1016,7 +1022,7 @@ function drawKm(){
 }
 async function saveStart(){
   const E=m=>{$('#s_e').textContent=m},v=$('#s_v').value.trim(),s=SCHD.find(x=>x.id==(ST&&ST.id));E('');
-  if(!s)return;if(blocked())return E(blockMsg);if(!v)return E('Select the vehicle number from the list.');if(myVs().indexOf(v)<0)return E('Select the vehicle number from the list. Typing is not allowed.');
+  if(!s)return;if(blocked())return E(blockMsg);if(running(s.id))return E(runMsg(running(s.id)));if(earlierPend(s))return E(ordMsg(earlierPend(s)));if(!v)return E('Select the vehicle number from the list.');if(myVs().indexOf(v)<0)return E('Select the vehicle number from the list. Typing is not allowed.');
   await loadVk(v);const tk=vkTaken(v);if(tk)return E((tk.driver||'Another driver')+' already logged this vehicle today. Only the first driver can log a vehicle each day.');
   let km,have=kmDay(TODAY,v);
   if(have)km=+have.km;
@@ -1082,7 +1088,6 @@ async function saveDone(){
   if(!/^\d{1,12}$/.test(b))return E('Enter the '+(DN.copy?'copy ':'')+'bill number (digits only).');
   const vh=$('#d_v').value.trim(),vn=$('#d_vn').value.trim();
   if(!vh)return E('Select the vehicle number from the list.');if(!vn)return E('Select the vehicle name from the list.');if(vh!==s.veh&&myVs().indexOf(vh)<0)return E('Select the vehicle number from the list.');if(vn!==s.vname&&myNs().indexOf(vn)<0)return E('Select the vehicle name from the list.');if(vh.length>40||vn.length>40)return E('Vehicle number or name is too long.');
-  if(s.cpr=='o'&&!(am.charge>0))return E('Enter the charge. The original bill must carry the full charge.');
   if(!co){if(DN.paid===null)return E('Select Paid or Not paid.');if(DN.paid&&!DN.pm)return E('Select Cash or Bank.')}
   const linked=DN.copy&&(s.obill||(s.copy&&s.cwait===false&&s.bill)),u={status:'completed',bill:DN.copy?(linked?String(linked):''):b,cbill:DN.copy?b:'',copy:!!DN.copy,cwait:!!DN.copy&&!linked,veh:vh,vname:vn,lk:lk,paid:co?false:DN.paid,pm:(!co&&DN.paid)?DN.pm:'',doneAt:Date.now()};
   $('#d_s').disabled=true;
