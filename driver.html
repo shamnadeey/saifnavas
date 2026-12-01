@@ -336,9 +336,9 @@ function healCopy(){SCHD.forEach(s=>{if(s.cpr!='c'||s.status!='completed'||!s.cw
 let MYI=null,ISS=[],ISEEN=null,PR='',RA=null;
 const REASONS=['Vehicle breakdown','Tyre problem','Engine / overheating','Accident','Driver unwell','Other'];
 const blocked=()=>!!(MYI&&MYI.status=='open');
-const pendT=x=>x.status!='completed'&&x.status!='posted',earlierPend=(s,ns)=>SCHD.find(x=>x.id!=s.id&&x.date==s.date&&pendT(x)&&(!ns||x.status!='started')&&stt(x)<stt(s)),ordMsg=e=>'Complete your earlier trip first ('+(e.customer||'Trip')+(e.time?' · '+t12(e.time):'')+'). Trips must be done in time order.';
+const pendT=x=>x.status!='completed'&&x.status!='posted',earlierPend=(s,ns)=>null,ordMsg=e=>'Complete your earlier trip first ('+(e.customer||'Trip')+(e.time?' · '+t12(e.time):'')+'). Trips must be done in time order.';
 const FIXD={};
-function fixOrder(){try{if(!db||!U)return;SCHD.filter(s=>s.status=='started'&&!FIXD[s.id]).forEach(s=>{const e=earlierPend(s,true);if(!e)return;FIXD[s.id]=1;const DEL=firebase.firestore.FieldValue.delete();db.collection('schedule').doc(s.id).update({status:'scheduled',startAt:DEL,sKm:DEL}).then(()=>{dlog('reset',[{id:s.id,before:s,after:Object.assign({},s,{status:'scheduled'})}]);alert('The trip '+(s.customer||'Trip')+' ('+t12(s.time)+') was started before the earlier trip '+(e.customer||'Trip')+' ('+t12(e.time)+'). It is set back to not started. Complete trips in time order, then start it again.')}).catch(()=>{})})}catch(e){}}
+function fixOrder(){}
 const running=id=>SCHD.find(x=>x.id!=id&&x.status=='started'),runMsg=r=>'Complete your running trip first ('+(r.customer||'Trip')+(r.time?' · '+t12(r.time):'')+'). Press Complete trip and enter the bill number. Then you can start this trip.';
 const blockMsg='You cannot start the next trip until your reported problem is marked solved by the dispatcher or office.';
 const issBox=s=>blocked()&&MYI.trip==s.id?'<div class="lnk" style="background:var(--badbg);color:var(--bad)">Problem reported: '+esc(MYI.reason)+(MYI.note?' · '+esc(MYI.note):'')+' · waiting to be solved</div>':'';
