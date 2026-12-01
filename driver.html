@@ -362,14 +362,14 @@ function openReassign(uid){
   ok=L.filter(d=>d.uid!=s.uid&&!ISS.some(x=>x.uid==d.uid)&&!(s.cpr&&(d.uid==s.puid||nm_(d.name)==nm_(other)))&&nm_(d.name)!=nm_(s.driver));
   $('#dt').textContent='Reassign driver';
   $('#dgb').innerHTML=tripBox(s)+'<div class="card">'+lb('r_dr','New driver',1)+'<select id="r_dr"><option value="">Select driver</option>'+ok.map(d=>'<option value="'+esc(d.uid)+'">'+esc(d.name)+'</option>').join('')+'</select>'+
-    inp('r_v','New vehicle number','')+inp('r_vn','New vehicle name','')+lb('r_n','Location &amp; note')+'<textarea id="r_n" rows="2">'+esc(s.note||'')+'</textarea>'+
+    (((LK&&LK.vs)||myVs()).length?lb('r_v','New vehicle number')+selList('r_v',(LK&&LK.vs)||myVs(),'','Select vehicle number'):'')+lb('r_vn','New vehicle name')+selList('r_vn',(LK&&LK.ns)||[],'','Select vehicle name')+lb('r_n','Location &amp; note')+'<textarea id="r_n" rows="2">'+esc(s.note||'')+'</textarea>'+
     '<div class="sub">The new driver gets this trip to accept and start. '+esc(i.driver)+' still cannot start another trip until you mark the problem solved.</div><div class="err" id="r_e"></div><button class="btn" id="r_s" data-a="rsave">Reassign trip</button></div>';
   $('#dlg').classList.remove('hide');
 }
 async function saveReassign(){
   const E=m=>{$('#r_e').textContent=m},s=SCHA.find(x=>x.id==(RA&&RA.trip)),d=((LK&&LK.drivers)||[]).find(x=>x.uid==$('#r_dr').value);if(!s)return;if(!d)return E('Select the new driver.');
   const DEL=firebase.firestore.FieldValue.delete(),old=Object.assign({},s),
-  u={uid:d.uid,driver:d.name,veh:$('#r_v').value.trim(),vname:$('#r_vn').value.trim(),note:$('#r_n').value.trim(),status:'scheduled',accAt:DEL,startAt:DEL,sKm:DEL,prevDriver:s.driver||'',reAt:Date.now()};
+  u={uid:d.uid,driver:d.name,veh:($('#r_v')||{value:''}).value.trim(),vname:$('#r_vn').value.trim(),note:$('#r_n').value.trim(),status:'scheduled',accAt:DEL,startAt:DEL,sKm:DEL,prevDriver:s.driver||'',reAt:Date.now()};
   $('#r_s').disabled=true;
   try{
     const b=db.batch();b.update(db.collection('schedule').doc(s.id),u);
@@ -412,7 +412,7 @@ document.addEventListener('touchstart',()=>{},{passive:true});
 /* ---------- trip cards ---------- */
 const chipsStat=L=>{const n=f=>L.filter(f).length;return '<div class="chips2"><span class="pill b">'+n(s=>s.status=='started')+' on trip</span>'+(n(s=>!s.uid&&!s.driver&&isNew(s))?'<span class="pill r">'+n(s=>!s.uid&&!s.driver&&isNew(s))+' no driver</span>':'')+'<span class="pill r">'+n(s=>isNew(s)&&!!s.uid&&!s.accAt)+' not accepted</span><span class="pill">'+n(isNew)+' not started</span><span class="pill g">'+n(s=>s.status=='completed'||s.status=='posted')+' completed</span></div>'};
 function sc(s,who){
-  const st=stat(s),np=noteParts(s.note);
+  const st=isNew(s)&&!!s.uid&&!s.accAt?{c:'na',t:'Not accepted'}:stat(s),np=noteParts(s.note);
   let h='<div class="trip'+(s.status=='started'?' on':'')+'"><div class="tt"><div class="tm">'+(s.time?esc(s.time):'—')+'<small>'+fsh(s.date)+'</small></div>'+stampH(st)+'</div>';
   h+='<div class="cu"><b>'+esc(s.customer||'Trip')+'</b>'+(s.company&&s.company!='PERSONAL'?'<div class="sub">'+esc(s.company)+'</div>':'')+(who?'<div class="sub">Driver: '+esc(s.driver||'')+'</div>':'')+'</div>';
   h+='<div class="rte"><div class="rl"><i class="d1"></i><i class="d2"></i></div><div class="rn"><div>'+esc(s.from||'—')+'</div><div>'+esc(s.to||'—')+'</div></div></div>';
@@ -771,6 +771,13 @@ function dispView(){
 /* ---------- dispatcher: schedule form ---------- */
 let FCP=false,FTP='';
 const nm_=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' ');
+/* strict lists: only entries from the office list (index.html) can be chosen */
+const selList=(id,list,cur,blank,keep,dis)=>{list=(list||[]).slice();if(keep&&cur&&list.indexOf(cur)<0)list.push(cur);return '<select id="'+id+'"'+(dis?' disabled':'')+'><option value="">'+esc(blank||'Select')+'</option>'+list.map(x=>'<option value="'+esc(x)+'"'+(x==cur?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'};
+const drOpts2=sel=>'<option value="">Not assigned yet</option>'+((LK&&LK.drivers)||[]).map(x=>'<option value="'+esc(x.uid)+'"'+(sel==x.uid?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'<option value="__out"'+(sel&&sel.indexOf('out:')==0?' selected':'')+'>Outside driver</option>';
+const odSel=(i,sel)=>'<select id="'+i+'"><option value="">Select outside driver</option>'+outList().map(x=>'<option value="'+esc(x.name)+'"'+(sel=='out:'+x.name?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>';
+const drX=(v,o)=>v=='__out'?{uid:'',name:(outList().find(x=>nm_(x.name)==nm_(o))||{}).name||''}:pickDr(v);
+const coList=()=>(LK&&LK.companies)||[],coN=n=>coList().find(x=>nm_(x)==nm_(n));
+const myVs=()=>((D&&D.veh)||{}).vs||[],myNs=()=>((D&&D.veh)||{}).ns||[];
 const REQ=' <span class="req">*</span>';
 const lb=(id,t,r)=>'<label for="'+id+'"><button type="button" class="pst" data-a="paste" data-v="'+id+'">Paste</button><span id="l_'+id+'">'+t+'</span>'+(r?'<span class="req" id="r_'+id+'"> *</span>':'')+'</label>';
 const inp=(id,t,val,list,type,r)=>lb(id,t,r)+'<input id="'+id+'"'+(type?' type="'+type+'"':'')+(list?' list="'+list+'"':'')+' autocomplete="off" value="'+esc(val||'')+'">';
@@ -782,22 +789,22 @@ function openForm(id){
   FE=id||null;const v=e||{date:SEL<TODAY?TODAY:SEL,time:'09:00'},w=p||{};
   FT=e?(e.type=='Round'?'Round':e.type=='Others'?'':'One Way'):'One Way';FTP=FT;FC=e?(e.cat||(e.company=='PERSONAL'?'Personal':'Company')):'';FCP=!!p;
   const L=LK||{},dr=L.drivers||[],opt=a=>(a||[]).map(x=>'<option value="'+esc(x)+'">').join(''),
-  dsel=(i,sel)=>'<select id="'+i+'">'+drOpts(sel)+'</select>';
+  dsel=(i,sel)=>'<select id="'+i+'">'+drOpts2(sel)+'</select>';
   $('#dt').textContent=id?'Edit trip':'Schedule a trip';
   $('#dgb').innerHTML=
   '<div class="card"><label style="margin-top:0">Trip category'+REQ+'</label><div class="chips" id="f_cat">'+['Personal','Company','Local'].map(t=>'<button type="button" data-a="cat" data-v="'+t+'" class="'+(FC==t?'on':'')+'">'+t+'</button>').join('')+'</div></div>'+
   '<div id="f_rest" class="hide">'+
-  '<div class="card"><div class="two"><div>'+inp('f_d','Date',v.date,'','date',1)+'</div><div>'+inp('f_t','Time',v.time,'','time',1)+'</div></div>'+lb('f_dr','Driver (optional)')+dsel('f_dr',selOf(v))+'</div>'+
+  '<div class="card"><div class="two"><div>'+inp('f_d','Date',v.date,'','date',1)+'</div><div>'+inp('f_t','Time',v.time,'','time',1)+'</div></div>'+lb('f_dr','Driver (optional)')+dsel('f_dr',selOf(v))+'<div id="f_odw" class="hide">'+lb('f_od','Outside driver name',1)+odSel('f_od',selOf(v))+'</div></div>'+
   '<div class="card">'+inp('f_c','Customer name',v.customer,'dlC','',1)+'<datalist id="dlC">'+(L.customers||[]).map(x=>'<option value="'+esc(x.n)+'">').join('')+'</datalist>'+
-    '<div id="f_cow">'+inp('f_co','Company name',v.company=='PERSONAL'?'':v.company,'dlCo')+'<datalist id="dlCo">'+opt(L.companies)+'</datalist></div></div>'+
+    '<div id="f_cow">'+inp('f_co','Company name (select from list)',v.company=='PERSONAL'?'':v.company,'dlCo')+'<datalist id="dlCo">'+opt(L.companies)+'</datalist></div></div>'+
   '<div class="card">'+inp('f_f','From',v.from,'dlP','',1)+inp('f_to','To',v.to,'dlP','',1)+'<datalist id="dlP">'+opt(L.places)+'</datalist>'+
     '<label>Trip type'+REQ+'</label><div class="chips" id="f_ty">'+[['One Way','One way'],['Round','Round trip']].map(t=>'<button type="button" data-a="ty" data-v="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>'+
     '<label class="tick"><input type="checkbox" id="f_cp"'+(FCP?' checked':'')+'> Copy bill</label></div>'+
   '<div class="card hide" id="f_copy"><b>Copy bill · second driver</b><div class="sub">Same date, customer and company. Trip type is Round trip. The earlier time is the copy bill and the later time is the original bill.</div>'+
-    lb('g_dr','Second driver (optional)')+dsel('g_dr',selOf(w))+inp('g_t','Time',w.time,'','time',1)+inp('g_f','From',w.from,'dlP','',1)+inp('g_to','To',w.to,'dlP','',1)+'<div class="lnk hide" id="f_ord"></div></div>'+
-  '<div class="card">'+inp('f_vn','Vehicle name (optional)',v.vname,'dlVN')+'<datalist id="dlVN">'+opt(L.ns)+'</datalist>'+
+    lb('g_dr','Second driver (optional)')+dsel('g_dr',selOf(w))+'<div id="g_odw" class="hide">'+lb('g_od','Outside driver name',1)+odSel('g_od',selOf(w))+'</div>'+inp('g_t','Time',w.time,'','time',1)+inp('g_f','From',w.from,'dlP','',1)+inp('g_to','To',w.to,'dlP','',1)+'<div class="lnk hide" id="f_ord"></div></div>'+
+  '<div class="card">'+lb('f_vn','Vehicle name (optional)')+selList('f_vn',L.ns,v.vname,'Not selected',1)+
     lb('f_n','Location &amp; note')+'<textarea id="f_n" rows="2">'+esc(v.note||'')+'</textarea></div>'+
-  '<div class="card hide" id="g_veh">'+inp('g_vn','Vehicle name (optional)',w.vname,'dlVN')+lb('g_n','Location &amp; note')+'<textarea id="g_n" rows="2">'+esc(w.note||'')+'</textarea></div>'+
+  '<div class="card hide" id="g_veh">'+lb('g_vn','Vehicle name (optional)')+selList('g_vn',L.ns,w.vname,'Not selected',1)+lb('g_n','Location &amp; note')+'<textarea id="g_n" rows="2">'+esc(w.note||'')+'</textarea></div>'+
   '<div class="err" id="f_e"></div><button class="btn" id="f_s" data-a="save" style="margin-top:0">'+(id?'Save changes':'Schedule trip')+'</button></div>';
   $('#f_c').addEventListener('input',()=>{const c=(L.customers||[]).find(x=>x.n==$('#f_c').value);if(c&&c.co&&FC!='Personal')$('#f_co').value=c.co});
   $('#f_cp').addEventListener('change',()=>{FCP=$('#f_cp').checked;if(FCP)FTP=FT;else FT=FTP;rv()});
@@ -811,10 +818,10 @@ function rv(){
   ['f_f','f_to'].forEach(i=>$('#r_'+i).classList.toggle('hide',FT=='Round'&&!FCP));
   $('#f_cow').classList.toggle('hide',FC=='Personal');
   $('#f_copy').classList.toggle('hide',!FCP);$('#g_veh').classList.toggle('hide',!FCP);
-  const a=L.find(x=>x.uid==val('f_dr')),g=$('#g_dr');
+  const rs=(d,o)=>d=='__out'?(o?{uid:'out:'+o,name:o}:null):L.find(x=>x.uid==d),a=rs(val('f_dr'),val('f_od')),g=$('#g_dr');$('#f_odw').classList.toggle('hide',val('f_dr')!='__out');$('#g_odw').classList.toggle('hide',g.value!='__out');
   [...g.options].forEach(o=>{const d=L.find(x=>x.uid==o.value);o.disabled=!!(a&&d&&(d.uid==a.uid||nm_(d.name)==nm_(a.name)))});
   if(g.selectedOptions[0]&&g.selectedOptions[0].disabled)g.value='';
-  const b=L.find(x=>x.uid==g.value),t1=val('f_t'),t2=val('g_t'),o=$('#f_ord'),timed=FCP&&t1&&t2&&t1!=t2,ok=timed&&a&&b;
+  const b=rs(g.value,val('g_od')),t1=val('f_t'),t2=val('g_t'),o=$('#f_ord'),timed=FCP&&t1&&t2&&t1!=t2,ok=timed&&a&&b;
   /* two clearly named vehicle boxes, one for each driver */
   const who=(d,first)=>(d?d.name:(first?'first driver':'second driver'))+(timed?((first?t1<t2:t2<t1)?' (copy bill)':' (original bill)'):'');
   [['f_vn','Vehicle name (optional)'],['f_n','Location & note']].forEach(x=>$('#l_'+x[0]).textContent=x[1]+(FCP?' · '+who(a,true):''));
@@ -852,12 +859,14 @@ async function mailDriver(s,kind){pushDriver(s,kind);let ok=false,err='',subject
   catch(e){err='Could not reach the email service'}
   if(!ok)mailNote('Trip saved, but the email was not sent: '+err);}
 async function saveForm(){
-  const g=i=>$('#'+i).value.trim(),E=m=>{$('#f_e').textContent=m},dr=pickDr(g('f_dr'));E('');
+  const g=i=>$('#'+i).value.trim(),E=m=>{$('#f_e').textContent=m},dr=drX(g('f_dr'),($('#f_od')||{}).value);E('');
   if(!FC)return E('Choose the trip category.');if(!g('f_d')||!g('f_t'))return E('Choose the date and time.');if(!g('f_c'))return E('Enter the customer name.');
+  if(g('f_dr')=='__out'&&!dr.name)return E('Select the outside driver name from the list.');
+  if(FC!='Personal'){const co=g('f_co');if(FC=='Company'&&!co)return E('Select the company name from the list.');if(co&&!coN(co))return E('The company "'+co+'" is not in the company list. Select it from the list. If it is a new company, ask the office to add it first.')}
   if(!FT)return E('Choose One way or Round trip.');
   if((FT!='Round'||FCP)&&(!g('f_f')||!g('f_to')))return E('Enter the From and To locations.');
   let d2=null;
-  if(FCP){d2=pickDr(g('g_dr'));
+  if(FCP){d2=drX(g('g_dr'),($('#g_od')||{}).value);if(g('g_dr')=='__out'&&!d2.name)return E('Copy bill: select the second outside driver name from the list.');
     if(d2.name&&dr.name&&nm_(d2.name)==nm_(dr.name))return E('Copy bill: the two drivers cannot be the same.');
     if(!g('g_t'))return E('Copy bill: enter the time.');if(g('g_t')==g('f_t'))return E('Copy bill: the two times must be different.');
     if(!g('g_f')||!g('g_to'))return E('Copy bill: enter the From and To locations.')}
@@ -865,7 +874,7 @@ async function saveForm(){
   if(prev2&&!edOk(prev2))return E('The linked trip is already completed. This pair cannot be changed.');
   const skip=[FE,prev&&prev.pid],busy=(u,t)=>SCHA.some(x=>skip.indexOf(x.id)<0&&x.uid==u&&x.date==g('f_d')&&x.time==t&&x.status!='posted');
   if(((dr.uid&&busy(dr.uid,g('f_t')))||(d2&&d2.uid&&busy(d2.uid,g('g_t'))))&&!confirm('A driver already has a trip at that date and time. Schedule anyway?'))return;
-  const same={date:g('f_d'),customer:g('f_c'),cat:FC,company:FC=='Personal'?'PERSONAL':g('f_co'),type:FT};
+  const same={date:g('f_d'),customer:g('f_c'),cat:FC,company:FC=='Personal'?'PERSONAL':(coN(g('f_co'))||g('f_co')),type:FT};
   const f=Object.assign({uid:dr.uid,driver:dr.name,time:g('f_t'),vname:g('f_vn'),from:g('f_f'),to:g('f_to'),note:g('f_n')},same);
   const h=d2?Object.assign({uid:d2.uid,driver:d2.name,time:g('g_t'),vname:g('g_vn'),from:g('g_f'),to:g('g_to'),note:g('g_n')},same):null;
   const col=db.collection('schedule'),r1=FE?col.doc(FE):col.doc(),r2=h?(prev2?col.doc(prev2.id):col.doc()):null;
@@ -905,7 +914,7 @@ function openCopy(aid,bid){
   $('#dt').textContent=b?'Edit copy bill':'Add copy bill';
   $('#dgb').innerHTML=tripBox(a)+'<div class="card"><b>Copy bill · second driver</b><div class="sub">Same date, customer and company as the trip above. Trip type is Round trip. '+(done?'The trip above is already completed (bill '+esc(a.bill||'')+'), so it is the original bill. The copy bill time must be earlier than '+esc(a.time||'')+'.':'The earlier time is the copy bill and the later time is the original bill.')+'</div>'+
     lb('g_dr','Second driver (optional)')+'<select id="g_dr">'+drOpts(selOf(w),selOf(a))+'</select>'+inp('g_t','Time',w.time,'','time',1)+inp('g_f','From',w.from||(b?'':a.from),'dlP','',1)+inp('g_to','To',w.to||(b?'':a.to),'dlP','',1)+'<datalist id="dlP">'+(L.places||[]).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'+
-    inp('g_vn','Vehicle name (optional)',w.vname,'dlVN')+'<datalist id="dlVN">'+(L.ns||[]).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'+lb('g_n','Location &amp; note')+'<textarea id="g_n" rows="2">'+esc(w.note||'')+'</textarea></div>'+
+    lb('g_vn','Vehicle name (optional)')+selList('g_vn',L.ns,w.vname,'Not selected',1)+lb('g_n','Location &amp; note')+'<textarea id="g_n" rows="2">'+esc(w.note||'')+'</textarea></div>'+
     '<div class="err" id="f_e"></div><button class="btn" id="f_s" data-a="cpsave" style="margin-top:0">'+(b?'Save changes':'Assign copy bill')+'</button>';
   $('#dlg').classList.remove('hide');
 }
@@ -948,7 +957,7 @@ function openEditDone(s){
   EDX=s.id;const L=LK||{},per=(s.cat||(s.company=='PERSONAL'?'Personal':'Company'))=='Personal';
   $('#dt').textContent='Edit trip';
   $('#dgb').innerHTML='<div class="card"><div class="sub">This trip is waiting for bill check. The driver, bill number and amounts stay as the driver entered them.</div><div class="two"><div>'+inp('e_d','Date',s.date,'','date',1)+'</div><div>'+inp('e_t','Time',s.time,'','time',1)+'</div></div>'+inp('e_c','Customer name',s.customer,'','',1)+
-    (per?'':inp('e_co','Company name',s.company,''))+inp('e_f','From',s.from,'')+inp('e_to','To',s.to,'')+inp('e_vn','Vehicle name',s.vname,'')+lb('e_n','Location &amp; note')+'<textarea id="e_n" rows="2">'+esc(s.note||'')+'</textarea></div>'+
+    (per?'':lb('e_co','Company name')+selList('e_co',coList(),s.company,'Select company',1))+inp('e_f','From',s.from,'')+inp('e_to','To',s.to,'')+lb('e_vn','Vehicle name')+selList('e_vn',L.ns,s.vname,'Select vehicle name',1)+lb('e_n','Location &amp; note')+'<textarea id="e_n" rows="2">'+esc(s.note||'')+'</textarea></div>'+
     '<div class="err" id="f_e"></div><button class="btn" id="f_s" data-a="edsave" style="margin-top:0">Save changes</button>';
   $('#dlg').classList.remove('hide');
 }
@@ -983,9 +992,10 @@ function tripBox(s){return '<div class="card"><b style="font-size:17px">'+esc(s.
 function openStart(id){
   const s=SCHD.find(x=>x.id==id);if(!s)return;if(blocked())return alert(blockMsg);ST={id:id};if(s.vname)vsay('The office has selected the vehicle '+s.vname+' for this trip.','V'+id);
   $('#dt').textContent='Start trip';
-  $('#dgb').innerHTML=tripBox(s)+'<div class="card">'+(s.vname?'<div class="lnk" style="margin:0 0 10px">The office has selected the vehicle <b>'+esc(s.vname)+'</b> for this trip.</div>':'')+'<label style="margin-top:0">Vehicle number *</label><input id="s_v" list="dlSV" autocomplete="off" value="'+esc(s.veh||((D&&D.veh)||{}).v||'')+'"><datalist id="dlSV">'+(((D&&D.veh)||{}).vs||[]).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist><div id="s_km"></div><div class="err" id="s_e"></div><button class="btn" id="s_s" data-a="ssave" style="margin-top:6px">Start trip</button></div>';
+  $('#dgb').innerHTML=tripBox(s)+'<div class="card">'+(s.vname?'<div class="lnk" style="margin:0 0 10px">The office has selected the vehicle <b>'+esc(s.vname)+'</b> for this trip.</div>':'')+'<label style="margin-top:0">Vehicle number *</label>'+selList('s_v',myVs(),s.veh||((D&&D.veh)||{}).v||'','Select vehicle')+'<div id="s_km"></div><div class="err" id="s_e"></div><button class="btn" id="s_s" data-a="ssave" style="margin-top:6px">Start trip</button></div>';
   const lv=()=>{clearTimeout(window._vt);window._vt=setTimeout(()=>loadVk($('#s_v')&&$('#s_v').value.trim()).then(()=>{if($('#s_v'))drawKm()}),350)};$('#s_v').oninput=()=>{drawKm();lv()};drawKm();lv();$('#dlg').classList.remove('hide');
 }
+function lastH(v,pv){const g=VKC[vk(v)],o=g&&+g.km>0?{km:+g.km,d:g.date,n:g.driver||''}:pv?{km:pv.km,d:pv.d,n:''}:null;return o?'<div class="lnk" style="margin-top:10px">Last entry for this vehicle'+(o.n?' by <b>'+esc(o.n)+'</b>':'')+': <b>'+fmtn(o.km)+' km</b> on '+fdt(o.d)+'<br>Enter a reading higher than this.</div>':'<div class="sub" style="margin-top:10px">No earlier reading found for this vehicle.</div>'}
 function drawKm(){
   const v=$('#s_v').value.trim(),box=$('#s_km'),old=($('#s_k')||{}).value||'',btn=$('#s_s');if(!v){box.innerHTML='';if(btn)btn.disabled=false;return}
   const tk=vkTaken(v);if(btn)btn.disabled=!!tk;
@@ -993,12 +1003,12 @@ function drawKm(){
   const t=kmDay(TODAY,v);
   if(t){box.innerHTML='<div class="rt" style="margin-top:14px"><span class="pill g">Today’s reading recorded</span><div class="sub" style="margin-top:6px">'+fmtn(t.km)+' km at '+hm(t.at)+'. You only enter the meter once a day for each vehicle.</div></div>';return}
   const pv=kmPrev(v,TODAY);
-  box.innerHTML='<label>Meter reading now (km) *</label><input id="s_k" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="e.g. 128450"><div class="sub">Type the total number shown on the vehicle meter. Do not type the distance driven.</div>'+(pv?'<div class="sub">Last reading: '+fmtn(pv.km)+' km on '+fdt(pv.d)+'</div>':'');
+  box.innerHTML='<label>Meter reading now (km) *</label><input id="s_k" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="e.g. 128450"><div class="sub">Type the total number shown on the vehicle meter. Do not type the distance driven.</div>'+lastH(v,pv);
   if(old&&$('#s_k'))$('#s_k').value=old;
 }
 async function saveStart(){
   const E=m=>{$('#s_e').textContent=m},v=$('#s_v').value.trim(),s=SCHD.find(x=>x.id==(ST&&ST.id));E('');
-  if(!s)return;if(blocked())return E(blockMsg);if(!v)return E('Enter the vehicle number.');if(v.length>40)return E('Vehicle number is too long.');
+  if(!s)return;if(blocked())return E(blockMsg);if(!v)return E('Select the vehicle number from the list.');if(myVs().indexOf(v)<0)return E('Select the vehicle number from the list. Typing is not allowed.');
   await loadVk(v);const tk=vkTaken(v);if(tk)return E((tk.driver||'Another driver')+' already logged this vehicle today. Only the first driver can log a vehicle each day.');
   let km,have=kmDay(TODAY,v);
   if(have)km=+have.km;
@@ -1032,8 +1042,8 @@ function openDone(id){
   '<label id="d_bl" style="margin-top:0">Bill number</label><input id="d_b" inputmode="numeric" maxlength="12" autocomplete="off"'+(ro?' readonly':'')+' value="'+esc((s.copy?s.cbill:s.bill)||'')+'">'+
   '<div class="sub" id="d_cn">Enter only your copy bill number. '+esc(s.pdrv||'The other driver')+' enters the original bill number and the full charge.</div>'+
   (s.cpr=='o'?'<div class="sub">Enter the original bill number and the full charge. It is linked to the copy bill of '+esc(s.pdrv||'')+' automatically.</div>':'')+
-  '<label>Vehicle number'+REQ+'</label><input id="d_v" list="dlDV" autocomplete="off"'+(ro?' readonly':'')+' value="'+esc(s.veh||((D&&D.veh)||{}).v||'')+'"><datalist id="dlDV">'+(((D&&D.veh)||{}).vs||[]).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'+
-  '<label>Vehicle name'+REQ+'</label><input id="d_vn" list="dlDN" autocomplete="off"'+(ro?' readonly':'')+' value="'+esc(s.vname||((D&&D.veh)||{}).n||'')+'"><datalist id="dlDN">'+(((D&&D.veh)||{}).ns||[]).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'+
+  '<label>Vehicle number'+REQ+'</label>'+selList('d_v',myVs(),s.veh||((D&&D.veh)||{}).v||'','Select vehicle number',ro,ro)+''+
+  '<label>Vehicle name'+REQ+'</label>'+selList('d_vn',myNs(),s.vname||((D&&D.veh)||{}).n||'','Select vehicle name',ro,ro)+''+
   '<div id="d_chw">'+fld('c','d_ch','charge','Charge (AED)'+(s.cpr=='o'?REQ:''))+'</div>'+
   '<div class="two"><div>'+fld('f','d_fu','fuel','Fuel (AED)')+'</div><div>'+fld('s','d_sl','salik','Salik (AED)')+'</div></div>'+fld('p','d_pk','parking','Parking (AED)')+
   '<div class="sub">You can save without amounts and add them later with Edit. Once an amount is saved it is locked; use Flag if it must change.</div>'+
@@ -1063,7 +1073,7 @@ async function saveDone(){
   const b=$('#d_b').value.trim(),co=DN.cat=='Company';
   if(!/^\d{1,12}$/.test(b))return E('Enter the '+(DN.copy?'copy ':'')+'bill number (digits only).');
   const vh=$('#d_v').value.trim(),vn=$('#d_vn').value.trim();
-  if(!vh)return E('Enter the vehicle number.');if(!vn)return E('Enter the vehicle name.');if(vh.length>40||vn.length>40)return E('Vehicle number or name is too long.');
+  if(!vh)return E('Select the vehicle number from the list.');if(!vn)return E('Select the vehicle name from the list.');if(vh!==s.veh&&myVs().indexOf(vh)<0)return E('Select the vehicle number from the list.');if(vn!==s.vname&&myNs().indexOf(vn)<0)return E('Select the vehicle name from the list.');if(vh.length>40||vn.length>40)return E('Vehicle number or name is too long.');
   if(s.cpr=='o'&&!(am.charge>0))return E('Enter the charge. The original bill must carry the full charge.');
   if(!co){if(DN.paid===null)return E('Select Paid or Not paid.');if(DN.paid&&!DN.pm)return E('Select Cash or Bank.')}
   const linked=DN.copy&&(s.obill||(s.copy&&s.cwait===false&&s.bill)),u={status:'completed',bill:DN.copy?(linked?String(linked):''):b,cbill:DN.copy?b:'',copy:!!DN.copy,cwait:!!DN.copy&&!linked,veh:vh,vname:vn,lk:lk,paid:co?false:DN.paid,pm:(!co&&DN.paid)?DN.pm:'',doneAt:Date.now()};
