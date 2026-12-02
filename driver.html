@@ -429,7 +429,17 @@ const okPh=v=>!v||/^\+?[\d\s().-]{7,20}$/.test(String(v).trim());
 const LOCERR='Pickup and drop accept only a Google Maps link or a share.google link.';
 const locIc=(v,t)=>{const k=v?linkKind(String(v).trim()):null;if(!k)return '';const m=k.map,n=t+(m?' · Open in Google Maps':' · Open Google link');return '<a class="gl'+(m?' map':'')+'" target="_blank" rel="noopener noreferrer" href="'+esc(k.url)+'" title="'+n+'" aria-label="'+n+'"><img class="gimg" alt="" referrerpolicy="no-referrer" src="'+(m?GIMG.map:GIMG.goo)+'"></a>'};
 const locSp=h=>h?'<span style="display:inline-flex;gap:6px;vertical-align:middle;margin-left:6px">'+h+'</span>':'';
-const telOf=p=>String(p||'').replace(/[^\d+]/g,'');
+/* UAE phone normaliser: +971 050 7996793 / 0507996793 / 050-799-6793 / 507996793 / 00971507996793 -> +971507996793 */
+const telOf=p=>{p=String(p||'').trim();let d=p.replace(/\D/g,'');if(!d)return '';const intl=/^\s*(\+|00)/.test(p);if(d.indexOf('00')==0)d=d.slice(2);
+  if(d.indexOf('971')==0&&d.length>=11){d=d.slice(3).replace(/^0+/,'');return '+971'+d}
+  if(intl&&d.indexOf('971')!=0&&d.length>=10)return '+'+d;
+  return '+971'+d.replace(/^0+/,'')};
+/* drivers cannot type phone numbers or links in free-text notes */
+(function(){const IDS=['p_n','v_w','sv_n','f_n','g_n','e_n','r_n'],PH=/(?:\+|\b00)?\d(?:[\s().-]?\d){6,14}/g,LK=/(?:https?:\/\/|www\.|tel:|wa\.me|maps\.app\.goo\.gl|goo\.gl)\S*|\b[a-z0-9-]+\.(?:com|ae|net|org|io|me|app|co|in|link)\b\S*/gi;
+  const clean=v=>String(v).replace(LK,'').replace(PH,'').replace(/[ \t]{2,}/g,' ');
+  window.noContact=clean;
+  const fix=e=>{const t=e.target;if(!t||IDS.indexOf(t.id)<0)return;const v=t.value,c=clean(v);if(c!==v){const pos=Math.max(0,(t.selectionStart||v.length)-(v.length-c.length));t.value=c;try{t.setSelectionRange(pos,pos)}catch(x){}try{ptoast('Phone numbers and links are not allowed here.',1)}catch(x){}}};
+  document.addEventListener('input',fix,true);document.addEventListener('change',fix,true);document.addEventListener('paste',e=>setTimeout(()=>fix(e),0),true)})();
 const noteText=(t,cls,st)=>t?'<div class="'+cls+'"'+(st?' style="'+st+'"':'')+'><span style="white-space:pre-line">'+esc(t)+'</span></div>':'';
 
 /* ---- pasted map links and phone numbers in Location & note become locked chips (Undo puts the text back) ---- */
@@ -1235,7 +1245,7 @@ async function depVerify(id){const r=DEPQ.find(x=>x.id==id),v=($('#dep_in')||{})
 function accTrip(id,b){const s=SCHD.find(x=>x.id==id);if(!s||s.accAt)return;if(b)b.disabled=true;
   const was=SCHD.find(x=>x.id==id),at=Date.now();db.collection('schedule').doc(id).update({accAt:at}).then(()=>{if(was)dlog('accept',[{id:id,before:was,after:Object.assign({},was,{accAt:at})}]);vsay('Trip accepted');ptoast('Trip accepted · the dispatcher can see it');if(NOP)openNotif();paint()},()=>{if(b)b.disabled=false;alert('Could not accept the trip. Check your connection, or ask the office to publish the latest Firestore rules.')})}
 /* ---------- dispatcher: compact trip card with accepted / not accepted ---------- */
-const phWa=p=>{p=String(p||'').replace(/[^\d]/g,'');if(p.indexOf('00')==0)p=p.slice(2);else if(p.charAt(0)=='0')p='971'+p.slice(1);else if(p.length==9&&p.charAt(0)=='5')p='971'+p;return p};
+const phWa=p=>telOf(p).replace(/\D/g,'');
 function scd(s){
   const un=isNew(s)&&!!s.uid&&!s.accAt,st=un?{c:'na',t:'Not accepted'}:stat(s),np=noteParts(s.note),dr=((LK&&LK.drivers)||[]).find(x=>x.uid==s.uid),ph=phWa(dr&&dr.ph),done=s.status=='completed'||s.status=='posted';
   let h='<div class="tc tcg'+(s.status=='started'?' on':'')+(missedTrip(s)?' miss':'')+'"><div class="tcl"><div class="tc1"><b class="tcm">'+(s.time?esc(t12(s.time)):'—')+'</b><span class="tcn">'+esc(s.customer||'Trip')+'</span></div>';
