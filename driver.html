@@ -170,7 +170,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #ngate{z-index:90;display:flex;align-items:center;justify-content:center;text-align:center}#ngate .gi{max-width:420px;padding:28px}#ngate svg{width:56px;height:56px;stroke:#000;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}#ngate h2{margin:14px 0 8px;font-size:22px}#ngate p{color:var(--mut);margin:0 0 6px}#ngate .lk{background:none;border:0;color:var(--mut);margin-top:14px;font:inherit;font-weight:600;cursor:pointer}
 #pbn{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:99;max-width:520px;margin:0 auto;background:#000;color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px #0006;animation:sheetIn .24s}#pbn small{display:block;opacity:.75;margin-top:2px}
 </style><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<style>.tc.tcg{display:flex;gap:10px;align-items:flex-start}.tcl{flex:1;min-width:0}.tcl .tcn{white-space:normal;overflow:visible}.tcl .tc1{align-items:flex-start}.tcr{flex:none;width:118px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}.tcr .stamp{box-sizing:border-box;width:100%;transform:none;animation:none;white-space:normal}.tcd{font-size:13.5px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}.tcr .asg{margin:0;width:100%;padding:7px 4px;font-size:12.5px}.gl{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid #d0d0d0;color:#1a73e8;font-size:15px;text-decoration:none;flex:none}.gl.map{color:#d93025}.gl img{width:18px;height:18px}.gls{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px}.tc.tcg{align-items:stretch}.tcr .gls{margin-top:auto;padding-top:14px}.tags{align-items:center}.tags .gls{margin:0 0 0 auto}.trip .stamp,.tc .stamp{transform:none;animation:none}.stamp.na{background:#000;color:#ff3b30;border-color:#ff3b30;box-shadow:inset 0 0 0 1px #ff3b30;opacity:1}button,a.sm,a.wa,a.gl{-webkit-tap-highlight-color:rgba(26,115,232,.3);transition:transform .08s,filter .08s,box-shadow .08s}button:not(:disabled):active,a.sm:active,.tcr a.wa:active,a.gl:active{transform:scale(.9)!important;filter:brightness(.75);box-shadow:0 0 0 4px rgba(26,115,232,.55)!important}.tcr .wa{width:28px;height:28px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;text-decoration:none}</style>
+<style>.tc.tcg{display:flex;gap:10px;align-items:flex-start}.tcl{flex:1;min-width:0}.tcl .tcn{white-space:normal;overflow:visible}.tcl .tc1{align-items:flex-start}.tcr{flex:none;width:118px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}.tcr .stamp{box-sizing:border-box;width:100%;transform:none;animation:none;white-space:normal}.tcd{font-size:13.5px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}.tcr .asg{margin:0;width:100%;padding:7px 4px;font-size:12.5px}.gl{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid #d0d0d0;color:#1a73e8;font-size:15px;text-decoration:none;flex:none}.gl.map{color:#d93025}.gl.ph{width:auto;padding:0 11px;gap:6px;border-radius:15px;color:#188038;font-size:13px;font-weight:600}.gl.ph span{white-space:nowrap}.nch{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.nch .c{display:inline-flex;align-items:center;gap:6px;background:#f1f3f4;border:1px solid #d0d0d0;border-radius:16px;padding:3px 4px 3px 10px;font-size:13px}.nch .c b{font-weight:600}.nch .c button{border:0;background:#fff;border-radius:12px;padding:3px 9px;font-size:12px;cursor:pointer}.colb{background:#fff7e0;border:1px solid #f0d58a;border-radius:10px;padding:8px 12px;margin-top:8px;font-weight:600;font-size:14px}.gl img{width:18px;height:18px}.gls{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px}.tc.tcg{align-items:stretch}.tcr .gls{margin-top:auto;padding-top:14px}.tags{align-items:center}.tags .gls{margin:0 0 0 auto}.trip .stamp,.tc .stamp{transform:none;animation:none}.stamp.na{background:#000;color:#ff3b30;border-color:#ff3b30;box-shadow:inset 0 0 0 1px #ff3b30;opacity:1}button,a.sm,a.wa,a.gl{-webkit-tap-highlight-color:rgba(26,115,232,.3);transition:transform .08s,filter .08s,box-shadow .08s}button:not(:disabled):active,a.sm:active,.tcr a.wa:active,a.gl:active{transform:scale(.9)!important;filter:brightness(.75);box-shadow:0 0 0 4px rgba(26,115,232,.55)!important}.tcr .wa{width:28px;height:28px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;text-decoration:none}</style>
 </head><body>
 <div id="boot" class="spin"></div>
 
@@ -272,7 +272,7 @@ auth.onAuthStateChanged(async u=>{
     if(!ME.disabled){CD=true;CV=!!ME.drv}
     else if(!ME.drv){await auth.signOut();alert('This dispatcher access is switched off. Contact the office.');return}
   }
-  if(ME.role=='developer'){if(ME.disabled){await auth.signOut();alert('Developer access is switched off.');return}DEV=true;CV=true;CD=true;if(ME.as)EU=ME.as}
+  if(ME.role=='developer'){if(ME.disabled){await auth.signOut();alert('Developer access is switched off.');return}DEV=true;CV=true;CD=false;if(ME.as){EU=ME.as;try{const t=await db.collection('users').doc(EU).get();if(t.exists&&t.data().role=='dispatcher'&&!t.data().disabled)CD=true}catch(e){}}}
   TB=[];if(CD)TB.push(['sched','Schedule']);if(CV)TB.push(['trips','Trips'],['cash','Cash'],['appr','Approvals'],['info','Info']);TAB=TB[0][0];
   if(CV&&!DEV){const r=await pushState(false);if(r!='ok'){showGate(r);return}hideGate()}
   buildNav();show('home');live(false,'Connecting…');paint();if(!DEV){try{GUARD.start()}catch(e){}}else setTimeout(devUI,1500);
@@ -382,7 +382,7 @@ function openReassign(uid){
 async function saveReassign(){
   const E=m=>{$('#r_e').textContent=m},s=SCHA.find(x=>x.id==(RA&&RA.trip)),d=((LK&&LK.drivers)||[]).find(x=>x.uid==$('#r_dr').value);if(!s)return;if(!d)return E('Select the new driver.');
   const DEL=firebase.firestore.FieldValue.delete(),old=Object.assign({},s),
-  u={uid:d.uid,driver:d.name,veh:($('#r_v')||{value:''}).value.trim(),vname:$('#r_vn').value.trim(),note:$('#r_n').value.trim(),status:'scheduled',accAt:DEL,startAt:DEL,sKm:DEL,prevDriver:s.driver||'',reAt:Date.now()};
+  u={uid:d.uid,driver:d.name,veh:($('#r_v')||{value:''}).value.trim(),vname:$('#r_vn').value.trim(),note:nv('r_n'),status:'scheduled',accAt:DEL,startAt:DEL,sKm:DEL,prevDriver:s.driver||'',reAt:Date.now()};
   $('#r_s').disabled=true;
   try{
     const b=db.batch();b.update(db.collection('schedule').doc(s.id),u);
@@ -413,11 +413,26 @@ function linkKind(t){
 }
 const GIMG={map:'https://www.google.com/images/branding/product/ico/maps15_bnuw3a_32dp.ico',goo:'https://www.google.com/favicon.ico'};
 function noteParts(note){
-  const links=[],text=String(note||'').replace(/\S+/g,w=>{const t=w.replace(/^[(<\[]+|[)>\].,;!]+$/g,''),k=linkKind(t);if(!k)return w;links.push(k);return ''}).replace(/[ \t]{2,}/g,' ').trim();
-  const icons=links.map(l=>{const n=l.map?'Open in Google Maps':'Open Google link';return '<a class="gl'+(l.map?' map':'')+'" target="_blank" rel="noopener noreferrer" href="'+esc(l.url)+'" title="'+n+'" aria-label="'+n+'"><img class="gimg" alt="" referrerpolicy="no-referrer" src="'+(l.map?GIMG.map:GIMG.goo)+'"></a>'}).join('');
+  let text;const links=[];text=String(note||'').replace(/\S+/g,w=>{const t=w.replace(/^[(<\[]+|[)>\].,;!]+$/g,''),k=linkKind(t);if(!k)return w;links.push(k);return ''}).replace(/[ \t]{2,}/g,' ').trim();
+  const phs=[];text=text.replace(/(?:\+|\b00)?\d(?:[\s().-]?\d){7,14}/g,m=>{const d=m.replace(/\D/g,'');if(d.length<8||d.length>15)return m;phs.push({raw:m.trim(),tel:(/^\s*(\+|00)/.test(m)?'+':'')+d.replace(/^00/,'')});return ''}).replace(/[ \t]{2,}/g,' ').trim();
+  const icons=phs.map(p=>'<a class="gl ph" href="tel:'+esc(p.tel)+'" title="Call '+esc(p.raw)+'" aria-label="Call '+esc(p.raw)+'"><i class="fa-solid fa-phone"></i><span>'+esc(p.raw)+'</span></a>').join('')+links.map(l=>{const n=l.map?'Open in Google Maps':'Open Google link';return '<a class="gl'+(l.map?' map':'')+'" target="_blank" rel="noopener noreferrer" href="'+esc(l.url)+'" title="'+n+'" aria-label="'+n+'"><img class="gimg" alt="" referrerpolicy="no-referrer" src="'+(l.map?GIMG.map:GIMG.goo)+'"></a>'}).join('');
   return {text:text,icons:icons};
 }
 const noteText=(t,cls,st)=>t?'<div class="'+cls+'"'+(st?' style="'+st+'"':'')+'><span style="white-space:pre-line">'+esc(t)+'</span></div>':'';
+
+/* ---- pasted map links and phone numbers in Location & note become locked chips (Undo puts the text back) ---- */
+const NCH={},NIDS=['f_n','g_n','e_n','r_n'];
+function ncTok(raw){const t=String(raw||'').trim(),k=linkKind(t.replace(/^[(<\[]+|[)>\].,;!]+$/g,''));if(k)return {t:k.map?'map':'lnk',v:k.url};const d=t.replace(/\D/g,'');if(/^[+\d][\d\s().-]*$/.test(t)&&d.length>=8&&d.length<=15)return {t:'tel',v:t};return null}
+function ncSplit(txt){const ch=[];let rest=String(txt||'').replace(/(?:\+|\b00)?\d(?:[\s().-]?\d){7,14}/g,m=>{const x=ncTok(m);if(x){ch.push(x);return ''}return m});rest=rest.replace(/\S+/g,w=>{const x=ncTok(w);if(x&&x.t!='tel'){ch.push(x);return ''}return w});return {text:rest.replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim(),ch:ch}}
+function ncDraw(id){const ta=document.getElementById(id);if(!ta)return;let box=document.getElementById('nc_'+id);if(!box){box=document.createElement('div');box.id='nc_'+id;box.className='nch';ta.insertAdjacentElement('afterend',box)}
+  box.innerHTML=(NCH[id]||[]).map((c,i)=>'<span class="c">'+(c.t=='tel'?'<i class="fa-solid fa-phone" style="color:#188038"></i><b>'+esc(c.v)+'</b>':'<i class="fa-solid fa-location-dot" style="color:#d93025"></i><b>'+(c.t=='map'?'Map location':'Link')+'</b>')+'<button type="button" data-ncu="'+id+'" data-i="'+i+'">Undo</button></span>').join('')}
+function ncAdd(id,list){NCH[id]=(NCH[id]||[]).concat(list);ncDraw(id)}
+function ncInit(ta){if(ta._nc)return;ta._nc=1;const r=ncSplit(ta.value);if(r.ch.length){ta.value=r.text;ncAdd(ta.id,r.ch)}}
+function nv(id){const ta=document.getElementById(id);if(!ta)return '';return [ta.value.trim()].concat((NCH[id]||[]).map(c=>c.v)).filter(Boolean).join('\n')}
+document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.tagName=='TEXTAREA'&&NIDS.indexOf(t.id)>=0)ncInit(t)});
+document.addEventListener('paste',e=>{const t=e.target;if(!t||t.tagName!='TEXTAREA'||NIDS.indexOf(t.id)<0)return;ncInit(t);const txt=(e.clipboardData||window.clipboardData).getData('text');const r=ncSplit(txt);if(!r.ch.length)return;e.preventDefault();ncAdd(t.id,r.ch);if(r.text){const a=t.selectionStart||0,b=t.selectionEnd||0;t.value=t.value.slice(0,a)+r.text+t.value.slice(b)}t.focus()},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ncu]');if(!b)return;e.preventDefault();const id=b.dataset.ncu,ta=document.getElementById(id),c=(NCH[id]||[]).splice(+b.dataset.i,1)[0];if(ta&&c){ta.value=(ta.value.trim()+(ta.value.trim()?' ':'')+c.v).trim();ta.focus()}ncDraw(id)},true);
+const colHtml=(s,all)=>(+s.colAmt>0&&(all||s.accAt||['started','completed','posted'].indexOf(s.status)>=0))?'<div class="colb">Collect from customer: AED '+fmt(s.colAmt)+'</div>':'';
 function noteHtml(note,cls){const p=noteParts(note);return noteText(p.text,cls)+(p.icons?'<div class="gls">'+p.icons+'</div>':'')}
 document.addEventListener('error',e=>{const i=e.target;if(i&&i.classList&&i.classList.contains('gimg')){const x=document.createElement('i');x.className=i.parentNode.classList.contains('map')?'fa-solid fa-location-dot':'fa-brands fa-google';i.replaceWith(x)}},true);
 /* lets phones show the pressed look on every button */
@@ -429,6 +444,7 @@ function sc(s,who){
   let h='<div class="trip'+(s.status=='started'?' on':'')+'"><div class="tt"><div class="tm">'+(s.time?esc(t12(s.time))+per(s.time):'—')+'<small>'+fsh(s.date)+'</small></div>'+stampH(st)+'</div>';
   h+='<div class="cu"><b>'+esc(s.customer||'Trip')+'</b>'+(s.company&&s.company!='PERSONAL'?'<div class="sub">'+esc(s.company)+'</div>':'')+(who?'<div class="sub">Driver: '+esc(s.driver||'')+'</div>':'')+'</div>';
   h+='<div class="rte"><div class="rl"><i class="d1"></i><i class="d2"></i></div><div class="rn"><div>'+esc(s.from||'—')+'</div><div>'+esc(s.to||'—')+'</div></div></div>';
+  h+=colHtml(s);
   h+='<div class="tags">'+(s.type=='Round'?'<span class="pill">Round trip</span>':s.type=='Others'?'<span class="pill">Others</span>':'')+(s.cat?'<span class="pill">'+esc(s.cat)+'</span>':'')+(!who&&isNew(s)?(s.accAt?'<span class="pill g">Accepted '+hm(s.accAt)+'</span>':'<span class="pill w">Waiting for your acceptance</span>'):'')+(np.icons?'<span class="gls">'+np.icons+'</span>':'')+'</div>';
   h+=lnkBox(s);
   if(s.veh||s.vname)h+='<div class="sub" style="margin-top:10px">'+(s.veh?'Vehicle '+esc(s.veh)+(s.vname?' ('+esc(s.vname)+')':''):'Vehicle selected by the office: <b>'+esc(s.vname)+'</b>')+'</div>';
@@ -815,12 +831,14 @@ function openForm(id){
   '<div class="card">'+inp('f_f','From',v.from,'dlP','',1)+inp('f_to','To',v.to,'dlP','',1)+'<datalist id="dlP">'+opt(L.places)+'</datalist>'+
     '<label>Trip type'+REQ+'</label><div class="chips" id="f_ty">'+[['One Way','One way'],['Round','Round trip']].map(t=>'<button type="button" data-a="ty" data-v="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>'+
     '<label class="tick"><input type="checkbox" id="f_cp"'+(FCP?' checked':'')+'> Copy bill</label></div>'+
+  '<div class="card hide" id="f_colw"><label class="tick" style="margin-top:0"><input type="checkbox" id="f_col"'+(+v.colAmt>0?' checked':'')+'> Collect payment from customer</label><div id="f_cola" class="'+(+v.colAmt>0?'':'hide')+'">'+inp('f_ca','Amount to collect (AED)',+v.colAmt>0?v.colAmt:'','','number',1)+'<div class="sub">The driver sees this amount once the trip is accepted.</div></div></div>'+
   '<div class="card hide" id="f_copy"><b>Copy bill · second driver</b><div class="sub">Same date, customer and company. Trip type is Round trip. The earlier time is the copy bill and the later time is the original bill.</div>'+
     lb('g_dr','Second driver (optional)')+dsel('g_dr',selOf(w))+'<div id="g_odw" class="hide">'+lb('g_od','Outside driver name',1)+odSel('g_od',selOf(w))+'</div>'+tin('g_t','Time',w.time,1)+inp('g_f','From',w.from,'dlP','',1)+inp('g_to','To',w.to,'dlP','',1)+'<div class="lnk hide" id="f_ord"></div></div>'+
   '<div class="card">'+lb('f_vn','Vehicle name (optional)')+selList('f_vn',L.ns,v.vname,'Not selected',1)+
     lb('f_n','Location &amp; note')+'<textarea id="f_n" rows="2">'+esc(v.note||'')+'</textarea></div>'+
   '<div class="card hide" id="g_veh">'+lb('g_vn','Vehicle name (optional)')+selList('g_vn',L.ns,w.vname,'Not selected',1)+lb('g_n','Location &amp; note')+'<textarea id="g_n" rows="2">'+esc(w.note||'')+'</textarea></div>'+
   '<div class="err" id="f_e"></div><button class="btn" id="f_s" data-a="save" style="margin-top:0">'+(id?'Save changes':'Schedule trip')+'</button></div>';
+  NIDS.forEach(k=>{delete NCH[k]});$('#f_col').addEventListener('change',()=>$('#f_cola').classList.toggle('hide',!$('#f_col').checked));
   $('#f_c').addEventListener('input',()=>{const c=(L.customers||[]).find(x=>x.n==$('#f_c').value);if(c&&c.co&&FC!='Personal')$('#f_co').value=c.co});
   $('#f_cp').addEventListener('change',()=>{FCP=$('#f_cp').checked;if(FCP)FTP=FT;else FT=FTP;rv()});
   $('#dgb').oninput=$('#dgb').onchange=rv;
@@ -831,6 +849,7 @@ function rv(){
   if(FCP)FT='Round';
   document.querySelectorAll('#f_ty button').forEach(x=>{x.classList.toggle('on',x.dataset.v==FT);x.disabled=FCP&&x.dataset.v!='Round';x.style.opacity=x.disabled?'.4':''});
   ['f_f','f_to'].forEach(i=>$('#r_'+i).classList.toggle('hide',FT=='Round'&&!FCP));
+  $('#f_colw').classList.toggle('hide',FC!='Personal'&&FC!='Local');$('#f_cola').classList.toggle('hide',!$('#f_col').checked);
   $('#f_cow').classList.toggle('hide',FC=='Personal');$('#r_f_co').classList.toggle('hide',FC!='Company');
   $('#f_copy').classList.toggle('hide',!FCP);$('#g_veh').classList.toggle('hide',!FCP);
   const rs=(d,o)=>d=='__out'?(o?{uid:'out:'+o,name:o}:null):L.find(x=>x.uid==d),a=rs(val('f_dr'),val('f_od')),g=$('#g_dr');$('#f_odw').classList.toggle('hide',val('f_dr')!='__out');$('#g_odw').classList.toggle('hide',g.value!='__out');
@@ -874,7 +893,7 @@ async function mailDriver(s,kind){pushDriver(s,kind);let ok=false,err='',subject
   catch(e){err='Could not reach the email service'}
   if(!ok)mailNote('Trip saved, but the email was not sent: '+err);}
 async function saveForm(){
-  const g=i=>$('#'+i).value.trim(),E=m=>{$('#f_e').textContent=m},dr=drX(g('f_dr'),($('#f_od')||{}).value);E('');
+  const g=i=>NIDS.indexOf(i)>=0?nv(i):$('#'+i).value.trim(),E=m=>{$('#f_e').textContent=m},dr=drX(g('f_dr'),($('#f_od')||{}).value);E('');
   if(!FC)return E('Choose the trip category.');if(!g('f_d')||!g('f_t'))return E('Choose the date and time.');if(!g('f_c'))return E('Enter the customer name.');
   if(g('f_dr')=='__out'&&!dr.name)return E('Select the outside driver name from the list.');
   if(FC!='Personal'){const co=g('f_co');if(FC=='Company'&&!co)return E('Select the company name from the list.');if(co&&!coN(co))return E('The company "'+co+'" is not in the company list. Select it from the list. If it is a new company, ask the office to add it first.')}
@@ -885,12 +904,14 @@ async function saveForm(){
     if(d2.name&&dr.name&&nm_(d2.name)==nm_(dr.name))return E('Copy bill: the two drivers cannot be the same.');
     if(!g('g_t'))return E('Copy bill: enter the time.');if(g('g_t')==g('f_t'))return E('Copy bill: the two times must be different.');
     if(!g('g_f')||!g('g_to'))return E('Copy bill: enter the From and To locations.')}
+  let colA=0;if((FC=='Personal'||FC=='Local')&&$('#f_col').checked){colA=Math.round((+g('f_ca'))*100)/100;if(!(colA>0))return E('Enter the amount to collect from the customer.')}
   const old=FE?SCHA.find(x=>x.id==FE):null,prev=old?Object.assign({},old):null,po=prev&&prev.pid?SCHA.find(x=>x.id==prev.pid):null,prev2=po?Object.assign({},po):null;
   if(prev2&&!edOk(prev2))return E('The linked trip is already completed. This pair cannot be changed.');
   const skip=[FE,prev&&prev.pid],busy=(u,t)=>SCHA.some(x=>skip.indexOf(x.id)<0&&x.uid==u&&x.date==g('f_d')&&x.time==t&&x.status!='posted');
   if(((dr.uid&&busy(dr.uid,g('f_t')))||(d2&&d2.uid&&busy(d2.uid,g('g_t'))))&&!confirm('A driver already has a trip at that date and time. Schedule anyway?'))return;
   const same={date:g('f_d'),customer:g('f_c'),cat:FC,company:FC=='Personal'?'PERSONAL':(coN(g('f_co'))||g('f_co')),type:FT};
   const f=Object.assign({uid:dr.uid,driver:dr.name,time:g('f_t'),vname:g('f_vn'),from:g('f_f'),to:g('f_to'),note:g('f_n')},same);
+  if(colA)f.colAmt=colA;
   const h=d2?Object.assign({uid:d2.uid,driver:d2.name,time:g('g_t'),vname:g('g_vn'),from:g('g_f'),to:g('g_to'),note:g('g_n')},same):null;
   const col=db.collection('schedule'),r1=FE?col.doc(FE):col.doc(),r2=h?(prev2?col.doc(prev2.id):col.doc()):null;
   if(h){const link=(a,b,rb)=>{a.cpr=a.time<b.time?'c':'o';a.copy=a.cpr=='c';a.pid=rb.id;a.puid=b.uid;a.pdrv=b.driver;a.ptime=b.time;a.pfrom=b.from;a.pto=b.to};link(f,h,r2);link(h,f,r1)}
@@ -899,6 +920,7 @@ async function saveForm(){
     const DEL=firebase.firestore.FieldValue.delete(),batch=db.batch(),jobs=[];
     const put=(ref,data,was)=>{const keys=['date','time','customer','company','from','to','type','vname','note','cpr','pdrv','ptime','pfrom','pto'];
       if(was){const re=was.status=='started'&&was.uid!=data.uid,reset=!!(was.accAt&&isNew(was)&&['uid','date','time','from','to','cpr'].some(k=>String(was[k]||'')!=String(data[k]||''))),u=Object.assign({},data);
+        if(data.colAmt==null)u.colAmt=DEL;
         if(reset)u.accAt=DEL;
         if(re)Object.assign(u,{status:'scheduled',startAt:DEL,sKm:DEL,accAt:DEL});
         if(!h&&was.pid)['cpr','pid','puid','pdrv','ptime','pfrom','pto','copy'].forEach(k=>u[k]=DEL);
@@ -934,7 +956,7 @@ function openCopy(aid,bid){
   $('#dlg').classList.remove('hide');
 }
 async function saveCopy(){
-  const g=i=>$('#'+i).value.trim(),E=m=>{$('#f_e').textContent=m};E('');
+  const g=i=>NIDS.indexOf(i)>=0?nv(i):$('#'+i).value.trim(),E=m=>{$('#f_e').textContent=m};E('');
   const a=SCHA.find(x=>x.id==CPX.a),b=CPX.b?SCHA.find(x=>x.id==CPX.b):null;
   if(!a||a.status=='posted')return E('This trip is already verified. A copy bill cannot be added now.');
   if(CPX.b?(!b||!edOk(b)):!canCopy(a))return E('This trip has changed. Close this and check it again.');
@@ -1003,7 +1025,7 @@ function cancelTrip(id){
 }
 
 /* ---------- driver: start a trip (asks the day's meter reading once per vehicle) ---------- */
-function tripBox(s){return '<div class="card"><b style="font-size:17px">'+esc(s.customer||'Trip')+'</b><div class="sub">'+fdt(s.date)+(s.time?' · '+esc(t12(s.time)):'')+'</div><div class="rt">'+esc(s.from||'—')+(s.type=='Round'?' ⇄ ':' → ')+esc(s.to||'—')+'</div>'+(s.note?noteHtml(s.note,'sub'):'')+lnkBox(s)+'</div>'}
+function tripBox(s){return '<div class="card"><b style="font-size:17px">'+esc(s.customer||'Trip')+'</b><div class="sub">'+fdt(s.date)+(s.time?' · '+esc(t12(s.time)):'')+'</div><div class="rt">'+esc(s.from||'—')+(s.type=='Round'?' ⇄ ':' → ')+esc(s.to||'—')+'</div>'+(s.note?noteHtml(s.note,'sub'):'')+colHtml(s)+lnkBox(s)+'</div>'}
 function openStart(id){
   const s=SCHD.find(x=>x.id==id);if(!s)return;if(blocked())return alert(blockMsg);if(running(id))return alert(runMsg(running(id)));if(earlierPend(s))return alert(ordMsg(earlierPend(s)));ST={id:id};if(s.vname)vsay('The office has selected the vehicle '+s.vname+' for this trip.','V'+id);
   $('#dt').textContent='Start trip';
@@ -1179,7 +1201,7 @@ const phWa=p=>{p=String(p||'').replace(/[^\d]/g,'');if(p.indexOf('00')==0)p=p.sl
 function scd(s){
   const un=isNew(s)&&!!s.uid&&!s.accAt,st=un?{c:'na',t:'Not accepted'}:stat(s),np=noteParts(s.note),dr=((LK&&LK.drivers)||[]).find(x=>x.uid==s.uid),ph=phWa(dr&&dr.ph),done=s.status=='completed'||s.status=='posted';
   let h='<div class="tc tcg'+(s.status=='started'?' on':'')+'"><div class="tcl"><div class="tc1"><b class="tcm">'+(s.time?esc(t12(s.time)):'—')+'</b><span class="tcn">'+esc(s.customer||'Trip')+'</span></div>';
-  h+='<div class="tc2">'+esc(s.from||'—')+(s.type=='Round'?' ⇄ ':' → ')+esc(s.to||'—')+'</div>';
+  h+='<div class="tc2">'+esc(s.from||'—')+(s.type=='Round'?' ⇄ ':' → ')+esc(s.to||'—')+'</div>'+colHtml(s,1);
   h+='<div class="tc3">'+(isNew(s)&&s.uid&&s.accAt?'<span class="pill g">✓ Accepted '+hm(s.accAt)+'</span>':'')+(DV=='done'?'<span>'+fsh(s.date)+'</span>':'')+(s.company&&s.company!='PERSONAL'?'<span>'+esc(s.company)+'</span>':'')+(s.cat?'<span>'+esc(s.cat)+'</span>':'')+(s.type=='Round'?'<span>Round</span>':s.type=='Others'?'<span>Others</span>':'')+(s.veh?'<span>'+esc(s.veh)+'</span>':'')+(s.startAt?'<span>Started '+hm(s.startAt)+'</span>':'')+(done?'<span>'+(s.cwait?'Copy '+esc(s.cbill||'')+' · waiting original':'Bill '+esc(s.bill||'—'))+'</span>':'')+'</div>';
   h+=noteText(np.text,'tc3');
   h+=lnkBox(s);
@@ -1305,7 +1327,7 @@ $('#sh').onclick=()=>{const p=$('#p'),h=p.type=='password';p.type=h?'text':'pass
 async function devUI(){const b=$('#devbox');b.classList.remove('hide');const on=EU!=U.uid;$('#devnow').textContent=on?'Viewing as: '+((D&&D.name)||EU):'Viewing your own developer profile';
   const sel=$('#devsel');sel.innerHTML='<option>Loading drivers…</option>';
   try{if(!DRVL.length){const sn=await db.collection('driverapp').get();DRVL=sn.docs.map(x=>({id:x.id,n:x.data().name||x.data().username||x.id})).sort((a,b)=>a.n.localeCompare(b.n))}
-    sel.innerHTML=DRVL.map(d=>'<option value="'+d.id+'"'+(d.id==EU?' selected':'')+'>'+String(d.n).replace(/</g,'&lt;')+'</option>').join('')}catch(e){sel.innerHTML='<option value="">Could not load drivers</option>'}
+    sel.innerHTML=DRVL.map(d=>'<option value="'+d.id+'"'+(d.id==EU?' selected':'')+'>'+String(d.n).replace(/</g,'&lt;')+'</option>').join('')}catch(e){sel.innerHTML='<option value="">Could not load drivers ('+(e.code||e.message||'error')+')</option>'}
   if(on&&!$('#devbar')){const x=document.createElement('div');x.id='devbar';x.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99;background:#b91c1c;color:#fff;font:600 13px system-ui;padding:8px 12px;text-align:center;padding-bottom:calc(8px + env(safe-area-inset-bottom))';x.textContent='DEVELOPER VIEW – acting as '+((D&&D.name)||EU)+' (tap to go back)';x.onclick=()=>devSwitch('');document.body.appendChild(x)}}
 async function devSwitch(uid){try{await db.collection('users').doc(U.uid).update({as:uid||'',asAt:Date.now()});location.reload()}catch(e){alert('Could not switch: '+(e.code||e.message))}}
 $('#devgo').onclick=()=>{const v=$('#devsel').value;if(v)devSwitch(v==U.uid?'':v)};$('#devme').onclick=()=>devSwitch('');
