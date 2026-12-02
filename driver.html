@@ -459,7 +459,7 @@ function sc(s,who){
   let h='<div class="trip'+(s.status=='started'?' on':'')+'"><div class="tt"><div class="tm">'+(s.time?esc(t12(s.time))+per(s.time):'—')+'<small>'+fsh(s.date)+'</small></div>'+stampH(st)+'</div>';
   h+='<div class="cu"><b>'+esc(s.customer||'Trip')+'</b>'+(s.company&&s.company!='PERSONAL'?'<div class="sub">'+esc(s.company)+'</div>':'')+(who?'<div class="sub">Driver: '+esc(s.driver||'')+'</div>':'')+'</div>';
   h+='<div class="rte"><div class="rl"><i class="d1"></i><i class="d2"></i></div><div class="rn"><div>'+esc(s.from||'—')+locSp(locIc(s.pk,'Pickup'))+'</div><div>'+esc(s.to||'—')+locSp(locIc(s.dp,'Drop'))+'</div></div></div>';
-  if(s.cph)h+='<div style="margin-top:8px"><a class="sm p" href="tel:'+esc(telOf(s.cph))+'"><i class="fa-solid fa-phone"></i> Call customer</a> <span class="sub">'+esc(s.cph)+'</span></div>';
+  if(s.cph)h+='<div style="margin-top:8px"><a class="sm p" style="padding:6px 12px;font-size:12px;margin:0" href="tel:'+esc(telOf(s.cph))+'"><i class="fa-solid fa-phone"></i> Call customer</a></div>';
   h+=colHtml(s);
   h+='<div class="tags">'+(s.type=='Round'?'<span class="pill">Round trip</span>':s.type=='Others'?'<span class="pill">Others</span>':'')+(s.cat?'<span class="pill">'+esc(s.cat)+'</span>':'')+(!who&&isNew(s)?(s.accAt?'<span class="pill g">Accepted '+hm(s.accAt)+'</span>':'<span class="pill w">Waiting for your acceptance</span>'):'')+(np.icons?'<span class="gls">'+np.icons+'</span>':'')+'</div>';
   h+=lnkBox(s);
