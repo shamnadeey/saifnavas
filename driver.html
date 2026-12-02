@@ -101,7 +101,7 @@ input:focus,select:focus,textarea:focus{border-color:#000;background:#fff}
 .ph{width:104px;height:104px;border-radius:50%;margin:4px auto 14px;background:#e9e9e9 center/cover;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800}
 .hero{text-align:center}.hero h3{margin:0;font-size:24px;font-weight:800;letter-spacing:-.5px}.hero p{margin:2px 0 0;color:var(--mut)}
 .row{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.row span{color:var(--mut)}.row b{font-weight:700;text-align:right;word-break:break-word}
-.spin{display:none}.spinX{margin:40vh auto 0;width:30px;height:30px;border:3px solid var(--line);border-top-color:#000;border-radius:50%;animation:s .8s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+.spin{margin:34vh auto 0;width:110px;height:70px;opacity:0;animation:cin .4s 1s forwards,cfl 2s ease-in-out infinite}#boot.hide{display:none}@keyframes cin{to{opacity:1}}@keyframes cfl{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}.spin svg{width:100%;height:100%}.spin .c2{animation:cdr 3s linear infinite}@keyframes cdr{0%{transform:translateX(-6px)}50%{transform:translateX(6px)}100%{transform:translateX(-6px)}}.spinX{margin:40vh auto 0;width:30px;height:30px;border:3px solid var(--line);border-top-color:#000;border-radius:50%;animation:s .8s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
 .seg{display:flex;gap:8px;margin:0 0 14px;overflow-x:auto}.seg button{flex:none;background:#eee;border:0;border-radius:99px;padding:10px 16px;font:inherit;font-size:14px;font-weight:700;color:#000;cursor:pointer}.seg button.on{background:#000;color:#fff}
 .cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.cal-h b{font-size:16px}.cal-h button{background:none;border:0;font-size:24px;color:#000;padding:2px 14px;cursor:pointer}
 .cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal-g .dw{font-size:12px;color:var(--mut);padding:4px 0}
@@ -174,7 +174,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <style>/* Schedule cards: same look on every phone (scale set by the script below) */.tc{zoom:var(--cz,1)}</style>
 <style>body,input,textarea,select,button,option{text-transform:uppercase}#login,#login *{text-transform:none}input[type=url],input[type=email],input[type=password],#f_pk,#f_dp,#g_pk,#g_dp,#e_pk,#e_dp{text-transform:none}</style>
 </head><body>
-<div id="boot" class="spin"></div>
+<div id="boot" class="spin"><svg viewBox="0 0 110 70" fill="none"><g class="c2"><path d="M30 56a18 18 0 0 1 2-35.9A24 24 0 0 1 78 24a16 16 0 0 1 2 32z" fill="#e8eaed" stroke="#202124" stroke-width="3" stroke-linejoin="round"/></g></svg></div>
 
 <div id="login" class="hide"><div class="wrap">
  <div class="brand"><img data-logo alt="Saif Navas Transport" style="width:min(250px,72%);height:auto;border-radius:0;margin:0 auto 6px"><h1>Driver App</h1><span>Sign in to continue</span></div>
@@ -271,7 +271,7 @@ auth.onAuthStateChanged(async u=>{
   if(!u){try{GUARD.stop()}catch(e){}hideGate();MYI=null;ISS=[];U=null;D=null;SCHD=[];SCHA=[];LK=null;DEPQ=[];DF={};KM=null;$('#prof').classList.add('hide');show('login');return}
   U=u;EU=u.uid;DEV=false;WARNED=false;show('boot');ME={};CD=false;CV=true;
   let cachedMe=null;try{cachedMe=JSON.parse(localStorage.getItem('me_'+EU)||'null')}catch(e){}
-  if(cachedMe){ME=cachedMe;db.collection('users').doc(EU).get().then(s=>{if(!s.exists)return;const n=s.data(),a=JSON.stringify(n);let o='';try{o=localStorage.getItem('me_'+EU)||''}catch(e){}if(a!==o){try{localStorage.setItem('me_'+EU,a)}catch(e){}if(n.role!=ME.role||!!n.disabled!=!!ME.disabled||!!n.drv!=!!ME.drv||n.as!==ME.as)location.reload();else ME=n}}).catch(()=>{})}
+  if(cachedMe&&cachedMe.role!='developer'){ME=cachedMe;db.collection('users').doc(EU).get().then(s=>{if(!s.exists)return;const n=s.data(),a=JSON.stringify(n);let o='';try{o=localStorage.getItem('me_'+EU)||''}catch(e){}if(a!==o){try{localStorage.setItem('me_'+EU,a)}catch(e){}if(n.role!=ME.role||!!n.disabled!=!!ME.disabled||!!n.drv!=!!ME.drv||n.as!==ME.as)location.reload();else ME=n}}).catch(()=>{})}
   else{try{const s=await db.collection('users').doc(EU).get();if(s.exists){ME=s.data();try{localStorage.setItem('me_'+EU,JSON.stringify(ME))}catch(e){}}}catch(e){ME={_err:e.code||'error'}}}
   if(ME.role=='dispatcher'){
     if(!ME.disabled){CD=true;CV=!!ME.drv}
@@ -1367,8 +1367,8 @@ async function devUI(){const b=$('#devbox');b.classList.remove('hide');const on=
   const sel=$('#devsel');sel.innerHTML='<option>Loading drivers…</option>';
   try{if(!DRVL.length){const sn=await db.collection('driverapp').get();DRVL=sn.docs.map(x=>({id:x.id,n:x.data().name||x.data().username||x.id})).sort((a,b)=>a.n.localeCompare(b.n))}
     sel.innerHTML=DRVL.map(d=>'<option value="'+d.id+'"'+(d.id==EU?' selected':'')+'>'+String(d.n).replace(/</g,'&lt;')+'</option>').join('')}catch(e){sel.innerHTML='<option value="">Could not load drivers ('+(e.code||e.message||'error')+')</option>'}
-  if(on&&!$('#devbar')){const x=document.createElement('div');x.id='devbar';x.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99;background:#b91c1c;color:#fff;font:600 13px system-ui;padding:8px 12px;text-align:center;padding-bottom:calc(8px + env(safe-area-inset-bottom))';x.textContent='DEVELOPER VIEW – acting as '+((D&&D.name)||EU)+' (tap to go back)';x.onclick=()=>devSwitch('');document.body.appendChild(x)}}
-async function devSwitch(uid){try{await db.collection('users').doc(U.uid).update({as:uid||'',asAt:Date.now()});location.reload()}catch(e){alert('Could not switch: '+(e.code||e.message))}}
+}
+async function devSwitch(uid){try{await db.collection('users').doc(U.uid).update({as:uid||'',asAt:Date.now()});try{localStorage.removeItem('me_'+U.uid)}catch(e){}location.reload()}catch(e){alert('Could not switch: '+(e.code||e.message))}}
 $('#devgo').onclick=()=>{const v=$('#devsel').value;if(v)devSwitch(v==U.uid?'':v)};$('#devme').onclick=()=>devSwitch('');
 $('#out').onclick=async()=>{await pushDrop();auth.signOut()};
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;let dip=null;
