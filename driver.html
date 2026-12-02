@@ -171,6 +171,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #pbn{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:99;max-width:520px;margin:0 auto;background:#000;color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px #0006;animation:sheetIn .24s}#pbn small{display:block;opacity:.75;margin-top:2px}
 </style><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <style>.tc.tcg{display:flex;gap:10px;align-items:flex-start}.tcl{flex:1;min-width:0}.tcl .tcn{white-space:normal;overflow:visible}.tcl .tc1{align-items:flex-start}.tcr{flex:none;width:118px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}.tcr .stamp{box-sizing:border-box;width:100%;transform:none;animation:none;white-space:normal}.tcd{font-size:13.5px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}.tcr .asg{margin:0;width:100%;padding:7px 4px;font-size:12.5px}.gl{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid #d0d0d0;color:#1a73e8;font-size:15px;text-decoration:none;flex:none}.gl.map{color:#d93025}.gl.ph{color:#188038}.cdl{width:100%;text-align:center;font-size:11px;font-weight:700;color:#5f6368}.wal{display:block;color:inherit;text-decoration:none}.wal i{color:#25d366;font-size:14px;margin-left:3px;vertical-align:-1px}.nch{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.nch .c{display:inline-flex;align-items:center;gap:6px;background:#f1f3f4;border:1px solid #d0d0d0;border-radius:16px;padding:3px 4px 3px 10px;font-size:13px}.nch .c b{font-weight:600}.nch .c button{border:0;background:#fff;border-radius:12px;padding:3px 9px;font-size:12px;cursor:pointer}.colb{background:#fff7e0;border:1px solid #f0d58a;border-radius:10px;padding:8px 12px;margin-top:8px;font-weight:600;font-size:14px}.gl img{width:18px;height:18px}.gls{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px}.tc.tcg{align-items:stretch}.tcr .gls{margin-top:auto;padding-top:14px}.tags{align-items:center}.tags .gls{margin:0 0 0 auto}.trip .stamp,.tc .stamp{transform:none;animation:none}.stamp.na{background:#000;color:#ff3b30;border-color:#ff3b30;box-shadow:inset 0 0 0 1px #ff3b30;opacity:1}button,a.sm,a.wa,a.gl{-webkit-tap-highlight-color:rgba(26,115,232,.3);transition:transform .08s,filter .08s,box-shadow .08s}button:not(:disabled):active,a.sm:active,.tcr a.wa:active,a.gl:active{transform:scale(.9)!important;filter:brightness(.75);box-shadow:0 0 0 4px rgba(26,115,232,.55)!important}.tcr .wa{width:28px;height:28px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;text-decoration:none}</style>
+<style>/* Schedule cards: same look on every phone (scale set by the script below) */.tc{zoom:var(--cz,1)}</style>
 </head><body>
 <div id="boot" class="spin"></div>
 
@@ -1426,6 +1427,23 @@ const GUARD=!NAT?{start(){},stop(){}}:(function(){
   document.addEventListener('click',e=>{if(!is(e))return;const el=e.target,r=el.getBoundingClientRect();if(e.clientX<r.right-46)return;if(box&&cur===el&&box.dataset.all)hide();else show(el,true)});
   document.addEventListener('focusout',e=>{if(e.target===cur)setTimeout(()=>{if(cur&&document.activeElement!==cur)hide()},150)});
   document.addEventListener('keydown',e=>{if(!box||e.target!==cur)return;if(e.key=='Enter'){e.preventDefault();pick(0)}else if(e.key=='Escape')hide()});
+})();
+</script>
+<script>
+/* Keeps the Schedule cards the same size on every phone. Reference = Motorola Edge 60 Pro (about 444 CSS px wide, normal font size).
+   It measures the screen width and the phone's font-size / display-size setting and scales only the cards (.tc). */
+(function(){var REF=444;
+function cal(){try{
+ var sp=document.createElement('span');sp.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;font:100px sans-serif';sp.textContent='MMMMWWWW';document.body.appendChild(sp);
+ var w=sp.getBoundingClientRect().width;sp.parentNode.removeChild(sp);
+ var c=document.createElement('canvas').getContext('2d');c.font='100px sans-serif';var cw=c.measureText('MMMMWWWW').width;
+ var z=cw>0?w/cw:1;if(!(z>0.8&&z<1.8))z=1;if(Math.abs(z-1)<0.03)z=1;
+ var f=document.documentElement.clientWidth/REF;f=Math.min(1.2,Math.max(0.8,f));if(Math.abs(f-1)<0.02)f=1;
+ var u=Math.round(f/z*100)/100;
+ document.documentElement.style.setProperty('--cz',String(u));window.CARD_SCALE={width:f,font:z,zoom:u};
+}catch(e){}}
+cal();addEventListener('load',cal);addEventListener('resize',cal);addEventListener('orientationchange',function(){setTimeout(cal,300)});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(cal);
 })();
 </script>
 </body></html>
