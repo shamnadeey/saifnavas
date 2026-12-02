@@ -1029,7 +1029,7 @@ const sj=o=>JSON.stringify(o,(k,v)=>v&&typeof v=='object'&&!Array.isArray(v)?Obj
 const APR=[],CCK=[],DBI=[],CHQ=[],PTN=[],PWD=[],CDOC={},WAL={adnoc:{base:0,ent:[]},salik:{base:0,ent:[]}};let CLOSEDTO='',CFG_CT=false,PEND=0,LASTSYNC=0;const COLS=()=>({trips:T,cash:CL,bank:BL,expenses:EXP,payments:PAY,loans:LN,loanpay:LP,advances:ADV,fines:FIN,errors:ERR,logs:LOG,approvals:APR,cashchecks:CCK,dblignore:DBI}),NEWF={expenses:1,loanpay:1,errors:1,logs:1,approvals:1,cashchecks:1,dblignore:1};
 const keyOf=(c,x)=>{if(!x._k){x._k=(c!='trips'&&x.id!=null)?String(x.id):'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);x._ts=x._ts||Date.now()}if(c!='logs'){if(!x._by)x._by=BY();if(!x._at)x._at=x._ts}return x._k};
 const sortC=c=>COLS()[c].sort((a,b)=>NEWF[c]?(b._ts||0)-(a._ts||0):(a._ts||0)-(b._ts||0));
-const cfgObj=()=>{const o={DR,CO,VE,VN,PL,ST,CHQ,DI,SAL,BR,bill,invN,invS,CF,PTN,PWD,CDOC,WAL,DACC,lpN:window.LPN||1};if(CFG_CT||role=='corp')o.closedTo=CLOSEDTO;return o};
+const cfgObj=()=>{const o={DR,CO,VE,VN,PL,ST,CHQ,DI,SAL,BR,bill,invN,invS,CF,PTN,PWD,CDOC,WAL,DACC,lpN:window.LPN||1};if(CFG_CT||role=='corp')o.closedTo=CLOSEDTO;if(window.CMC&&Object.keys(window.CMC).length)o.cm=window.CMC;return o};
 function mkBatch(part){const b=db.batch();part.forEach(([o,c,k,v,old])=>{const r=db.collection(c).doc(k);if(o=='d'){b.delete(r);if(c!='logs')b.set(db.collection('trash').doc(c+'__'+k+'__'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),{col:c,key:k,data:String(old||''),by:BY(),at:Date.now()})}else b.set(r,v)});return b}
 function pushFail(op,e){console.error(e);const[o,c,k,v,old]=op;if(e&&e.code=='permission-denied'){toast('Not saved: you are not allowed to make this change. The month may be closed, or the amount needs admin approval.');return false}const S=SYNC[c]=SYNC[c]||{};if(o=='d')S[k]=old;else if(c=='meta')SYNC._cfg='';else delete S[k];setTimeout(cloudPush,15000);return true}
 function cloudPush(){if(!LOADED)return;clearTimeout(pushT);pushT=setTimeout(async()=>{cloudState('sync');const ops=[],C=COLS();
@@ -1038,7 +1038,7 @@ const cfg=cfgObj(),cj=sj(cfg);if(SYNC._cfg!==cj){ops.push(['s','meta','config',J
 let net=0;PEND+=ops.length;try{window.sbar&&window.sbar()}catch(x){}
 for(let i=0;i<ops.length;i+=200){const part=ops.slice(i,i+200);try{await mkBatch(part).commit()}catch(e){if(part.length==1){if(pushFail(part[0],e))net++}else for(const op of part){try{await mkBatch([op]).commit()}catch(e2){if(pushFail(op,e2))net++}}}PEND-=part.length;try{window.sbar&&window.sbar()}catch(x){}}
 if(net)cloudState('err');else{LASTSYNC=Date.now();cloudState('ok')}},150)}
-function applyCfg(d){[['DR',DR],['CO',CO],['VE',VE],['VN',VN],['PL',PL],['ST',ST],['CHQ',CHQ]].forEach(([k,a])=>{if(d[k])a.splice(0,a.length,...d[k])});if(d.DI){Object.keys(DI).forEach(k=>delete DI[k]);Object.assign(DI,d.DI)}if(d.SAL){Object.keys(SAL).forEach(k=>delete SAL[k]);Object.assign(SAL,d.SAL)}if(d.BR)Object.assign(BR,d.BR);if(d.bill)bill=Math.max(bill,+d.bill);if(d.invN)invN=Math.max(invN,+d.invN);if(d.invS)invS=Math.max(invS,+d.invS);if(d.lpN)window.LPN=Math.max(window.LPN||1,+d.lpN);if(d.CF){Object.keys(CF).forEach(k=>delete CF[k]);Object.assign(CF,d.CF)}if(d.PTN)PTN.splice(0,PTN.length,...d.PTN);if(d.PWD)PWD.splice(0,PWD.length,...d.PWD);if(d.DACC){DACC.length=0;DACC.push(...d.DACC)}if(d.WAL)['adnoc','salik'].forEach(k=>{if(d.WAL[k])WAL[k]={base:+d.WAL[k].base||0,ent:d.WAL[k].ent||[]}});if(d.CDOC){Object.keys(CDOC).forEach(k=>delete CDOC[k]);Object.assign(CDOC,d.CDOC)}CFG_CT=d.closedTo!==undefined;if(CFG_CT)CLOSEDTO=d.closedTo||'';SYNC._cfg=sj(cfgObj())}
+function applyCfg(d){[['DR',DR],['CO',CO],['VE',VE],['VN',VN],['PL',PL],['ST',ST],['CHQ',CHQ]].forEach(([k,a])=>{if(d[k])a.splice(0,a.length,...d[k])});if(d.DI){Object.keys(DI).forEach(k=>delete DI[k]);Object.assign(DI,d.DI)}if(d.SAL){Object.keys(SAL).forEach(k=>delete SAL[k]);Object.assign(SAL,d.SAL)}if(d.BR)Object.assign(BR,d.BR);if(d.bill)bill=Math.max(bill,+d.bill);if(d.invN)invN=Math.max(invN,+d.invN);if(d.invS)invS=Math.max(invS,+d.invS);if(d.lpN)window.LPN=Math.max(window.LPN||1,+d.lpN);if(d.CF){Object.keys(CF).forEach(k=>delete CF[k]);Object.assign(CF,d.CF)}if(d.PTN)PTN.splice(0,PTN.length,...d.PTN);if(d.PWD)PWD.splice(0,PWD.length,...d.PWD);if(d.DACC){DACC.length=0;DACC.push(...d.DACC)}if(d.WAL)['adnoc','salik'].forEach(k=>{if(d.WAL[k])WAL[k]={base:+d.WAL[k].base||0,ent:d.WAL[k].ent||[]}});if(d.CDOC){Object.keys(CDOC).forEach(k=>delete CDOC[k]);Object.assign(CDOC,d.CDOC)}window.CMC=d.cm||{};CFG_CT=d.closedTo!==undefined;if(CFG_CT)CLOSEDTO=d.closedTo||'';SYNC._cfg=sj(cfgObj())}
 const SOFT=['Dashboard','Statements','Companies & Drivers','Audit Log','Cash Ledger','Approvals'];
 function afterRemote(){try{migVeh()}catch(e){console.error(e)}T.forEach(t=>{if(+t.bill>=bill)bill=+t.bill+1});try{updBadges()}catch(e){}if(!LOADED)return;clearTimeout(rfT);rfT=setTimeout(()=>{const t=$('#ttl')&&$('#ttl').textContent;if(!$('#app').classList.contains('hide')&&SOFT.includes(t)&&!($('#m')&&$('#m').style.display=='grid'))refresh()},400)}
 function listen(){const C=COLS(),ps=[];Object.keys(C).forEach(c=>ps.push(new Promise(res=>{let first=true;unsubs.push((c=='logs'?db.collection(c).orderBy('_ts','desc').limit(LOGLIM):db.collection(c)).onSnapshot({includeMetadataChanges:true},sn=>{try{RM(c,sn)}catch(e){}try{(window.PWK=window.PWK||{})[c]=sn.docs.filter(d=>d.metadata.hasPendingWrites).map(d=>d.id)}catch(e){}if(!sn.metadata.fromCache)LASTSYNC=Date.now();let ch=0;const S=SYNC[c]=SYNC[c]||{};sn.docChanges().forEach(dc=>{const k=dc.doc.id,arr=C[c];if(dc.type=='removed'){const i=arr.findIndex(x=>x._k==k);if(i>=0){arr.splice(i,1);ch=1}delete S[k];return}const v=dc.doc.data(),j=sj(v);if(S[k]===j)return;S[k]=j;const i=arr.findIndex(x=>x._k==k);i>=0?arr[i]=v:arr.push(v);ch=1});if(ch){sortC(c);afterRemote()}if(first){first=false;res()}},e=>{console.error(e);if(!e||e.code!='permission-denied')cloudState('err');if(first){first=false;res()}}))})));
@@ -1082,14 +1082,14 @@ let role='corp',user='',GT;
 
 
 const NAV={corp:['Dashboard','Statements','Companies & Drivers','Drivers','Driver Rewards','Outside Drivers','Salary','Deductions','Collections','Scheduled Trips','Mail','Live Map','Location Monitoring','Cash Ledger','Bank','Expenses','Virtual Accounts','EMI','Error Corrections','Double Entry Check','Masters','Letterhead','Letterpad','Company Documents','Team Access','Audit Log','Drive'],acc:['Trip Sheet','Invoice','Letterpad','Filter Bills','Scheduled Trips','Mail','Collections','Driver Rewards','Cash Ledger','Expenses','Virtual Accounts','EMI','Bank','Double Entry Check','Drive']};
-const VIEWS=()=>({'Live Map':window.mapV,'Location Monitoring':window.locMonV,'Dashboard':dash,'Statements':stmt,'Companies & Drivers':comp,'Drivers':window.drvPV,'Driver Rewards':window.rewardsV,'Trip Sheet':sheet,'Outside Drivers':outV,'Invoice':inv,'Letterpad':window.lpV,'Filter Bills':fbV,'Collections':duesV,'Cash Ledger':cashV,'Bank':bankV,'Expenses':expV,'EMI':emiV,'Salary':salaryV,'Deductions':finV,'Error Corrections':errV,'Masters':mastV,'Audit Log':auditV,'Letterhead':lhV,'Drive':drvV,'Team Access':teamV,'Approvals':window.aprV,'Daily Summary':window.sumV,'Deleted Items':window.trashV,'Owner Console':window.ownerV,'Reversals':window.revV,'Flags':window.flagV,'Partners Share':window.psV,'Company Documents':window.cdV,'Virtual Accounts':window.vaV,'Adnoc':window.adV,'Salik':window.slV,'Scheduled Trips':window.schV,'Double Entry Check':window.dblV,'Mail':window.mailV});
+const VIEWS=()=>({'Live Map':window.mapV,'Location Monitoring':window.locMonV,'Dashboard':dash,'Statements':stmt,'Companies & Drivers':comp,'Drivers':window.drvPV,'Driver Rewards':window.rewardsV,'Trip Sheet':sheet,'Outside Drivers':outV,'Invoice':inv,'Letterpad':window.lpV,'Filter Bills':fbV,'Collections':duesV,'Cash Ledger':cashV,'Bank':bankV,'Expenses':expV,'EMI':emiV,'Salary':salaryV,'Deductions':finV,'Error Corrections':errV,'Masters':mastV,'Audit Log':auditV,'Letterhead':lhV,'Drive':drvV,'Team Access':teamV,'Approvals':window.aprV,'Daily Summary':window.sumV,'Deleted Items':window.trashV,'Owner Console':window.ownerV,'Reversals':window.revV,'Flags':window.flagV,'Partners Share':window.psV,'Company Documents':window.cdV,'Virtual Accounts':window.vaV,'Adnoc':window.adV,'Salik':window.slV,'Scheduled Trips':window.schV,'Double Entry Check':window.dblV,'Close Month':window.cmV,'Mail':window.mailV});
 const NGL=['Overview','Operations','Billing','Finance','Control'],
 HUBS=[{l:'Dashboard',g:0,m:['Dashboard','Daily Summary']},{l:'Approvals',g:0,m:['Approvals']},{l:'Owner Console',g:0,m:['Owner Console']},
 {l:'Trip Sheet',g:1,m:['Trip Sheet']},{l:'Scheduled Trips',g:1,m:['Scheduled Trips']},{l:'Drivers & Fleet',g:1,m:['Drivers','Driver Rewards','Outside Drivers','Companies & Drivers']},{l:'Tracking',g:1,m:['Live Map','Location Monitoring']},
 {l:'Mail',g:2,m:['Mail']},
 {l:'Billing',g:2,m:['Invoice','Filter Bills','Statements','Collections']},{l:'Documents',g:2,m:['Letterpad','Letterhead','Company Documents','Drive']},
 {l:'Accounts',g:3,m:['Cash Ledger','Bank','Expenses','Virtual Accounts','EMI']},{l:'Fuel & Tolls',g:3,m:['Adnoc','Salik']},{l:'Payroll',g:3,m:['Salary','Deductions','Partners Share']},
-{l:'Corrections',g:4,m:['Flags','Error Corrections','Double Entry Check','Reversals','Deleted Items']},{l:'Administration',g:4,m:['Masters','Team Access','Audit Log']}],
+{l:'Corrections',g:4,m:['Flags','Error Corrections','Double Entry Check','Reversals','Deleted Items']},{l:'Close Month',g:4,m:['Close Month']},{l:'Administration',g:4,m:['Masters','Team Access','Audit Log']}],
 hubOf=n=>HUBS.find(h=>h.m.includes(n)),gIdx=n=>{const h=hubOf(n);return h?h.g:NGL.length-1},navGrp=n=>NGL[gIdx(n)];
 function swView(){role=role=='corp'?'acc':'corp';UNL=false;enter()}
 const LASTSUB={};let NAVSIG='';
@@ -1730,7 +1730,7 @@ wrap('addBankTx',(o,a)=>lockOk(g('bt_d'),'Recording a bank transaction')?o.apply
 wrap('addBankAdj',(o,a)=>lockOk(g('bc_d'),'Adjusting the bank balance')?o.apply(null,a):undefined);
 
 const closeCard=()=>{
-  if(role!='corp')return '';
+  return '';
   const cl=CLOSEDTO?M[+CLOSEDTO.slice(5,7)-1]+' '+CLOSEDTO.slice(0,4):'';
   return `<div class="card"><h3 style="margin-bottom:4px">Close month</h3><div class="note" style="margin-bottom:12px">After salary is paid, close the month. The accountant cannot add or change records dated in a closed month, and any admin change there needs an extra confirmation and is logged. ${CLOSEDTO?`<b>Closed up to ${esc(cl)}.</b>`:'<b>No month is closed yet.</b>'}</div><div class="row"><div><label>Close everything up to</label><select id="cm_m">${M.map((m,i)=>`<option value="${i+1}" ${i+1==sm?'selected':''}>${m} ${YR}</option>`).join('')}</select></div><div style="align-self:end;display:flex;gap:8px;flex-wrap:wrap"><button class="btn au" onclick="closeMonth()">Close month</button>${CLOSEDTO?'<button class="btn g" onclick="reopenMonth()">Reopen last closed month</button>':''}</div></div></div>`};
 wrap('salaryV',(o,a)=>{o.apply(null,a);$('#view').insertAdjacentHTML('beforeend',closeCard())});
@@ -2036,7 +2036,7 @@ window.ownerV=async function(){
     return '<tr><td><b>'+esc(x.name||x.email||x.id.slice(0,8))+'</b>'+'<br><span class="note">'+(x.email?esc(x.email):'ID '+esc(x.id.slice(0,8)))+'</span>'+'</td><td>'+(own?'Owner (admin + accountant)':esc(x.role||'-')+(x.both?' + accountant view':''))+'</td><td>'+(x.lastLogin&&x.lastLogin.t?esc(fdt(x.lastLogin.t))+'<br><span class="note">'+esc(x.lastLogin.device||'')+'</span>':'<span class="note">\u2014</span>')+'</td><td>'+(off?'<span class="tag" style="background:#fee2e2;color:var(--bad)">Access off</span>':'<span class="tag" style="background:#dcfce7;color:var(--ok)">Active</span>')+'</td><td>'+act+'</td></tr>'});
   const users='<div class="card oc-card"><div class="top" style="margin-bottom:10px"><div><h3>Users and access</h3><div class="note">Add people, change roles, turn access off, sign out or send a password reset.'+(ud?'':' <b>Could not load the list.</b>')+'</div></div><button class="btn au" style="width:auto" onclick="ocEdit(null)">+ Add user</button></div>'+tb(['Name','Role','Last sign-in','Status',''],urows)+'</div>';
   const mm=Math.max(1,new Date().getMonth()),clBtn=CLOSEDTO?'<button class="btn g" style="width:auto" onclick="ocReopen()">Reopen last closed month</button>':'';
-  const close='<div class="card oc-card"><h3 style="margin-bottom:4px">Close month</h3><div class="note" style="margin-bottom:12px">Accountants cannot add or change records in a closed month. <b>'+(CLOSEDTO?'Closed up to '+esc(cl)+'.':'No month is closed yet.')+'</b></div><div class="oc-row"><div><label>Close everything up to</label><select id="oc_cm">'+M.map((m,i)=>'<option value="'+(i+1)+'"'+(i+1==mm?' selected':'')+'>'+m+' '+YR+'</option>').join('')+'</select></div><button class="btn au" style="width:auto" onclick="ocClose()">Close month</button>'+clBtn+'</div></div>';
+  const close='<div class="card oc-card"><h3 style="margin-bottom:4px">Close month</h3><div class="note" style="margin-bottom:12px">Closing a month has moved to its own <b>Close Month</b> tab (with the checks). <b>'+(CLOSEDTO?'Closed up to '+esc(cl)+'.':'No month is closed yet.')+'</b> Tick the tab for an accountant under Page access to let them use it.</div><button class="btn au" style="width:auto" onclick="goName(\'Close Month\')">Open Close Month</button></div>';
   const frows=fails.slice(0,14).map(f=>'<tr><td>'+esc(f.day)+'</td><td class="num">'+esc(f.n||0)+(+f.n>=5?' <span class="tag" style="background:#fee2e2;color:var(--bad)">High</span>':'')+'</td><td>'+(f.t?esc(fdt(f.t)):'\u2014')+'</td><td>'+esc(f.em||'')+'</td></tr>');
   const flog='<div class="card oc-card"><h3 style="margin-bottom:4px">Failed logins</h3><div class="note" style="margin-bottom:10px">Wrong-password attempts per day (last 14 days with activity). Many attempts in one day can mean someone is guessing a password.</div>'+(fd?tb(['Date','Attempts','Last attempt','Last email tried'],frows,[1]):'<p class="note">Could not load.</p>')+'</div>';
   const bk='<div class="card oc-card"><h3 style="margin-bottom:4px">Backup</h3><div class="note" style="margin-bottom:12px">Download everything in the database (trips, cash, bank, payments, expenses, salary records, logs, deleted items, users) as one file. Keep it somewhere safe; it contains private business data.</div><button class="btn au" style="width:auto" onclick="ocBackup(this)">Download full backup</button></div>';
@@ -2362,7 +2362,7 @@ window.permSave=function(i){if(!own())return;const x=window._pu[i],def=(x.role==
   need(async()=>{try{await db.collection('users').doc(x.id).set({hide:hide,add:add},{merge:true});lg('Permissions changed',(x.name||x.email||x.id)+' · hidden: '+(hide.join(', ')||'none')+' · added: '+(add.join(', ')||'none'));toast('Saved')}catch(e){alert('Could not save: '+(e.code||e.message))}})};
 /* ---- Controls ---- */
 PAGES['Controls']=function(){
-  $('#view').innerHTML=card('Approval limit','<p class="note" style="margin-bottom:8px">Payments above this amount need approval before they are recorded.</p><div class="oc-row"><div><label>Limit (AED)</label><input id="ct_a" type="number" min="1" value="'+APLV()+'"></div><button class="btn au" onclick="ctSave()">Save limit</button></div>')+card('Month lock','<p class="note" style="margin-bottom:8px">Closed months cannot be changed by admins or accountants. Closing and reopening a month is done in Owner Console.</p><button class="btn g" onclick="ocJump(\'Owner Console\')">Open Owner Console</button>');
+  $('#view').innerHTML=card('Approval limit','<p class="note" style="margin-bottom:8px">Payments above this amount need approval before they are recorded.</p><div class="oc-row"><div><label>Limit (AED)</label><input id="ct_a" type="number" min="1" value="'+APLV()+'"></div><button class="btn au" onclick="ctSave()">Save limit</button></div>')+card('Month lock','<p class="note" style="margin-bottom:8px">Closed months cannot be changed by admins or accountants. Closing and reopening a month is done in the Close Month tab.</p><button class="btn g" onclick="goName(\'Close Month\')">Open Close Month</button>');
 };
 window.ctSave=function(){if(!own())return;const n=+$('#ct_a').value;if(!(n>0))return alert('Enter an amount above 0');need(()=>{const o=APLV();CF.apl=n;window.setAPL&&setAPL(n);lg('Approval limit changed','AED '+o+' to AED '+n);toast('Limit saved');PAGES['Controls']()})};
 /* ---- session tracking + auto sign-out ---- */
@@ -3513,7 +3513,7 @@ window.drvRecentAll=function(){const m={};for(let i=T.length-1;i>=0;i--){const t
 {const _dp=window.drvPayload;window.drvPayload=function(d,u){const p=_dp(d,u),nm=a=>(typeof a=='string'?a:(a&&a.name)||'').trim(),r=window.drvRecentAll()[d]||{};p.veh={vs:(typeof VE!='undefined'?VE:[]).map(nm).filter(Boolean).slice(0,300),ns:(typeof VN!='undefined'?VN:[]).map(nm).filter(Boolean).slice(0,300),v:r.v||'',n:r.n||''};return p}}
 window.drvSyncAll=async function(){try{if(!db||!fbAuth.currentUser||(role!='corp'&&role!='acc')||typeof T=='undefined')return;drvWatch();const sn={docs:window._drvDocs};if(!sn.docs)return;const H=window._drvHash=window._drvHash||{},drv=[];for(const x of sn.docs){const v=x.data();if(!v.name)continue;drv.push({uid:x.id,name:v.name,ph:String(v.phone||'').slice(0,30)});if(DR.indexOf(v.name)<0)continue;const p=drvPayload(v.name,v.username),j=JSON.stringify(p);if(H[x.id]===j)continue;await db.collection('driverapp').doc(x.id).set(Object.assign({},p,{updated:Date.now()}));H[x.id]=j}
 const nm=a=>(typeof a=='string'?a:(a&&a.name)||'').trim(),cm={},pl={};T.slice(-3000).forEach(t=>{const c=String(t.customer||'').trim();if(c&&c!='-'&&t.company!='PERSONAL')cm[c]=t.company||'';[t.from,t.to].forEach(q=>{q=String(q||'').trim();if(q)pl[q]=1})});
-const lk={drivers:drv.sort((p,q)=>p.name<q.name?-1:1),companies:CO.map(nm).filter(Boolean),vs:(typeof VE!='undefined'?VE:[]).map(nm).filter(Boolean).slice(0,300),ns:(typeof VN!='undefined'?VN:[]).map(nm).filter(Boolean).slice(0,300),outs:(typeof DR!='undefined'&&typeof isOut=='function'?DR.filter(isOut):[]).map(n=>({name:String(n),ph:String(((DI[n]||{}).phone)||'').slice(0,30)})),dv:window.drvRecentAll(),customers:Object.keys(cm).slice(0,600).map(c=>({n:c,co:cm[c]})),places:Object.keys(pl).slice(0,500)},j2=JSON.stringify(lk);if(H.__lk!==j2){await db.collection('lookup').doc('dispatch').set(Object.assign({},lk,{updated:Date.now()}));H.__lk=j2}}catch(e){console.warn('driver sync',e.code||e);if(e.code=='permission-denied'&&!window._dsw){window._dsw=1;try{toast('Driver app sync was blocked. Publish the latest Firestore rules.')}catch(_){}}}};
+const lk={drivers:drv.sort((p,q)=>p.name<q.name?-1:1),companies:CO.map(nm).filter(Boolean),vs:(typeof VE!='undefined'?VE:[]).map(nm).filter(Boolean).slice(0,300),ns:(typeof VN!='undefined'?VN:[]).map(nm).filter(Boolean).slice(0,300),outs:(typeof DR!='undefined'&&typeof isOut=='function'?DR.filter(isOut):[]).map(n=>({name:String(n),ph:String(((DI[n]||{}).phone)||'').slice(0,30)})),dv:window.drvRecentAll(),cl:(typeof CLOSEDTO=='string'?CLOSEDTO:''),customers:Object.keys(cm).slice(0,600).map(c=>({n:c,co:cm[c]})),places:Object.keys(pl).slice(0,500)},j2=JSON.stringify(lk);if(H.__lk!==j2){await db.collection('lookup').doc('dispatch').set(Object.assign({},lk,{updated:Date.now()}));H.__lk=j2}}catch(e){console.warn('driver sync',e.code||e);if(e.code=='permission-denied'&&!window._dsw){window._dsw=1;try{toast('Driver app sync was blocked. Publish the latest Firestore rules.')}catch(_){}}}};
 setTimeout(drvSyncAll,8000);setInterval(drvSyncAll,45000);document.addEventListener('visibilitychange',()=>{if(document.hidden)drvSyncAll()});
 /* ===== driver profile extras + driver cash deposit requests (PIN) ===== */
 {const _dp2=window.drvPayload;window.drvPayload=function(d,u){const p=_dp2(d,u),x=DI[d]||{},td=today(),dn=q=>q?Math.round((Date.parse(q)-Date.parse(td))/864e5):null,
@@ -3539,7 +3539,7 @@ p.adv={total:Math.round(ad.reduce((q,a)=>q+(+a.amt||0),0)*100)/100,n:ad.length,i
 const mt=T.filter(t=>t.driver==d),ms=td.slice(0,7);
 const cl=(typeof CLOSEDTO=='string'&&CLOSEDTO)||'',op=mt.filter(t=>String(t.date||'')>=FROM&&(!cl||String(t.date||'')>cl)).sort((q,r)=>String(r.date||'')<String(q.date||'')?-1:String(r.date||'')>String(q.date||'')?1:0),
 cs=t=>t.pm=='Cash'?(t.cs=='Received'?'R':'P'):'';
-p.tc={m:op.length,y:op.length,all:op.length,from:cl?'after '+cl:FROM};
+p.tc={m:op.length,y:op.length,all:op.length,from:cl?'after '+cl:FROM,cl:cl};
 p.done=op.slice(0,120).map(t=>({bill:String(t.bill||''),date:String(t.date||''),customer:String(t.customer||''),fr:String(t.from||''),to:String(t.to||''),pm:String(t.pm||''),cs:cs(t),amt:t.pm=='Cash'?(+cashT(t)||0):0,rcv:t.pm=='Cash'?(+rcvd(t)||0):0,pend:t.pm=='Cash'?(+pendA(t)||0):0,ch:+t.charge||0,fu:+t.fuel||0,sl:+t.salik||0,pk:+t.parking||0}))}catch(e){console.warn('driver payload v5',e)}
 return p}}
 window.DEP=[];window._depBusy=0;
@@ -3643,6 +3643,7 @@ function scan(){
   grp(PY,p=>+p.amt>0?[n(p.inv),p.date,+p.amt,n(p.mode),n(p.tx)].join('|'):'').forEach(([g,M])=>add('pay','A'+g,'Payment received '+M.length+' times (same invoice, date, amount)',M.map(pr),mx(M),'r'));
   return out}
 const doneMap=()=>{const m={};(typeof DBI!='undefined'?DBI:[]).filter(x=>!x.off).forEach(x=>{if(!m[x.k]||(x._ts||0)>=(m[x.k]._ts||0))m[x.k]=x});return m};
+window.dblScan=scan;window.dblDone=doneMap;
 window.dblV=function(){
   if(!window._schLoaded){try{schListen()}catch(e){}setTimeout(()=>{const t=document.getElementById('ttl');if(window._schLoaded&&t&&t.textContent=='Double Entry Check')window.dblV()},1800)}
   const all=scan(),dm=doneMap(),cut=S.d?new Date(Date.now()-S.d*864e5).toISOString().slice(0,10):'';
@@ -4877,5 +4878,157 @@ setInterval(()=>{
   UN=db.collection('vissues').where('status','==','open').onSnapshot(sn=>{const old=new Set(L.map(i=>i.uid+i.at));L=sn.docs.map(d=>d.data()).sort((a,b)=>a.at-b.at);L.forEach(i=>{if(first||!old.has(i.uid+i.at))toast(i.driver+' reported: '+i.reason)});first=false;draw()},e=>{console.warn('vissues',e.code);setTimeout(()=>{UN=null},30000)});
 },3000);
 })();
+/* ===== Close Month tab (checks 1 to 4) ===== */
+(function(){
+const TAB='Close Month',FROMD='2026-11-01';
+const X=window._cmx=window._cmx||{m:0,busy:'',blobs:{},sb:'',err:''};
+const p2=n=>String(n).padStart(2,'0');
+const MN=m=>['January','February','March','April','May','June','July','August','September','October','November','December'][m-1];
+const mFirst=m=>YR+'-'+p2(m)+'-01';
+const mLast=m=>YR+'-'+p2(m)+'-'+p2(new Date(YR,m,0).getDate());
+const mEnd=m=>YR+'-'+p2(m)+'-31';
+const ymOf=m=>YR+'-'+p2(m);
+const inM=(d,m)=>{d=String(d||'').slice(0,10);return d>=mFirst(m)&&d<=mLast(m)};
+const closed=()=>typeof CLOSEDTO=='string'?CLOSEDTO:'';
+const C=()=>window.CMC||(window.CMC={});
+const num=v=>Math.round((+v||0)*100)/100;
+const dm=d=>{try{return dmy(d)}catch(e){return d}};
+const who=()=>{try{return BY()}catch(e){return role=='corp'?'Admin':'Accountant'}};
+const allowed=()=>role=='corp'||role=='acc';
+const rangeStart=()=>{const c=closed();if(!c)return FROMD;const y=+c.slice(0,4),m=+c.slice(5,7);return m>=12?(y+1)+'-01-01':y+'-'+p2(m+1)+'-01'};
+const avail=()=>{const out=[],td=today(),cl=closed();for(let m=1;m<=12;m++){if(mLast(m)>=td)break;if(cl&&mEnd(m)<=cl)continue;out.push(m)}return out};
+const sel=()=>{const a=avail();if(!a.length)return 0;if(X.m&&a.includes(X.m))return X.m;const c=C();if(c.ym&&!c.closed){const m=+String(c.ym).slice(5,7);if(a.includes(m))return m}return closed()?a[0]:a[a.length-1]};
+const ensure=m=>{if(C().ym!==ymOf(m))window.CMC={ym:ymOf(m)}};
+const st=k=>C().ym===ymOf(sel())?(C()[k]||null):null;
+const PDFK={c1:1,c3:1,c4:1};
+const done=k=>{const s=st(k);return !!(s&&s.ok&&(!PDFK[k]||s.drv))};
+const stage=k=>done(k)?'done':({c1:1,c2:2,c3:3,c4:4}[k]==1||done('c'+({c1:1,c2:2,c3:3,c4:4}[k]-1))?'ready':'locked');
+
+/* ---------- live checks ---------- */
+function v1(m){const a=rangeStart(),b=mLast(m),tr=T.filter(t=>inM(t.date,m)),load=!!window._schLoaded;
+  const open=load?(window.SCH||[]).filter(s=>s.date>=a&&s.date<=b&&s.status!='posted').sort((p,q)=>String(p.date)<String(q.date)?-1:1):[];
+  return{tr,load,open,tot:num(tr.reduce((s,t)=>s+(+amt(t)||0),0))}}
+function v2(m){if(!window._schLoaded||typeof dblScan!='function')return null;try{const D=dblDone(),a=rangeStart(),b=mLast(m);return dblScan().filter(i=>!D[i.k]&&(!i.date||(i.date>=a&&i.date<=b)))}catch(e){console.error(e);return null}}
+function v3(m){try{const cov=new Set();PAY.filter(p=>p.ci).forEach(p=>(p.bills||[]).forEach(b=>cov.add(String(b))));const tr=T.filter(t=>inM(t.date,m)&&(+amt(t)||0)>0);const all={},miss={};
+  tr.forEach(t=>{const k=pk(t),o=all[k]=all[k]||{k,n:pn(t),p:isP(t),c:0,a:0};o.c++;o.a+=+amt(t)||0;if(t.paid||cov.has(String(t.bill)))return;const q=miss[k]=miss[k]||{k,n:pn(t),p:isP(t),c:0,a:0};q.c++;q.a+=+amt(t)||0});
+  const pend=PAY.filter(p=>p.ci&&ciBal(p)>0).sort((x,y)=>String(x.date)<String(y.date)?-1:1);
+  return{parties:Object.keys(all).length,miss:Object.values(miss).sort((x,y)=>y.a-x.a),pend,pendTot:num(pend.reduce((s,p)=>s+ciBal(p),0))}}catch(e){console.error(e);return null}}
+function v4(m){const end=mLast(m),a=mFirst(m);
+  const pend=BL.filter(x=>x.pc&&(!x.date||x.date<=end)),scr=BL.filter(x=>x.scr&&(!x.date||x.date<=end)),
+  sal=(typeof salPend=='function'?salPend():[]).filter(p=>p.m<=m),
+  imp=BL.some(x=>(x.sk||x.stm)&&x.date>=a&&x.date<=end),
+  sys=num(BL.filter(x=>!x.pc&&(!x.date||x.date<=end)).reduce((s,x)=>s+(x.k=='in'?+x.amt:-x.amt),0)),
+  sb=String(X.sb).trim()===''?null:num(X.sb),diff=sb==null?null:num(sb-sys);
+  return{pend,scr,sal,imp,sys,sb,diff,ok:!pend.length&&!scr.length&&!sal.length&&imp&&sb!=null&&Math.abs(diff)<0.005}}
+
+/* ---------- PDFs ---------- */
+function billsPdf(m){const r=T.filter(t=>inM(t.date,m)).sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:(+x.bill||0)-(+y.bill||0)),h={halign:'right'},cr=t=>{try{return cpRef(t)}catch(e){return ''}},rt=t=>{try{return route(t)}catch(e){return [t.from,t.to].filter(Boolean).join(' to ')}},tot=r.reduce((s,t)=>s+(+amt(t)||0),0);
+  const d=pdfBase('Bills of '+MN(m)+' '+YR,['All bills dated '+dm(mFirst(m))+' to '+dm(mLast(m))+'    Bills: '+r.length+'    Total: AED '+fmt(tot)],{land:1,pre:'BIL'});
+  pdfTable(d,['Bill','Date','Company','Customer','Driver','Vehicle no.','Route','Amount','Status','Payment'],r.map(t=>[t.bill+cr(t),t.date,t.company||'',t.customer||'',t.driver||'',t.vehicle||'',rt(t),fmt(+amt(t)||0),t.paid?'Paid':'Not paid',t.pm=='Cash'?'Cash '+(t.cs=='Received'?'received':'pending'):t.pm||'-']),{fs:7,cs:{7:h}});
+  pdfSum(d,[['Total amount (AED)',fmt(tot)]]);pdfSign(d);return d}
+function invPdf(m){const v=v3(m),r=v.pend,h={halign:'right'};
+  const d=pdfBase('Invoices pending collection',['Sent for collection and not yet fully received    Invoices: '+r.length+'    Balance: AED '+fmt(v.pendTot)+'    As on '+dm(today())+'    Month closing: '+MN(m)+' '+YR],{land:1,pre:'INV'});
+  pdfTable(d,['Invoice no.','Party','Sent on','Invoice amount','Received','Balance'],r.map(p=>[String(p.no),p.party||'',p.date||'',fmt(+p.amt||0),fmt(ciPaid(p)),fmt(ciBal(p))]),{fs:8,cs:{3:h,4:h,5:h}});
+  pdfSum(d,[['Total pending (AED)',fmt(v.pendTot)]]);pdfSign(d);return d}
+function bankPdf(m){const a=mFirst(m),b=mLast(m),v=v4(m),h={halign:'right'};
+  const open=num(BL.filter(x=>!x.pc&&x.date&&x.date<a).reduce((s,x)=>s+(x.k=='in'?+x.amt:-x.amt),0));
+  const rows=BL.filter(x=>!x.pc&&x.date>=a&&x.date<=b).sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:(x.ts||0)-(y.ts||0));let run=open,ci=0,co=0;
+  const body=rows.map(x=>{const i=x.k=='in';run=num(run+(i?+x.amt:-x.amt));if(i)ci+=+x.amt;else co+=+x.amt;return[x.date,x.src||'',x.ref||'',x.note||'',x.by||'',i?fmt(+x.amt):'',i?'':fmt(+x.amt),fmt(run)]});
+  const d=pdfBase('Bank statement - '+MN(m)+' '+YR,['System bank statement    Opening: AED '+fmt(open)+'    Credits: AED '+fmt(ci)+'    Debits: AED '+fmt(co)+'    Closing: AED '+fmt(run),'Closing balance per bank statement: AED '+fmt(v.sb)+'    Difference: AED '+fmt(v.diff)],{land:1,pre:'BNK'});
+  pdfTable(d,['Date','Particulars','Txn ID','Details','By','Credit','Debit','Balance'],body,{fs:7.5,cs:{5:h,6:h,7:h}});
+  pdfSum(d,[['Closing balance (AED)',fmt(run)]]);pdfSign(d);return d}
+
+/* ---------- delivery: download + Drive ---------- */
+async function toDrive(k){const b=X.blobs[k];if(!b)throw new Error('The PDF is no longer in memory. Use "Create PDF again".');
+  await dvCall({a:'up',name:b.name,mime:'application/pdf',data:await dvB64(b.blob),path:[(typeof DVN!='undefined'&&DVN[b.ty])||'Other',''+YR,p2(b.m)+' '+M[b.m-1]]})}
+function makePdf(k,m,mk,name,ty){const d=mk(m);d._dvHold=1;pdfSave(d,name);X.blobs[k]={blob:d.output('blob'),name:name+'.pdf',ty,m}}
+const PDFS={c1:[billsPdf,'Bills_%Y_month_close','bills'],c3:[invPdf,'Pending_invoices_%Y_month_close','inv'],c4:[bankPdf,'Bank_statement_%Y_month_close','bank']};
+async function deliver(k,m,fresh){const P=PDFS[k],nm=P[1].replace('%Y',ymOf(m));
+  if(fresh||!X.blobs[k])makePdf(k,m,P[0],nm,P[2]);
+  try{await toDrive(k);const s=C()[k];s.drv=1;s.dat=Date.now();save();X.err=''}catch(e){X.err=k+'|'+(e.message||e);alert('The PDF was downloaded to this computer, but saving to Drive failed:\n\n'+(e.message||e)+'\n\nThis check stays open. Use "Save to Drive again" after fixing it.')}}
+
+/* ---------- actions ---------- */
+function blockers(k,m){
+  if(k=='c1'){const v=v1(m);if(!v.load)return['Driver app trips are still loading. Wait a moment.'];if(v.open.length)return[v.open.length+' scheduled trip(s) are not entered in the Trip Sheet yet.']}
+  if(k=='c2'){const v=v2(m);if(v==null)return['The double entry scan is still loading.'];if(v.length)return[v.length+' possible double entries are still open.']}
+  if(k=='c3'){const v=v3(m);if(!v)return['Could not read the invoices.'];if(v.miss.length)return[v.miss.length+' company / customer(s) still need an invoice sent for collection.']}
+  if(k=='c4'){const v=v4(m);if(!v.ok)return['The bank checks are not complete.']}
+  return[]}
+window.cmGo=function(k){if(!allowed())return;const m=sel();if(!m)return;const e=blockers(k,m);if(e.length)return alert(e.join('\n'));
+  needAcc(async()=>{ensure(m);X.busy=k;draw();
+    try{const e2=blockers(k,m);if(e2.length){alert(e2.join('\n'));return}
+      const c=C();
+      if(PDFK[k]){const P=PDFS[k];try{makePdf(k,m,P[0],P[1].replace('%Y',ymOf(m)),P[2])}catch(er){console.error(er);alert('The PDF could not be created: '+(er.message||er));return}
+        c[k]={ok:1,by:who(),at:Date.now(),drv:0};if(k=='c4'){const v=v4(m);c[k].sb=v.sb;c[k].sys=v.sys}
+        lg('Month close check',MN(m)+' '+YR+' · '+k.slice(1)+' confirmed');save();await deliver(k,m,0)}
+      else{c[k]={ok:1,by:who(),at:Date.now()};lg('Month close check',MN(m)+' '+YR+' · '+k.slice(1)+' confirmed');save()}
+    }finally{X.busy='';draw()}})};
+window.cmRetry=function(k,fresh){if(!allowed())return;const m=sel(),s=st(k);if(!s||!s.ok)return;X.busy=k;draw();deliver(k,m,!!fresh).finally(()=>{X.busy='';draw()})};
+window.cmUndo=function(k){if(!allowed())return;const ord=['c1','c2','c3','c4'],i=ord.indexOf(k);needAcc(()=>{const c=C();ord.slice(i).forEach(q=>delete c[q]);lg('Month close check reopened',MN(sel())+' '+YR+' · from check '+(i+1));save();draw()})};
+window.cmMonth=function(v){X.m=+v;X.sb='';draw()};
+window.cmSb=function(v){X.sb=v;draw()};
+window.cmOpen=function(tab,key){try{if(tab=='Double Entry Check'){window._dbS=window._dbS||{};window._dbS.d=0;window._dbS.t='open';window._dbS.f=''}goName(tab);if(key&&tab=='Collections'){DQ.k=key;duesV()}}catch(e){console.error(e)}};
+window.cmClose=function(){if(!allowed())return;const m=sel();if(!m)return;
+  if(!['c1','c2','c3','c4'].every(done))return alert('Complete every check first.');
+  const e=['c2','c3','c4'].map(k=>blockers(k,m)).flat();if(e.length){['c2','c3','c4'].forEach(k=>{if(blockers(k,m).length)delete C()[k]});save();draw();return alert('Something changed after a check was ticked:\n\n'+e.join('\n')+'\n\nThat check was reopened.')}
+  if(!confirm('Close '+MN(m)+' '+YR+' and every earlier month?\n\nThe accountant will not be able to add or change records in these months. Drivers and dispatchers will no longer see their completed trips.'))return;
+  needAcc(()=>{CLOSEDTO=mEnd(m);CFG_CT=true;const c=C();c.ym=ymOf(m);c.closed={by:who(),at:Date.now()};lg('Month closed',MN(m)+' '+YR+' and earlier are now locked (all checks done)');save();try{drvSyncAll()}catch(er){}toast(MN(m)+' closed');X.m=0;X.sb='';draw()})};
+window.cmReopen=function(){if(role!='corp')return alert('Only the admin can reopen a month.');
+  need(()=>{const c=closed();if(!c)return;const y=c.slice(0,4),m=+c.slice(5,7),nm=M[m-1]+' '+y;if(!confirm('Reopen '+nm+'? Records in that month can be changed again, and the Driver App shows its trips again.'))return;
+    CLOSEDTO=m>1?y+'-'+p2(m-1)+'-31':'';CFG_CT=true;window.CMC={};lg('Month reopened',nm+' was reopened');save();try{drvSyncAll()}catch(er){}toast(nm+' reopened');X.m=0;draw()})};
+
+/* ---------- screen ---------- */
+const tag=(t,c)=>'<span class="tag '+(c||'')+'" style="margin-left:6px">'+t+'</span>';
+const ok=(b,t)=>'<div style="margin:4px 0">'+(b?'<b style="color:var(--ok,#16a34a)">&#10003;</b> ':'<b style="color:var(--bad,#dc2626)">&#10007;</b> ')+t+'</div>';
+function head(n,t,k,sub){const s=stage(k),dn=done(k),x=st(k);
+  return '<div class="top" style="margin-bottom:8px"><div><h3 style="margin-bottom:2px">'+n+'. '+t+(dn?tag('Done','paid'):s=='locked'?tag('Locked'):tag('To do','unp'))+(x&&x.ok&&PDFK[k]&&!x.drv?tag('Drive pending','unp'):'')+'</h3><div class="note">'+sub+'</div></div></div>'+(x&&x.ok?'<div class="note" style="margin-bottom:8px">Confirmed by <b>'+esc(x.by||'')+'</b> on '+esc(new Date(x.at||0).toLocaleString('en-GB'))+(PDFK[k]?(x.drv?' · PDF saved to this computer and to Drive':' · PDF downloaded, Drive upload still pending'):'')+'</div>':'')}
+function foot(k,m,blk,label){const s=stage(k),x=st(k),b=X.busy==k;
+  if(s=='locked')return '<div class="note">Complete the previous check first.</div>';
+  if(done(k))return '<button class="btn g" onclick="cmUndo(\''+k+'\')">Reopen this check</button>';
+  if(x&&x.ok&&PDFK[k]&&!x.drv)return '<button class="btn au" '+(b?'disabled':'')+' onclick="cmRetry(\''+k+'\',0)">Save to Drive again</button> <button class="btn g" '+(b?'disabled':'')+' onclick="cmRetry(\''+k+'\',1)">Create PDF again</button> <button class="btn g" onclick="cmUndo(\''+k+'\')">Reopen this check</button>'+(X.err.indexOf(k+'|')==0?'<div class="note" style="color:var(--bad,#dc2626);margin-top:6px">'+esc(X.err.slice(3))+'</div>':'');
+  return '<button class="btn au" '+(blk||b?'disabled':'')+' onclick="cmGo(\''+k+'\')">'+(b?'Working\u2026':label)+'</button>'}
+function body1(m){const v=v1(m);
+  return ok(v.tr.length>0,'Bills in the Trip Sheet for '+MN(m)+': <b>'+v.tr.length+'</b> · AED '+fmt(v.tot))+
+  ok(v.load&&!v.open.length,v.load?'Driver app trips from '+dm(rangeStart())+' to '+dm(mLast(m))+' not yet entered in the Trip Sheet: <b>'+v.open.length+'</b>':'Driver app trips are loading\u2026')+
+  (v.open.length?'<div class="note" style="margin:4px 0 8px">'+v.open.slice(0,10).map(s=>esc(s.date)+' · '+esc(s.customer||'')+' · '+esc(s.driver||'no driver')+' · '+esc(s.status)).join('<br>')+(v.open.length>10?'<br>+ '+(v.open.length-10)+' more (Scheduled Trips tab)':'')+'</div>':'')}
+function body2(m){const v=v2(m);if(v==null)return '<div class="note">Loading the double entry scan\u2026</div>';
+  return ok(!v.length,'Possible double entries still open (not checked or ignored): <b>'+v.length+'</b>')+(v.length?'<div class="note" style="margin:4px 0 8px">'+v.slice(0,8).map(i=>esc(i.title)).join('<br>')+(v.length>8?'<br>+ '+(v.length-8)+' more':'')+'</div><button class="btn g" onclick="cmOpen(\'Double Entry Check\')">Open Double Entry Check</button> ':'')}
+function body3(m){const v=v3(m);if(!v)return '<div class="note">Could not read the Collections data.</div>';
+  return ok(!v.miss.length,'Companies / customers with trips in '+MN(m)+': <b>'+v.parties+'</b> · still without an invoice sent for collection: <b>'+v.miss.length+'</b>')+
+  (v.miss.length?'<table style="width:100%;margin:6px 0 8px"><tr><th align="left">Party</th><th>Bills</th><th align="right">Amount</th><th></th></tr>'+v.miss.map(q=>'<tr><td>'+esc(q.n)+' <span class="note">'+(q.p?'customer':'company')+'</span></td><td align="center">'+q.c+'</td><td align="right">'+fmt(q.a)+'</td><td align="right"><button class="btn au" data-k="'+esc(q.k)+'" onclick="cmOpen(\'Collections\',this.dataset.k)">Create invoice</button></td></tr>').join('')+'</table>':'')+
+  '<div class="note" style="margin-top:6px">Invoices sent for collection and not yet fully received: <b>'+v.pend.length+'</b> · AED '+fmt(v.pendTot)+' (these go into the PDF)</div>'}
+function v4body(m){const v=v4(m);
+  return ok(!v.pend.length,'Bank entries still awaiting a transaction ID (UTR): <b>'+v.pend.length+'</b>'+(v.pend.length?'<div class="note">'+v.pend.slice(0,6).map(x=>esc(x.date)+' · '+esc(x.src||'')+' · AED '+fmt(+x.amt)).join('<br>')+(v.pend.length>6?'<br>+ '+(v.pend.length-6)+' more':'')+'</div>':''))+
+  ok(!v.sal.length,'Salary transfers initiated but not yet completed in the Bank tab: <b>'+v.sal.length+'</b>')+
+  ok(!v.scr.length,'Bank rows waiting in Scrutiny: <b>'+v.scr.length+'</b>')+
+  ok(v.imp,'Bank statement imported for '+MN(m)+' (rows matched from the statement)')+
+  '<div class="row" style="margin:8px 0;align-items:end"><div><label>Closing balance on the bank statement at '+dm(mLast(m))+' (AED)</label><input id="cm_sb" type="number" step="0.01" value="'+esc(X.sb)+'" oninput="cmSb(this.value)"></div><div><label>System bank balance at '+dm(mLast(m))+'</label><div style="padding:8px 0"><b>AED '+fmt(v.sys)+'</b></div></div></div>'+
+  ok(v.sb!=null&&Math.abs(v.diff)<0.005,v.sb==null?'Enter the statement closing balance to compare':'Difference: <b>AED '+fmt(v.diff)+'</b>')+
+  '<button class="btn g" onclick="cmOpen(\'Bank\')">Open Bank tab (import statement, confirm UTRs)</button>'}
+function body4(m){return '<div id="cm_v4">'+v4body(m)+'</div>'}
+function draw(){const t=document.getElementById('ttl');if(!t||t.textContent!=TAB)return;const a=document.activeElement,keep=a&&a.id=='cm_sb';window.cmV();if(keep){const i=document.getElementById('cm_sb');if(i){i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(e){}}}}
+window.cmV=function(){
+  if(!allowed()){$('#view').innerHTML='<div class="card"><h3>Close month</h3><p class="note">Only the admin or an accountant given this tab can use it.</p></div>';return}
+  if(!window._schLoaded){try{schListen()}catch(e){}setTimeout(()=>{if(window._schLoaded)draw()},1800)}
+  const m=sel(),cl=closed(),clT=cl?M[+cl.slice(5,7)-1]+' '+cl.slice(0,4):'';
+  let h='<div class="card"><h3 style="margin-bottom:4px">Close month</h3><div class="note" style="margin-bottom:10px">Complete every check in order. Each check asks for your own sign-in password, and the checks with a PDF download it to this computer and save it to Drive automatically. '+(cl?'<b>Closed up to '+esc(clT)+'.</b>':'<b>No month is closed yet.</b>')+'</div>';
+  if(!m)h+='<div class="note">No month is ready to close. A month can be closed only after it has ended.</div>'+(cl&&role=='corp'?'<div style="margin-top:10px"><button class="btn g" onclick="cmReopen()">Reopen last closed month</button></div>':'')+'</div>';
+  else{h+='<div class="row" style="align-items:end"><div><label>Month to close</label><select onchange="cmMonth(this.value)">'+avail().map(i=>'<option value="'+i+'"'+(i==m?' selected':'')+'>'+MN(i)+' '+YR+'</option>').join('')+'</select></div>'+(cl&&role=='corp'?'<div><button class="btn g" onclick="cmReopen()">Reopen last closed month</button></div>':'')+'</div><div class="note" style="margin-top:8px">Closing '+MN(m)+' also locks every earlier month.</div></div>';
+    const cd=(k,n,t,sub,b,f)=>'<div class="card" style="'+(stage(k)=='locked'?'opacity:.55':'')+'">'+head(n,t,k,sub)+(stage(k)=='locked'?'':b)+'<div style="margin-top:10px">'+f+'</div></div>';
+    h+=cd('c1',1,'All trips entered','Every trip of '+MN(m)+' is entered in the Trip Sheet. After you confirm, one PDF of all the month\u2019s bills is downloaded and saved to Drive.',body1(m),foot('c1',m,blockers('c1',m).length,'Yes, all trips are entered \u00b7 confirm with password'));
+    h+=cd('c2',2,'No double entries pending','Every possible double entry up to the end of '+MN(m)+' is checked or ignored in Double Entry Check.',body2(m),foot('c2',m,blockers('c2',m).length,'Confirm no double entries \u00b7 password'));
+    h+=cd('c3',3,'Invoices generated and sent for collection','Every company and customer with trips in '+MN(m)+' has an invoice sent for collection. A PDF of the pending invoices is then downloaded and saved to Drive.',body3(m),foot('c3',m,blockers('c3',m).length,'Confirm invoices \u00b7 password'));
+    h+=cd('c4',4,'Bank tallied','No pending bank entries, the bank statement is imported and its closing balance equals the system balance. The system bank statement PDF is then downloaded and saved to Drive.',body4(m),foot('c4',m,blockers('c4',m).length,'Confirm bank tallied \u00b7 password'));
+    h+='<div class="card" style="opacity:.6"><h3 style="margin-bottom:2px">5. Adnoc and Salik wallets tally</h3><div class="note">Not added yet. It will be added here next.</div></div>';
+    const all=['c1','c2','c3','c4'].every(done);
+    h+='<div class="card"><h3 style="margin-bottom:4px">Close '+MN(m)+' '+YR+'</h3><div class="note" style="margin-bottom:10px">The accountant will not be able to add or change records dated in '+MN(m)+' or any earlier month. Admin changes there need an extra confirmation and are logged. In the Driver App the completed trips of closed months are hidden.</div><button class="btn au" '+(all?'':'disabled')+' onclick="cmClose()">Close '+MN(m)+' \u00b7 password</button>'+(all?'':' <span class="note">Complete all checks above first.</span>')+'</div>'}
+  $('#view').innerHTML=h};
+try{IC[TAB]='<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'}catch(e){}
+['corp'].forEach(r=>{const a=NAV[r];if(a.indexOf(TAB)<0){const i=a.indexOf('Double Entry Check');a.splice(i<0?a.length:i+1,0,TAB)}const z=window.NAV0&&NAV0[r];if(z&&z.indexOf(TAB)<0){const j=z.indexOf('Double Entry Check');z.splice(j<0?z.length:j+1,0,TAB)}});
+const _own=window.ownerNav;window.ownerNav=function(){try{if(window.NAV0&&NAV0.corp.indexOf(TAB)<0){const j=NAV0.corp.indexOf('Double Entry Check');NAV0.corp.splice(j<0?NAV0.corp.length:j+1,0,TAB)}}catch(e){}return _own&&_own.apply(this,arguments)};
+/* Driver App: salary log for the driver (month, status and dates only, no amounts) */
+{const _p=window.drvPayload;window.drvPayload=function(d,u){const p=_p(d,u);try{const sl=Object.keys(SAL).filter(k=>k.slice(0,k.lastIndexOf('|'))==d).map(k=>{const s=SAL[k]||{};return{m:+k.slice(k.lastIndexOf('|')+1),y:YR,st:s.status||'',i:s.ini||'',pd:s.pdate||''}}).filter(x=>x.st).sort((a,b)=>b.m-a.m).slice(0,6);p.details=Object.assign({},p.details||{},{sal:sl})}catch(e){console.warn('salary log',e)}return p}}
+})();
+
 </script>
 </body></html>
