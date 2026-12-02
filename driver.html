@@ -1080,7 +1080,7 @@ function openDone(id){
   $('#dt').textContent=unl?'Correct amounts':(s.status=='completed'?'Edit trip':'Complete trip');
   $('#dgb').innerHTML=tripBox(s)+
   '<div class="card">'+(unl?'<div class="note" style="margin-top:0">The office approved your correction. Update the amounts and save. This can be done only once per approval.</div>':'')+
-  '<label id="d_bl" style="margin-top:0">Bill number</label><input id="d_b" inputmode="numeric" maxlength="12" autocomplete="off"'+(ro?' readonly':'')+' value="'+esc((s.copy?s.cbill:s.bill)||'')+'">'+
+  '<label id="d_bl" style="margin-top:0">Bill number</label><input id="d_b" inputmode="numeric" maxlength="5" placeholder="5 digits" autocomplete="off"'+(ro?' readonly':'')+' value="'+esc((s.copy?s.cbill:s.bill)||'')+'">'+
   '<div class="sub" id="d_cn">Enter only your copy bill number. '+esc(s.pdrv||'The other driver')+' enters the original bill number and the full charge.</div>'+
   (s.cpr=='o'?'<div class="sub">Enter the original bill number and the full charge. It is linked to the copy bill of '+esc(s.pdrv||'')+' automatically.</div>':'')+
   '<label>Vehicle number'+REQ+'</label>'+selList('d_v',myVs(),s.veh||((D&&D.veh)||{}).v||'','Select vehicle number',ro,ro)+''+
@@ -1112,24 +1112,34 @@ async function saveDone(){
     try{await db.collection('schedule').doc(DN.id).update(Object.assign({},am,{lk:lk,flag:'',edAt:Date.now()}));dlog('correct',[{id:s.id,before:s,after:Object.assign({},s,am)}]);$('#dlg').classList.add('hide');paint()}
     catch(e){E(e.code=='permission-denied'?'Not allowed. The correction may no longer be approved.':'Could not save. Check your connection.');$('#d_s').disabled=false}return}
   const b=$('#d_b').value.trim(),co=DN.cat=='Company';
-  if(!/^\d{1,12}$/.test(b))return E('Enter the '+(DN.copy?'copy ':'')+'bill number (digits only).');
+  if(!/^\d{5}$/.test(b))return E('The '+(DN.copy?'copy ':'')+'bill number must be exactly 5 digits (numbers only).');
+  const prevB=String((DN.copy?s.cbill:s.bill)||''),usedOwn=SCHD.some(x=>x.id!=DN.id&&(String(x.bill||'')==b||String(x.cbill||'')==b))||((D&&D.done)||[]).some(t=>String(t.bill)==b&&prevB!=b);
+  if(usedOwn)return E('Bill '+b+' is already used on another trip. Each bill number can be entered only once.');
   const vh=$('#d_v').value.trim(),vn=$('#d_vn').value.trim();
   if(!vh)return E('Select the vehicle number from the list.');if(!vn)return E('Select the vehicle name from the list.');if(vh!==s.veh&&myVs().indexOf(vh)<0)return E('Select the vehicle number from the list.');if(vn!==s.vname&&myNs().indexOf(vn)<0)return E('Select the vehicle name from the list.');if(vh.length>40||vn.length>40)return E('Vehicle number or name is too long.');
   if(!co){if(DN.paid===null)return E('Select Paid or Not paid.');if(DN.paid&&!DN.pm)return E('Select Cash or Bank.')}
   const linked=DN.copy&&(s.obill||(s.copy&&s.cwait===false&&s.bill)),u={status:'completed',bill:DN.copy?(linked?String(linked):''):b,cbill:DN.copy?b:'',copy:!!DN.copy,cwait:!!DN.copy&&!linked,veh:vh,vname:vn,lk:lk,paid:co?false:DN.paid,pm:(!co&&DN.paid)?DN.pm:'',doneAt:Date.now()};
   $('#d_s').disabled=true;
+  const rg=db.collection('billreg'),bt=db.batch();
+  try{const g=await rg.doc(b).get();
+    if(g.exists&&g.data().trip!=DN.id){$('#d_s').disabled=false;return E('Bill '+b+' is already entered by another trip. Each bill number can be entered only once.')}
+    if(!g.exists)bt.set(rg.doc(b),{uid:EU,trip:DN.id,at:Date.now()});
+    if(prevB&&prevB!=b&&/^\d{1,12}$/.test(prevB)){try{const o=await rg.doc(prevB).get();if(o.exists&&o.data().trip==DN.id)bt.delete(rg.doc(prevB))}catch(e){}}
+  }catch(e){$('#d_s').disabled=false;return E('Could not check the bill number. Check your connection.')}
   try{const own=db.collection('schedule').doc(DN.id),log=[{id:DN.id,before:s,after:Object.assign({},s,u,am)}];Object.assign(u,am);
     if(s.cpr=='o'&&s.pid){
       /* original bill: hand the number to the copy bill driver's trip in the same save */
       const pref=db.collection('schedule').doc(s.pid);let p=null;
       try{const g=await pref.get();p=g.exists?g.data():null}catch(e){if(e.code!='permission-denied')throw e}
-      const bt=db.batch();bt.update(own,u);
+      bt.update(own,u);
       if(p&&p.puid==EU&&p.status!='posted'){const w={obill:b};if(p.status=='completed'){w.bill=b;w.cwait=false}bt.update(pref,w);log.push({id:s.pid,before:p,after:Object.assign({},p,w)})}
       await bt.commit()}
-    else await own.update(u);
+    else{bt.update(own,u);await bt.commit()}
     dlog('done',log);
     if(s.status=='started')vsay('Trip completed, thank you');$('#dlg').classList.add('hide');paint()}
-  catch(e){E(e.code=='permission-denied'?'Not allowed. This trip may already be verified, or the office must update the Firestore rules.':'Could not save. Check your connection.');$('#d_s').disabled=false}
+  catch(e){let m=e.code=='permission-denied'?'Not allowed. This trip may already be verified, or the office must update the Firestore rules.':'Could not save. Check your connection.';
+    if(e.code=='permission-denied'){try{const q=await rg.doc(b).get();if(q.exists&&q.data().trip!=DN.id)m='Bill '+b+' was just entered by another trip. Each bill number can be entered only once.'}catch(x){}}
+    E(m);$('#d_s').disabled=false}
 }
 
 /* ---------- advance OTP approvals ---------- */

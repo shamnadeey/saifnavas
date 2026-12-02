@@ -1026,7 +1026,7 @@ const FB_CFG={apiKey:"AIzaSyDjIdRU9ZheXDQYmE-8onjE3Vow_cX7t44",authDomain:"saifn
 let fbAuth=null,db=null;if(FBOK){firebase.initializeApp(FB_CFG);fbAuth=firebase.auth();db=firebase.firestore();try{db.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}try{fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)}catch(e){}window.LOGLIM=400;window.RM_T={};window.RM=(c,sn)=>{const n=sn.docChanges().length,o=RM_T[c]=RM_T[c]||{server:0,cache:0,cold:0,fs:0};o[sn.metadata.fromCache?'cache':'server']+=n;if(!sn.metadata.fromCache&&!o.fs){o.fs=1;o.cold=sn.size}};document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&(e.key=='M'||e.key=='m')){e.preventDefault();let t=0,c=0,cd=0,l=[];for(const k in RM_T){t+=RM_T[k].server;cd+=RM_T[k].cold||0;c+=RM_T[k].cache;l.push(k+': server '+RM_T[k].server+' / cache '+RM_T[k].cache+' / full-load '+(RM_T[k].cold||0))}alert('Offline cache: '+window.__persist+'\nProtocol: '+location.protocol+'\nDocs in first full load (billed again each time the app was closed 30+ min): '+cd+'\nBilled reads this session: '+t+'\nFree (cache) reads: '+c+'\n\n'+l.join('\n'))}});window.readMeter=()=>{console.table(RM_T);console.log('offline cache:',window.__persist);return RM_T};try{db.enablePersistence({synchronizeTabs:true}).then(()=>{window.__persist='ON'}).catch(e=>{window.__persist='FAILED: '+(e&&e.code);console.warn('Firestore offline cache is NOT active:',e&&e.code)})}catch(e){window.__persist='FAILED'}try{if(localStorage.getItem('sn_maint')==='1')db.disableNetwork().catch(()=>{})}catch(e){}}
 const OWNER_UID='jbpMG80Yh7bjUzS5SxAp9Le47q93';let BOTH=false,USERN='',SYNC={},unsubs=[],pushT=null,LOADED=false,STARTED=false,rfT=null;
 const sj=o=>JSON.stringify(o,(k,v)=>v&&typeof v=='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
-const APR=[],CCK=[],CHQ=[],PTN=[],PWD=[],CDOC={},WAL={adnoc:{base:0,ent:[]},salik:{base:0,ent:[]}};let CLOSEDTO='',CFG_CT=false,PEND=0,LASTSYNC=0;const COLS=()=>({trips:T,cash:CL,bank:BL,expenses:EXP,payments:PAY,loans:LN,loanpay:LP,advances:ADV,fines:FIN,errors:ERR,logs:LOG,approvals:APR,cashchecks:CCK}),NEWF={expenses:1,loanpay:1,errors:1,logs:1,approvals:1,cashchecks:1};
+const APR=[],CCK=[],DBI=[],CHQ=[],PTN=[],PWD=[],CDOC={},WAL={adnoc:{base:0,ent:[]},salik:{base:0,ent:[]}};let CLOSEDTO='',CFG_CT=false,PEND=0,LASTSYNC=0;const COLS=()=>({trips:T,cash:CL,bank:BL,expenses:EXP,payments:PAY,loans:LN,loanpay:LP,advances:ADV,fines:FIN,errors:ERR,logs:LOG,approvals:APR,cashchecks:CCK,dblignore:DBI}),NEWF={expenses:1,loanpay:1,errors:1,logs:1,approvals:1,cashchecks:1,dblignore:1};
 const keyOf=(c,x)=>{if(!x._k){x._k=(c!='trips'&&x.id!=null)?String(x.id):'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);x._ts=x._ts||Date.now()}if(c!='logs'){if(!x._by)x._by=BY();if(!x._at)x._at=x._ts}return x._k};
 const sortC=c=>COLS()[c].sort((a,b)=>NEWF[c]?(b._ts||0)-(a._ts||0):(a._ts||0)-(b._ts||0));
 const cfgObj=()=>{const o={DR,CO,VE,VN,PL,ST,CHQ,DI,SAL,BR,bill,invN,invS,CF,PTN,PWD,CDOC,WAL,DACC,lpN:window.LPN||1};if(CFG_CT||role=='corp')o.closedTo=CLOSEDTO;return o};
@@ -1081,15 +1081,15 @@ const tbl=(h,r)=>`<div class="tw"><table><tr>${h.map((x,i)=>`<th class="${i>3?'n
 let role='corp',user='',GT;
 
 
-const NAV={corp:['Dashboard','Statements','Companies & Drivers','Drivers','Driver Rewards','Outside Drivers','Salary','Deductions','Collections','Scheduled Trips','Mail','Live Map','Location Monitoring','Cash Ledger','Bank','Expenses','Virtual Accounts','EMI','Error Corrections','Masters','Letterhead','Letterpad','Company Documents','Team Access','Audit Log','Drive'],acc:['Trip Sheet','Invoice','Letterpad','Filter Bills','Scheduled Trips','Mail','Collections','Driver Rewards','Cash Ledger','Expenses','Virtual Accounts','EMI','Bank','Drive']};
-const VIEWS=()=>({'Live Map':window.mapV,'Location Monitoring':window.locMonV,'Dashboard':dash,'Statements':stmt,'Companies & Drivers':comp,'Drivers':window.drvPV,'Driver Rewards':window.rewardsV,'Trip Sheet':sheet,'Outside Drivers':outV,'Invoice':inv,'Letterpad':window.lpV,'Filter Bills':fbV,'Collections':duesV,'Cash Ledger':cashV,'Bank':bankV,'Expenses':expV,'EMI':emiV,'Salary':salaryV,'Deductions':finV,'Error Corrections':errV,'Masters':mastV,'Audit Log':auditV,'Letterhead':lhV,'Drive':drvV,'Team Access':teamV,'Approvals':window.aprV,'Daily Summary':window.sumV,'Deleted Items':window.trashV,'Owner Console':window.ownerV,'Reversals':window.revV,'Flags':window.flagV,'Partners Share':window.psV,'Company Documents':window.cdV,'Virtual Accounts':window.vaV,'Adnoc':window.adV,'Salik':window.slV,'Scheduled Trips':window.schV,'Mail':window.mailV});
+const NAV={corp:['Dashboard','Statements','Companies & Drivers','Drivers','Driver Rewards','Outside Drivers','Salary','Deductions','Collections','Scheduled Trips','Mail','Live Map','Location Monitoring','Cash Ledger','Bank','Expenses','Virtual Accounts','EMI','Error Corrections','Double Entry Check','Masters','Letterhead','Letterpad','Company Documents','Team Access','Audit Log','Drive'],acc:['Trip Sheet','Invoice','Letterpad','Filter Bills','Scheduled Trips','Mail','Collections','Driver Rewards','Cash Ledger','Expenses','Virtual Accounts','EMI','Bank','Double Entry Check','Drive']};
+const VIEWS=()=>({'Live Map':window.mapV,'Location Monitoring':window.locMonV,'Dashboard':dash,'Statements':stmt,'Companies & Drivers':comp,'Drivers':window.drvPV,'Driver Rewards':window.rewardsV,'Trip Sheet':sheet,'Outside Drivers':outV,'Invoice':inv,'Letterpad':window.lpV,'Filter Bills':fbV,'Collections':duesV,'Cash Ledger':cashV,'Bank':bankV,'Expenses':expV,'EMI':emiV,'Salary':salaryV,'Deductions':finV,'Error Corrections':errV,'Masters':mastV,'Audit Log':auditV,'Letterhead':lhV,'Drive':drvV,'Team Access':teamV,'Approvals':window.aprV,'Daily Summary':window.sumV,'Deleted Items':window.trashV,'Owner Console':window.ownerV,'Reversals':window.revV,'Flags':window.flagV,'Partners Share':window.psV,'Company Documents':window.cdV,'Virtual Accounts':window.vaV,'Adnoc':window.adV,'Salik':window.slV,'Scheduled Trips':window.schV,'Double Entry Check':window.dblV,'Mail':window.mailV});
 const NGL=['Overview','Operations','Billing','Finance','Control'],
 HUBS=[{l:'Dashboard',g:0,m:['Dashboard','Daily Summary']},{l:'Approvals',g:0,m:['Approvals']},{l:'Owner Console',g:0,m:['Owner Console']},
 {l:'Trip Sheet',g:1,m:['Trip Sheet']},{l:'Scheduled Trips',g:1,m:['Scheduled Trips']},{l:'Drivers & Fleet',g:1,m:['Drivers','Driver Rewards','Outside Drivers','Companies & Drivers']},{l:'Tracking',g:1,m:['Live Map','Location Monitoring']},
 {l:'Mail',g:2,m:['Mail']},
 {l:'Billing',g:2,m:['Invoice','Filter Bills','Statements','Collections']},{l:'Documents',g:2,m:['Letterpad','Letterhead','Company Documents','Drive']},
 {l:'Accounts',g:3,m:['Cash Ledger','Bank','Expenses','Virtual Accounts','EMI']},{l:'Fuel & Tolls',g:3,m:['Adnoc','Salik']},{l:'Payroll',g:3,m:['Salary','Deductions','Partners Share']},
-{l:'Corrections',g:4,m:['Flags','Error Corrections','Reversals','Deleted Items']},{l:'Administration',g:4,m:['Masters','Team Access','Audit Log']}],
+{l:'Corrections',g:4,m:['Flags','Error Corrections','Double Entry Check','Reversals','Deleted Items']},{l:'Administration',g:4,m:['Masters','Team Access','Audit Log']}],
 hubOf=n=>HUBS.find(h=>h.m.includes(n)),gIdx=n=>{const h=hubOf(n);return h?h.g:NGL.length-1},navGrp=n=>NGL[gIdx(n)];
 function swView(){role=role=='corp'?'acc':'corp';UNL=false;enter()}
 const LASTSUB={};let NAVSIG='';
@@ -1176,7 +1176,7 @@ function unlink(lk){try{daUnlink(lk)}catch(e){}[CL,BL].forEach(L=>{for(let i=L.l
 function chkOut(m,a,tx){if(String(m).startsWith('DA:'))return daChk(m,a);if(m=='Cash')return a>bal(CL)?`Insufficient cash in ledger (available AED ${fmt(bal(CL))})`:null;const av=bal(BL)-sum(BL.filter(x=>x.pc&&x.k=='out'),x=>x.amt);return a>av?`Insufficient bank balance (available AED ${fmt(av)})`:null}
 function payOut(o){if(String(o.m).startsWith('DA:'))return daSpend(o);const m=o.m=='Cash'?'Cash':'Bank';if(m=='Cash')ent(CL,{k:'out',amt:o.a,src:o.src,ref:o.ref||'',note:o.note||'',date:o.date||today(),lk:o.lk});else ent(BL,{k:'out',amt:o.a,src:o.src,ref:(o.tx||'').trim(),pc:(o.tx||'').trim()?0:1,note:((o.ref?o.ref+' · ':'')+(o.note||'')),date:o.date||today(),lk:o.lk})}
 const pmTag=t=>t.pm=='Cash'?(t.cs=='Received'?'<span class="tag cashr">Cash · received</span>':'<span class="tag cashp">Cash · pending deposit</span>'):t.pm=='Online'?'<span class="tag onl">Online</span>':t.pm=='Bank'?'<span class="tag onl">Bank transfer</span>':'<span class="note">—</span>';
-function save(){updBadges();cloudPush()}
+function save(){updBadges();cloudPush();try{window.brSyncSoon&&window.brSyncSoon()}catch(e){}}
 
 
 function modal(h){let m=$('#m');if(!m){m=document.createElement('div');m.id='m';m.className='ov';document.body.appendChild(m)}m.innerHTML=`<div class="md">${h}</div>`;m.style.display='grid'}
@@ -1854,7 +1854,7 @@ window.ownBalSet=ownBalSet;wrap('cashV',(o,a)=>{o.apply(null,a);const kp=documen
 wrap('bankV',(o,a)=>{o.apply(null,a);const kp=document.querySelector('#view .kp');if(kp)kp.insertAdjacentHTML('afterend',ownBalCard('bank'))});
 
 /* ---------- 7. Deleted items (kept 90 days) ---------- */
-const FRIENDLY={trips:'Trip',cash:'Cash ledger entry',bank:'Bank entry',payments:'Payment',expenses:'Expense',errors:'Error ticket',loans:'Loan',loanpay:'EMI payment',advances:'Advance',fines:'Fine',approvals:'Approval request',cashchecks:'Cash count'};
+const FRIENDLY={trips:'Trip',cash:'Cash ledger entry',bank:'Bank entry',payments:'Payment',expenses:'Expense',errors:'Error ticket',loans:'Loan',loanpay:'EMI payment',advances:'Advance',fines:'Fine',approvals:'Approval request',cashchecks:'Cash count',dblignore:'Double entry decision'};
 let TRASH=null,FLN=null;
 const loadTrash=async()=>{try{const sn=await db.collection('trash').orderBy('at','desc').limit(400).get();TRASH=sn.docs.map(d=>Object.assign({_id:d.id},d.data()))}catch(e){console.error(e);TRASH=TRASH||[]}};
 const loadFails=async()=>{FLN={};try{const sn=await db.collection('loginfails').get();sn.docs.forEach(d=>FLN[d.id]=d.data())}catch(e){console.error(e)}};
@@ -3586,7 +3586,92 @@ window.SCH=[];window._schF='act';
 window.schStart=s=>{const m=String(s.date||'').split('-'),t=String(s.time||'00:00').split(':');return m.length<3?0:new Date(+m[0],+m[1]-1,+m[2],+t[0]||0,+t[1]||0).getTime()};
 window.schSt=s=>s.status=='started'?['Ongoing','#2563eb']:s.status=='posted'?['Posted','var(--ok)']:s.status=='completed'?['Completed · awaiting trip sheet','#b45309']:(Date.now()>=schStart(s)?['Ongoing','#2563eb']:['Upcoming','var(--mut)']);
 window.schStamp=s=>{const un=(!s.status||s.status=='scheduled'||s.status=='accepted'),q=!s.uid&&un?['Driver not assigned','#b91c1c']:s.status=='posted'?['Completed','#15803d']:s.status=='completed'?['Waiting for bill check','#b45309']:s.status=='started'?['On trip','#2563eb']:(Date.now()>=schStart(s)?['Not started','#b91c1c']:['Upcoming','#6b7280']);return '<span class="stp" style="color:'+q[1]+'">'+q[0]+'</span>'};
-window.schListen=function(){if(window._schU||typeof db=='undefined'||!db||!fbAuth||!fbAuth.currentUser||(role!='corp'&&role!='acc'))return;window._schU=1;try{db.collection('schedule').onSnapshot(sn=>{SCH=sn.docs.map(d=>Object.assign({id:d.id},d.data()));try{cbResolve()}catch(e){}try{schApplyEdits()}catch(e){}clearTimeout(window._schT);window._schT=setTimeout(()=>{const t=document.getElementById('ttl');if(t&&t.textContent=='Scheduled Trips')schV()},350)},e=>{console.warn('schedule',e.code);setTimeout(()=>{window._schU=0},30000)})}catch(e){window._schU=0}};
+
+/* ---------- BILL NUMBER REGISTRY: every 5-digit bill used in the Trip Sheet or on a scheduled trip is written once to billreg,
+   so a driver cannot enter the same bill number again (driver.html checks billreg when a trip is completed) ---------- */
+(function(){let tm=0,run=0;const KEY='brDone1';
+window.brSyncSoon=function(){clearTimeout(tm);tm=setTimeout(window.brSync,4000)};
+window.brSync=async function(){
+  if(run||!window._schLoaded||typeof db=='undefined'||!db||typeof fbAuth=='undefined'||!fbAuth||!fbAuth.currentUser||(role!='corp'&&role!='acc'))return;
+  let done={};try{done=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+  const want={},ok=b=>/^\d{5}$/.test(b);
+  (window.SCH||[]).forEach(s=>{const b=String(s.copy?(s.cbill==null?'':s.cbill):(s.bill==null?'':s.bill));if(ok(b)&&s.uid&&!want[b])want[b]={uid:s.uid,trip:s.id,at:Date.now(),src:'sch'}});
+  (T||[]).forEach(t=>{const b=String(t.bill==null?'':t.bill);if(ok(b)&&!want[b])want[b]={at:Date.now(),src:'acc'}});
+  const todo=Object.keys(want).filter(b=>!done[b]).slice(0,3000);if(!todo.length)return;
+  run=1;
+  try{for(let i=0;i<todo.length;i+=400){const part=todo.slice(i,i+400),bt=db.batch();part.forEach(b=>bt.set(db.collection('billreg').doc(b),want[b]));await bt.commit();part.forEach(b=>done[b]=1);try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}}}
+  catch(e){console.warn('billreg',e.code||e)}
+  run=0};
+})();
+/* ---------- DOUBLE ENTRY CHECK tab: scans driver-app trips, Trip Sheet, fuel, Salik, expenses, bank, cash and payments for possible double entries ---------- */
+(function(){
+const S=window._dbS=window._dbS||{f:'',d:90,t:'open',q:''};
+const E=s=>{try{return esc(s)}catch(e){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}};
+const FM=v=>{try{return fmt(v)}catch(e){return (+v||0).toFixed(2)}};
+const AM=t=>{try{return +amt(t)||0}catch(e){return (+t.charge||0)+(+t.parking||0)+(+t.salik||0)}};
+const n=v=>String(v==null?'':v).trim().toLowerCase();
+const TY={bill:'Same bill number',trip:'Same trip twice',sched:'Trip scheduled twice',len:'Bill not 5 digits',mis:'Driver bill vs Trip Sheet',fuel:'Fuel (Adnoc)',salik:'Salik',exp:'Expenses',bank:'Bank',cash:'Cash ledger',pay:'Payments'};
+const ST={checked:'Checked',ignored:'Ignored'};
+const ld=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function scan(){
+  const out=[],TT=(typeof T!='undefined'&&T)||[],sc=window.SCH||[];
+  const grp=(L,kf)=>{const m={};L.forEach(x=>{const k=kf(x);if(k)(m[k]=m[k]||[]).push(x)});return Object.keys(m).filter(k=>m[k].length>1).map(k=>[k,m[k]])};
+  const mx=L=>L.reduce((a,x)=>((x.date||'')>a?(x.date||''):a),'');
+  const add=(type,key,title,rows,date,sev)=>out.push({k:type+':'+key,type,title,rows,date:date||'',sev:sev||'w'});
+  const tr=t=>'Bill '+t.bill+' · '+(t.date||'')+' · '+(t.driver||'')+' · '+(t.vehicle||'')+' · '+(t.from||'')+' → '+(t.to||'')+' · AED '+FM(AM(t));
+  const sb=s=>String(s.copy?(s.cbill==null?'':s.cbill):(s.bill==null?'':s.bill)).trim();
+  const sr=s=>'Driver app · bill '+(sb(s)||'-')+' · '+(s.date||'')+' · '+(s.driver||'')+' · '+(s.customer||'')+' · '+(s.from||'')+' → '+(s.to||'')+' · '+(s.status||'');
+  grp(TT,t=>String(t.bill||'').trim()).forEach(([k,L])=>add('bill','T'+k,'Bill '+k+' is in the Trip Sheet '+L.length+' times',L.map(tr),mx(L),'r'));
+  grp(sc.filter(s=>sb(s)&&(s.status=='completed'||s.status=='posted')),sb).forEach(([k,L])=>add('bill','S'+k,'Bill '+k+' is used on '+L.length+' driver-app trips',L.map(sr),mx(L),'r'));
+  grp(TT.filter(t=>t.cp!='c'&&t.from&&t.to),t=>[t.date,n(t.driver),n(t.from),n(t.to),+t.charge||0].join('|')).forEach(([k,L])=>{if(new Set(L.map(t=>t.bill)).size>1)add('trip','T'+k,'Same date, driver, route and charge entered '+L.length+' times with different bills',L.map(tr),mx(L),'r')});
+  grp(sc.filter(s=>s.uid&&s.customer),s=>[s.date,s.uid,s.time,n(s.customer),n(s.from),n(s.to)].join('|')).forEach(([k,L])=>add('sched','S'+k,'Trip scheduled '+L.length+' times for the same driver, time and route',L.map(sr),mx(L),'w'));
+  sc.filter(s=>s.status=='completed'&&sb(s)&&!/^\d{5}$/.test(sb(s))).forEach(s=>add('len',s.id,'Driver entered bill "'+sb(s)+'" (must be 5 digits)',[sr(s)],s.date,'w'));
+  sc.filter(s=>(s.status=='completed'||s.status=='posted')&&sb(s)).forEach(s=>{const t=TT.find(x=>String(x.bill)==sb(s));if(!t)return;
+    if(n(s.driver)&&n(t.driver)&&n(s.driver)!=n(t.driver))add('mis','D'+s.id,'Bill '+sb(s)+': driver on the app ('+s.driver+') differs from the Trip Sheet ('+t.driver+')',[sr(s),tr(t)],s.date,'w');
+    if(!s.copy&&+s.charge>0&&+t.charge>0&&Math.abs(+s.charge-+t.charge)>0.5)add('mis','A'+s.id,'Bill '+sb(s)+': charge on the app is AED '+FM(s.charge)+', Trip Sheet has AED '+FM(t.charge),[sr(s),tr(t)],s.date,'i')});
+  const W=(typeof WAL!='undefined'&&WAL)||{},wr=e=>(e.date||'')+' · '+(e.no||'-')+' · '+(e.veh||'')+' '+(e.drv||'')+' · AED '+FM(e.amt)+(e.note?' · '+e.note:'');
+  [['adnoc','fuel','Fuel'],['salik','salik','Salik']].forEach(([k,ty,lb])=>{const L=((W[k]||{}).ent||[]).filter(e=>+e.amt>0&&!e.xf);
+    grp(L,e=>[e.date,n(e.veh)||n(e.drv),+e.amt,ty=='salik'?n(e.no):''].join('|')).forEach(([g,M])=>add(ty,'A'+g,lb+': same day and same amount (AED '+FM(M[0].amt)+') entered '+M.length+' times',M.map(wr),mx(M),'w'));
+    if(ty=='fuel')grp(L,e=>{const b=String(e.no||'').trim();return /\d/.test(b)&&!/utr/i.test(b)?b:''}).forEach(([g,M])=>add('fuel','N'+g,'Fuel bill no. '+g+' used '+M.length+' times',M.map(wr),mx(M),'r'))});
+  const EXPL=(typeof EXP!='undefined'&&EXP)||[],er=e=>(e.date||'')+' · '+(e.cat||'')+' · '+(e.veh||'')+' '+(e.drv||'')+' · AED '+FM(e.amt)+' · '+(e.mode||'')+(e.note?' · '+e.note:'');
+  grp(EXPL,e=>+e.amt>0?[e.date,n(e.cat),n(e.veh),n(e.drv),+e.amt].join('|'):'').forEach(([g,M])=>add('exp','A'+g,'Expense entered '+M.length+' times (same day, type, vehicle, amount)',M.map(er),mx(M),'w'));
+  grp(EXPL,e=>n(e.tx)).forEach(([g,M])=>add('exp','X'+g,'Expense reference '+M[0].tx+' used '+M.length+' times',M.map(er),mx(M),'w'));
+  const LR=x=>(x.date||'')+' · '+(x.k=='in'?'IN':'OUT')+' AED '+FM(x.amt)+' · '+(x.src||'')+(x.ref?' · '+x.ref:'')+(x.note?' · '+String(x.note).replace(/<[^>]*>/g,''):'');
+  const BLL=(typeof BL!='undefined'&&BL)||[],CLL=(typeof CL!='undefined'&&CL)||[];
+  grp(BLL.filter(x=>!x.pc),x=>x.ref?[n(x.ref),x.k,+x.amt].join('|'):'').forEach(([g,M])=>add('bank','R'+g,'Bank: same reference, direction and amount '+M.length+' times ('+M[0].ref+')',M.map(LR),mx(M),'r'));
+  grp(BLL,x=>+x.amt>0?[x.date,x.k,+x.amt,n(x.src),n(x.note)].join('|'):'').forEach(([g,M])=>add('bank','A'+g,'Bank: identical entry '+M.length+' times',M.map(LR),mx(M),'w'));
+  grp(CLL,x=>+x.amt>0?[x.date,x.k,+x.amt,n(x.src),n(x.ref),n(x.note)].join('|'):'').forEach(([g,M])=>add('cash','A'+g,'Cash: identical entry '+M.length+' times',M.map(LR),mx(M),'w'));
+  const PY=(typeof PAY!='undefined'&&PAY)||[],pr=p=>(p.date||'')+' · '+(p.party||'')+' · inv '+(p.inv||'-')+' · AED '+FM(p.amt)+' · '+(p.mode||'')+(p.tx?' · '+p.tx:'');
+  grp(PY,p=>+p.amt>0?[n(p.inv),p.date,+p.amt,n(p.mode),n(p.tx)].join('|'):'').forEach(([g,M])=>add('pay','A'+g,'Payment received '+M.length+' times (same invoice, date, amount)',M.map(pr),mx(M),'r'));
+  return out}
+const doneMap=()=>{const m={};(typeof DBI!='undefined'?DBI:[]).filter(x=>!x.off).forEach(x=>{if(!m[x.k]||(x._ts||0)>=(m[x.k]._ts||0))m[x.k]=x});return m};
+window.dblV=function(){
+  if(!window._schLoaded){try{schListen()}catch(e){}setTimeout(()=>{const t=document.getElementById('ttl');if(window._schLoaded&&t&&t.textContent=='Double Entry Check')window.dblV()},1800)}
+  const all=scan(),dm=doneMap(),cut=S.d?new Date(Date.now()-S.d*864e5).toISOString().slice(0,10):'';
+  const inR=i=>(!cut||!i.date||i.date>=cut),q=n(S.q);
+  const open=all.filter(i=>!dm[i.k]&&inR(i)),chk=all.filter(i=>dm[i.k]&&dm[i.k].st=='checked'),ign=all.filter(i=>dm[i.k]&&dm[i.k].st=='ignored');
+  const base=S.t=='open'?open:S.t=='checked'?chk:ign,L=base.filter(i=>(!S.f||i.type==S.f)&&(!q||(i.title+' '+i.rows.join(' ')).toLowerCase().includes(q))).sort((a,b)=>(a.sev=='r'?0:a.sev=='w'?1:2)-(b.sev=='r'?0:b.sev=='w'?1:2)||(b.date||'').localeCompare(a.date||''));
+  window._dbl=L;
+  const cnt={};open.forEach(i=>cnt[i.type]=(cnt[i.type]||0)+1);
+  const col={r:'#dc2626',w:'#d97706',i:'#2563eb'};
+  const tabs=[['open','Open ('+open.length+')'],['checked','Checked ('+chk.length+')'],['ignored','Ignored ('+ign.length+')']].map(x=>'<button class="btn '+(S.t==x[0]?'au':'g')+'" onclick="dblSet(\'t\',\''+x[0]+'\')">'+x[1]+'</button>').join(' ');
+  const items=L.map((i,ix)=>{const d=dm[i.k],h=d?'<div class="note" style="margin-top:6px"><b>'+ST[d.st]+'</b> by '+E(d.by||'')+' on '+E(d.date||'')+': '+E(d.note||'')+'</div><button class="btn g" style="margin-top:6px" onclick="dblRe(\''+E(d.id)+'\')">Reopen</button>':'<div style="margin-top:8px"><button class="btn au" onclick="dblAct('+ix+',\'checked\')">Check \u2713</button> <button class="btn g" onclick="dblAct('+ix+',\'ignored\')">Ignore</button></div>';
+    return '<div class="card" style="margin-bottom:10px;border-left:4px solid '+col[i.sev]+'"><div><b>'+E(i.title)+'</b></div><div class="note">'+E(TY[i.type])+(i.date?' · latest '+E(i.date):'')+'</div><div style="margin-top:6px;font-size:13px;line-height:1.5">'+i.rows.map(r=>'<div>\u2022 '+E(r)+'</div>').join('')+'</div>'+h+'</div>'}).join('');
+  $('#view').innerHTML='<div class="card"><h3 style="margin-bottom:4px">Double Entry Check</h3><div class="note" style="margin-bottom:10px">Scans the driver app trips, Trip Sheet, fuel, Salik, expenses, bank, cash and payments for possible double entries. <b>Check \u2713</b> = you looked into it and fixed it (write what you did). <b>Ignore</b> = it is not a double entry (write why). Both are saved with your name and date.'+(window._schLoaded?'':' <b>Driver app trips are still loading, this list refreshes in a moment.</b>')+'</div><div style="margin-bottom:10px">'+tabs+'</div><div class="row"><div><label>Type</label><select onchange="dblSet(\'f\',this.value)"><option value="">All types'+(S.t=='open'?' ('+open.length+')':'')+'</option>'+Object.keys(TY).map(k=>'<option value="'+k+'"'+(S.f==k?' selected':'')+'>'+TY[k]+(cnt[k]&&S.t=='open'?' ('+cnt[k]+')':'')+'</option>').join('')+'</select></div><div><label>Period (open list)</label><select onchange="dblSet(\'d\',+this.value)">'+[[30,'Last 30 days'],[90,'Last 90 days'],[365,'Last year'],[0,'All time']].map(x=>'<option value="'+x[0]+'"'+(S.d==x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></div><div><label>Search</label><input value="'+E(S.q)+'" placeholder="bill, driver, vehicle..." onchange="dblSet(\'q\',this.value)"></div></div><div style="margin-top:10px"><button class="btn au" onclick="dblV()">Run check again</button> <button class="btn g" onclick="dblCsv()">Download list (CSV)</button></div></div>'+(items||'<div class="card"><div class="note">'+(S.t=='open'?'No possible double entries found. All clear for this filter.':'Nothing here.')+'</div></div>')};
+window.dblSet=(k,v)=>{S[k]=v;window.dblV()};
+window.dblAct=(ix,st)=>{const it=(window._dbl||[])[ix];if(!it)return;
+  const note=prompt(st=='checked'?'What did you find and how was it solved? (required)':'Why is this not a double entry? (required)');if(note===null)return;
+  if(note.trim().length<3)return alert('Please write a short note (at least 3 letters).');
+  DBI.push({id:'di'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),k:it.k,st,note:note.trim(),type:it.type,title:it.title,date:ld(),by:BY()});
+  try{lg('Double entry '+st,it.title+' · '+note.trim())}catch(e){}
+  save();window.dblV()};
+window.dblRe=id=>{const x=DBI.find(y=>y.id==id);if(!x)return;x.off=1;try{lg('Double entry reopened',x.title||x.k)}catch(e){}save();window.dblV()};
+window.dblCsv=()=>{const q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"',dm=doneMap(),R=[['Status','Type','Issue','Latest date','Details','Note','By','Done on']];
+  scan().forEach(i=>{const d=dm[i.k];R.push([d?ST[d.st]:'Open',TY[i.type],i.title,i.date,i.rows.join(' || '),d?d.note:'',d?d.by:'',d?d.date:''])});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+R.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='double-entry-check-'+ld()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)};
+try{IC['Double Entry Check']='<circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.4 2.4 4.6-5"/>'}catch(e){}
+})();
+window.schListen=function(){if(window._schU||typeof db=='undefined'||!db||!fbAuth||!fbAuth.currentUser||(role!='corp'&&role!='acc'))return;window._schU=1;try{db.collection('schedule').onSnapshot(sn=>{SCH=sn.docs.map(d=>Object.assign({id:d.id},d.data()));window._schLoaded=1;try{window.brSyncSoon&&window.brSyncSoon()}catch(e){}try{cbResolve()}catch(e){}try{schApplyEdits()}catch(e){}clearTimeout(window._schT);window._schT=setTimeout(()=>{const t=document.getElementById('ttl');if(t&&t.textContent=='Scheduled Trips')schV()},350)},e=>{console.warn('schedule',e.code);setTimeout(()=>{window._schU=0},30000)})}catch(e){window._schU=0}};
 setInterval(schListen,5000);setTimeout(schListen,3000);
 window.COPYB=[];
 window.cbResolve=function(){(window.COPYB||[]).filter(c=>c.status=='linked'&&c.obill).forEach(c=>{const s=SCH.find(x=>x.id==c.id);if(!s||s.status!='completed'||s.cwait!==true||window['_cbr'+c.id])return;window['_cbr'+c.id]=1;db.collection('schedule').doc(c.id).update({bill:String(c.obill),cwait:false}).catch(e=>{window['_cbr'+c.id]=0;console.warn('copy bill link',e.code||e)})})};
