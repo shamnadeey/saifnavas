@@ -556,7 +556,7 @@ const trStat=t=>{const q=DEPQ.find(r=>(r.bills||[]).map(String).indexOf(String(t
 function doneList(){
   const sc=SCHD.filter(s=>s.status=='completed'||s.status=='posted'),
   mk=(s,st,k)=>({k:k,c:s.customer||'Trip',d:s.date,b:s.cwait?'':(s.bill||''),cb:s.copy?s.cbill:'',r:[s.from,s.to].filter(Boolean).join(' → '),s:s,al:amtLine(s),st:st,amt:null}),
-  w=sc.filter(s=>s.status=='completed').sort((p,q)=>stt(q)-stt(p)).map(s=>mk(s,s.cwait?['w','Waiting for the original bill','ver']:['w','At accountant','ver'],'ver')),
+  w=sc.filter(s=>s.status=='completed'&&!(!s.cwait&&((D&&D.done)||[]).some(t=>String(t.bill)==String(s.copy?s.cbill:s.bill)))).sort((p,q)=>stt(q)-stt(p)).map(s=>mk(s,s.cwait?['w','Waiting for the original bill','ver']:['w','At accountant','ver'],'ver')),
   dn=((D&&D.done)||[]).map(t=>{const sch=sc.find(s=>s.status=='posted'&&String(s.bill)==String(t.bill)),st=trStat(t),av=x=>x==null?'—':fmt(x);return {k:st[2],c:t.customer||'Trip',d:t.date,b:t.bill,cb:'',r:[t.fr,t.to].filter(Boolean).join(' → '),amt:t.pm=='Cash'?t.amt:null,st:st,s:sch||null,al:sch?amtLine(sch):(t.ch!=null?'Charge '+av(t.ch)+' · Fuel '+av(t.fu)+' · Salik '+av(t.sl)+' · Parking '+av(t.pk):'')}}),
   have=dn.map(x=>String(x.b)),pp=sc.filter(s=>s.status=='posted'&&have.indexOf(String(s.bill))<0).map(s=>mk(s,['g','Completed','done'],'done'));
   const cl=clD();return w.concat(pp,dn).filter(x=>x.k=='ver'||!cl||String(x.d||'')>cl)}
