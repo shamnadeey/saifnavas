@@ -1041,7 +1041,7 @@ if(net)cloudState('err');else{LASTSYNC=Date.now();cloudState('ok')}},150)}
 function applyCfg(d){[['DR',DR],['CO',CO],['VE',VE],['VN',VN],['PL',PL],['ST',ST],['CHQ',CHQ]].forEach(([k,a])=>{if(d[k])a.splice(0,a.length,...d[k])});if(d.DI){Object.keys(DI).forEach(k=>delete DI[k]);Object.assign(DI,d.DI)}if(d.SAL){Object.keys(SAL).forEach(k=>delete SAL[k]);Object.assign(SAL,d.SAL)}if(d.BR)Object.assign(BR,d.BR);if(d.bill)bill=Math.max(bill,+d.bill);if(d.invN)invN=Math.max(invN,+d.invN);if(d.invS)invS=Math.max(invS,+d.invS);if(d.lpN)window.LPN=Math.max(window.LPN||1,+d.lpN);if(d.CF){Object.keys(CF).forEach(k=>delete CF[k]);Object.assign(CF,d.CF)}if(d.PTN)PTN.splice(0,PTN.length,...d.PTN);if(d.PWD)PWD.splice(0,PWD.length,...d.PWD);if(d.DACC){DACC.length=0;DACC.push(...d.DACC)}if(d.WAL)['adnoc','salik'].forEach(k=>{if(d.WAL[k])WAL[k]={base:+d.WAL[k].base||0,ent:d.WAL[k].ent||[]}});if(d.CDOC){Object.keys(CDOC).forEach(k=>delete CDOC[k]);Object.assign(CDOC,d.CDOC)}CFG_CT=d.closedTo!==undefined;if(CFG_CT)CLOSEDTO=d.closedTo||'';SYNC._cfg=sj(cfgObj())}
 const SOFT=['Dashboard','Statements','Companies & Drivers','Audit Log','Cash Ledger','Approvals'];
 function afterRemote(){try{migVeh()}catch(e){console.error(e)}T.forEach(t=>{if(+t.bill>=bill)bill=+t.bill+1});try{updBadges()}catch(e){}if(!LOADED)return;clearTimeout(rfT);rfT=setTimeout(()=>{const t=$('#ttl')&&$('#ttl').textContent;if(!$('#app').classList.contains('hide')&&SOFT.includes(t)&&!($('#m')&&$('#m').style.display=='grid'))refresh()},400)}
-function listen(){const C=COLS(),ps=[];Object.keys(C).forEach(c=>ps.push(new Promise(res=>{let first=true;unsubs.push((c=='logs'?db.collection(c).orderBy('_ts','desc').limit(LOGLIM):db.collection(c)).onSnapshot(sn=>{try{RM(c,sn)}catch(e){}if(!sn.metadata.fromCache)LASTSYNC=Date.now();let ch=0;const S=SYNC[c]=SYNC[c]||{};sn.docChanges().forEach(dc=>{const k=dc.doc.id,arr=C[c];if(dc.type=='removed'){const i=arr.findIndex(x=>x._k==k);if(i>=0){arr.splice(i,1);ch=1}delete S[k];return}const v=dc.doc.data(),j=sj(v);if(S[k]===j)return;S[k]=j;const i=arr.findIndex(x=>x._k==k);i>=0?arr[i]=v:arr.push(v);ch=1});if(ch){sortC(c);afterRemote()}if(first){first=false;res()}},e=>{console.error(e);if(!e||e.code!='permission-denied')cloudState('err');if(first){first=false;res()}}))})));
+function listen(){const C=COLS(),ps=[];Object.keys(C).forEach(c=>ps.push(new Promise(res=>{let first=true;unsubs.push((c=='logs'?db.collection(c).orderBy('_ts','desc').limit(LOGLIM):db.collection(c)).onSnapshot({includeMetadataChanges:true},sn=>{try{RM(c,sn)}catch(e){}try{(window.PWK=window.PWK||{})[c]=sn.docs.filter(d=>d.metadata.hasPendingWrites).map(d=>d.id)}catch(e){}if(!sn.metadata.fromCache)LASTSYNC=Date.now();let ch=0;const S=SYNC[c]=SYNC[c]||{};sn.docChanges().forEach(dc=>{const k=dc.doc.id,arr=C[c];if(dc.type=='removed'){const i=arr.findIndex(x=>x._k==k);if(i>=0){arr.splice(i,1);ch=1}delete S[k];return}const v=dc.doc.data(),j=sj(v);if(S[k]===j)return;S[k]=j;const i=arr.findIndex(x=>x._k==k);i>=0?arr[i]=v:arr.push(v);ch=1});if(ch){sortC(c);afterRemote()}if(first){first=false;res()}},e=>{console.error(e);if(!e||e.code!='permission-denied')cloudState('err');if(first){first=false;res()}}))})));
 ps.push(new Promise(res=>{let first=true;unsubs.push(db.collection('meta').doc('config').onSnapshot(s=>{if(s.exists){applyCfg(s.data());afterRemote()}if(first){first=false;res()}},()=>{if(first){first=false;res()}}))}));
 return Promise.race([Promise.all(ps),new Promise(r=>setTimeout(r,9000))])}
 function lbad(m){const e=$('#lerr');e.textContent=m;e.classList.remove('hide')}
@@ -1647,7 +1647,7 @@ window.sbar=function(){
     h='<span class="sd '+(on?(PEND>0||PREV?'w':'g'):'r')+'"></span>'+(window.__BR?window.__BR.GC.replace('<svg','<svg class="gcl" style="width:17px;height:17px;vertical-align:-4px;margin:0 6px 0 2px"'):'')+'<b>'+(on?'Online':'No signal')+'</b>';
     h+=' · '+(LASTSYNC?'Last sync '+new Date(LASTSYNC).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'Not synced yet');
     if(PEND>0)h+=' · <b class="pw">'+PEND+' change'+(PEND>1?'s':'')+' waiting to upload</b>';
-    else if(PREV)h+=' · <b class="pw">Earlier changes are waiting to upload</b>';
+    else if(PREV)h+=' · <b class="pw">Earlier changes are waiting to upload (tap for details)</b>';
     if(!on)h+=' · <span>No signal. Your entry is saved and will upload automatically.</span>';
     if(!window._wpw&&typeof db!='undefined'&&db&&db.waitForPendingWrites){window._wpw=1;let done=false;db.waitForPendingWrites().then(()=>{done=true;PREV=false;window.sbar()}).catch(()=>{});setTimeout(()=>{if(!done){PREV=true;window.sbar()}},2500)}
   }else h='<span>Saif Navas Transport</span>';
@@ -1657,6 +1657,28 @@ window.sbar=function(){
 };
 window.addEventListener('online',()=>window.sbar());window.addEventListener('offline',()=>window.sbar());
 setInterval(()=>window.sbar(),15000);window.sbar();
+/* ===== v7: sync check, automatic repair and device log ===== */
+const DEVK='sn_dev';let DEVID='';try{DEVID=localStorage.getItem(DEVK)||'';if(!DEVID){DEVID='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);localStorage.setItem(DEVK,DEVID)}}catch(e){DEVID='d'+Math.random().toString(36).slice(2,8)}
+const pendKeys=()=>{const o=[],P=window.PWK||{};Object.keys(P).forEach(c=>(P[c]||[]).forEach(k=>o.push(c+'/'+k)));return o};
+let prevSince=0,lastHeal=0;
+function chkPrev(){if(typeof db=='undefined'||!db||!db.waitForPendingWrites)return;let done=false;db.waitForPendingWrites().then(()=>{done=true;if(PREV){PREV=false;prevSince=0;window.sbar()}}).catch(()=>{});setTimeout(()=>{if(!done){PREV=true;if(!prevSince)prevSince=Date.now();window.sbar()}},3000)}
+function heal(){if(typeof db=='undefined'||!db||!navigator.onLine)return Promise.resolve();lastHeal=Date.now();return db.disableNetwork().then(()=>db.enableNetwork()).then(()=>{try{cloudPush()}catch(e){}setTimeout(chkPrev,4000)}).catch(()=>{})}
+setInterval(()=>{if(PREV){chkPrev();if(prevSince&&Date.now()-prevSince>90000&&Date.now()-lastHeal>300000)heal()}},20000);
+function devName(){const ua=navigator.userAgent||'';return (/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':'Device')+' \u00b7 '+(/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':'Browser')+' \u00b7 '+screen.width+'x'+screen.height+(navigator.maxTouchPoints>0?' \u00b7 touch':'')}
+function beat(){try{if(typeof db=='undefined'||!db||!fbAuth||!fbAuth.currentUser||(role!='corp'&&role!='acc'))return;db.collection('syncstat').doc(DEVID).set({id:DEVID,dev:devName(),user:BY(),role:role,at:Date.now(),last:LASTSYNC||0,pend:PEND,prev:!!PREV,keys:pendKeys().slice(0,25),online:navigator.onLine,ver:APP_VER}).catch(()=>{})}catch(e){}}
+setInterval(beat,60000);setTimeout(beat,8000);
+const ago=t=>{if(!t)return 'never';const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h ago':Math.floor(m/1440)+' d ago'};
+window.syncInfo=async function(){
+ const k=pendKeys();let h='<h3>Upload status of this computer</h3><div class="note" style="margin:6px 0 10px">'+(navigator.onLine?'Online':'No signal')+' \u00b7 Last sync '+(LASTSYNC?ago(LASTSYNC):'not yet')+' \u00b7 '+(PEND>0?PEND+' change(s) uploading':PREV?'earlier changes still waiting':'everything uploaded')+'</div>';
+ h+=k.length?'<div class="note" style="margin-bottom:8px"><b>Waiting records on this computer:</b><br>'+k.slice(0,40).map(x=>esc(x)).join('<br>')+'</div>':'<div class="note" style="margin-bottom:8px">No individual record is waiting.</div>';
+ h+='<div style="display:flex;gap:8px;margin:10px 0"><button class="btn au" onclick="syncRetry()">Retry upload now</button><button class="btn g" onclick="cm()">Close</button></div>';
+ if(role=='corp'){h+='<h3 style="margin-top:14px">All computers</h3><div id="sdev" class="note">Loading\u2026</div>'}
+ modal(h);
+ if(role=='corp'){try{const q=await db.collection('syncstat').get(),R=q.docs.map(d=>d.data()).sort((a,b)=>(b.at||0)-(a.at||0));const el=document.getElementById('sdev');if(el)el.innerHTML=R.length?'<div class="tw"><table><tr><th>Computer</th><th>User</th><th>Last seen</th><th>Last sync</th><th>Waiting</th></tr>'+R.map(r=>{const bad=(r.pend>0||r.prev||!r.online),stale=Date.now()-(r.at||0)>600000;return '<tr><td>'+esc(r.dev||'')+'<div class="note">'+esc(String(r.id||'').slice(-5))+' \u00b7 v'+esc(r.ver||'')+'</div></td><td>'+esc(r.user||'')+'</td><td>'+ago(r.at)+(stale?' <span class="note">(not open)</span>':'')+'</td><td>'+ago(r.last)+'</td><td style="color:'+(bad&&!stale?'var(--bad)':'inherit')+';font-weight:700">'+(!r.online?'No signal':r.pend>0?r.pend+' uploading':r.prev?'Waiting':'OK')+((r.keys&&r.keys.length)?'<div class="note">'+r.keys.slice(0,6).map(x=>esc(x)).join(', ')+'</div>':'')+'</td></tr>'}).join('')+'</table></div>':'No computer has reported yet.'}catch(e){const el=document.getElementById('sdev');if(el)el.textContent='Could not load the list ('+(e.code||e.message)+'). Publish the latest Firestore rules.'}}
+};
+window.syncRetry=async function(){toast('Retrying upload\u2026');await heal();setTimeout(()=>{chkPrev();beat();window.sbar()},4500)};
+document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#sbar')&&!(document.getElementById('m')&&document.getElementById('m').style.display=='grid'))try{window.syncInfo()}catch(x){}});
+
 
 /* ---------- 3. Help panel + shortcuts ---------- */
 window.helpOpen=function(){
@@ -2537,7 +2559,7 @@ const back=()=>{if(T.indexOf(old)<0)T.splice(Math.min(idx,T.length),0,old);CL.sp
 const post=nt=>{const skip=['pm','cs','tx','cdt','ra','rp','paid','tm'];Object.keys(old).forEach(k=>{if(!(k in nt)&&skip.indexOf(k)<0)nt[k]=old[k]});
 const ci=T.indexOf(nt);if(ci>=0)T.splice(ci,1);T.splice(Math.min(idx,T.length),0,nt);
 if(old.cdt&&nt.cdt&&nt.pm==old.pm){nt.cdt=old.cdt;[CL,BL].forEach(L=>L.forEach(l=>{if(l.lk=='T'+b)l.date=old.cdt}))}
-bill=nb;const fe=_E('fb');if(fe)fe.value=nb;window._editBill=null;
+{const mx=T.reduce((m,x)=>Math.max(m,+x.bill||0),0);bill=Math.max(nb,mx+1)}const fe=_E('fb');if(fe)fe.value=bill;window._editBill=null;setTimeout(()=>{const f2=_E('fb');if(f2&&!window._editBill&&(f2.value==''||+f2.value==b))f2.value=bill},300);
 lg('Trip edited','Bill '+b+' updated from trip sheet · cash ledger / bank synced');save();toast('Bill '+b+' updated · cash ledger & bank synced')};
 strip();let nt;try{_st.apply(this,arguments);nt=T.find(x=>x.bill==b)}catch(err){back();throw err}
 if(nt){post(nt);return}
@@ -3610,6 +3632,33 @@ window.schFillCopy=function(c){const el=i=>document.getElementById(i),set=(i,v)=
 tmSet('Copy');set('cbn',c.cbill);set('cfd',c.date);pick('cd2','__o','cdo',c.driver);pick('cv2','__v','cvo',c.veh);pick('cvn','__n','cvn2',c.vname);set('cf',c.from);set('ct',c.to);set('cty',c.type);set('ce1',+c.fuel||0);set('cc3',+c.salik||0);set('cc2',+c.parking||0);{const p=el('cc2');if(p){const own=+c.parking>0;p.readOnly=own;p.style.opacity=own?'.6':'';if(own)p.dataset.schl=1;else delete p.dataset.schl}}try{calc()}catch(e){}};
 window.schLink=function(t){const s=SCH.find(x=>x.status=='completed'&&(t.cp=='c'?x.copy&&String(x.cbill)==String(t.bill):!x.copy&&String(x.bill)==String(t.bill)));if(!s)return;db.collection('schedule').doc(s.id).update({status:'posted',postedAt:Date.now()}).then(()=>toast('Scheduled trip for bill '+t.bill+' is now verified')).catch(e=>console.warn('schedule link',e.code||e))};
 (function(){const o=window.saveTrip;if(typeof o!='function')return;window.saveTrip=function(){const n=T.length,r=o.apply(this,arguments);try{for(let k=n;k<T.length;k++)schLink(T[k])}catch(e){console.error(e)}if(T.length>n)try{schUnlock()}catch(e){}setTimeout(()=>{try{drvSyncAll()}catch(e){}},1500);return r}})();
+/* ===== v6: clearing filled data when the bill no. is changed, deposit stamp ===== */
+(function(){
+const E=id=>document.getElementById(id);
+function cpClear(){try{['cfd','cf','ct','cdo','cvo','cvn2','ctn'].forEach(i=>{const e=E(i);if(e)e.value=''});['cd2','cv2','cvn','cty'].forEach(i=>{const e=E(i);if(e)e.selectedIndex=0});['cc3','cc2','cspk','ce1','ce3','ce4','cwb'].forEach(i=>{const e=E(i);if(e){e.value=0;e.readOnly=false;e.style.opacity='';delete e.dataset.schl}});const w=E('cwbx');if(w)w.checked=false;
+ try{ctySel()}catch(e){}try{cdSel()}catch(e){}try{cvSel()}catch(e){}try{cdBadge()}catch(e){}try{cwbShow(1)}catch(e){}try{calc()}catch(e){}}catch(e){console.error(e)}}
+const sf=window.schFill;if(typeof sf=='function')window.schFill=function(){const r=sf.apply(this,arguments);try{const f=E('fb'),c=E('cbn');window._schFb=f&&f.value?String(f.value).trim():null;window._cbSet=c&&c.value?String(c.value).trim():null}catch(x){}return r};
+const cl=window.cpLoad;if(typeof cl=='function')window.cpLoad=function(t){const r=cl.apply(this,arguments);try{const c=T.find(x=>x.cp=='c'&&x.cpl==t.bill);window._cbSet=c?String(c.bill):null}catch(x){}return r};
+const sh=window.sheet;window.sheet=function(){window._schFb=null;window._cbSet=null;return sh.apply(this,arguments)};
+document.addEventListener('input',e=>{const t=e.target;if(!t||window._filling)return;
+ if(t.id=='fb'&&window._schFb!=null&&String(t.value).trim()!==window._schFb){const nb=t.value;window._schFb=null;window._cbSet=null;try{schUnlock()}catch(x){}try{draftClear()}catch(x){}window._editBill=null;window.sheet();const f=E('fb');if(f){f.value=nb;f.focus();try{f.setSelectionRange(nb.length,nb.length)}catch(x){}}}
+ else if(t.id=='cbn'&&window._cbSet!=null&&String(t.value).trim()!==window._cbSet){const v=t.value;window._cbSet=null;cpClear();const c=E('cbn');if(c){c.value=v;c.focus()}}},true);
+/* stamp: deposit already received from the driver */
+const DC={};
+const dt=n=>n?new Date(n).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'';
+function fromDep(t,L){const r=(L||[]).filter(r=>r.status=='posted'&&(r.bills||[]).map(String).indexOf(String(t.bill))>=0).sort((a,b)=>(b.postAt||b.cfAt||b.at||0)-(a.postAt||a.cfAt||a.at||0))[0];if(!r)return '';const a=r.rcvB&&r.rcvB[String(t.bill)]!=null?+r.rcvB[String(t.bill)]:null;return 'Deposit received from driver'+(r.driver?' ('+r.driver+')':'')+(a!=null?' \u00b7 AED '+fmt(a):'')+' \u00b7 '+dt(r.postAt||r.cfAt||r.at)}
+function stamp(){const f=E('fb');if(!f)return;let b=E('depst');if(!b){b=document.createElement('div');b.id='depst';b.style.cssText='margin-top:5px;padding:5px 9px;border-radius:8px;font-size:12px;font-weight:700;display:none;background:#e6f4ea;color:#137333;border:1px solid #b7dfc3';f.insertAdjacentElement('afterend',b)}
+ const v=+f.value,t=v>0?T.find(x=>x.bill==v&&!x.cp):null;let txt='';
+ if(t&&t.pm=='Cash'){txt=fromDep(t,typeof DEP!='undefined'?DEP:[]);
+  if(!txt&&DC[t.bill]!==undefined)txt=DC[t.bill];
+  if(!txt&&t.cs=='Received'&&DC[t.bill]===undefined&&typeof db!='undefined'&&db){DC[t.bill]='';db.collection('depreq').where('bills','array-contains',String(t.bill)).get().then(q=>{DC[t.bill]=fromDep(t,q.docs.map(d=>d.data()))||('Cash received'+(t.cdt?' \u00b7 '+dt(t.cdt):''));stamp()}).catch(()=>{DC[t.bill]='Cash received'+(t.cdt?' \u00b7 '+dt(t.cdt):'');stamp()})}
+  if(!txt&&t.cs!='Received'&&+t.rcv>0)txt='Part cash received AED '+fmt(t.rcv)+' \u00b7 pending AED '+fmt(pendA(t))}
+ b.textContent=txt;b.style.display=txt?'inline-block':'none'}
+const lb=window.loadBill;if(typeof lb=='function')window.loadBill=function(){const r=lb.apply(this,arguments);setTimeout(stamp,60);return r};
+let _st;['input','change','focusout'].forEach(n=>document.addEventListener(n,e=>{if(e.target&&e.target.id=='fb'){clearTimeout(_st);_st=setTimeout(stamp,n=='input'?900:120)}},true));
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id=='fb'&&e.key=='Enter'){clearTimeout(_st);_st=setTimeout(stamp,200)}},true);
+})();
+
 
 /* ===== Live tracking + trip routes (admin / owner only; data written by the Driver App) ===== */
 window.LIVE=[];
