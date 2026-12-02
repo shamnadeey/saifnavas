@@ -4878,7 +4878,7 @@ setInterval(()=>{
   UN=db.collection('vissues').where('status','==','open').onSnapshot(sn=>{const old=new Set(L.map(i=>i.uid+i.at));L=sn.docs.map(d=>d.data()).sort((a,b)=>a.at-b.at);L.forEach(i=>{if(first||!old.has(i.uid+i.at))toast(i.driver+' reported: '+i.reason)});first=false;draw()},e=>{console.warn('vissues',e.code);setTimeout(()=>{UN=null},30000)});
 },3000);
 })();
-/* ===== Close Month tab (checks 1 to 4) ===== */
+/* ===== Close Month tab (checks 1 to 8) ===== */
 (function(){
 const TAB='Close Month',FROMD='2026-11-01';
 const X=window._cmx=window._cmx||{m:0,busy:'',blobs:{},sb:'',err:''};
@@ -4896,13 +4896,15 @@ const dm=d=>{try{return dmy(d)}catch(e){return d}};
 const who=()=>{try{return BY()}catch(e){return role=='corp'?'Admin':'Accountant'}};
 const allowed=()=>role=='corp'||role=='acc';
 const rangeStart=()=>{const c=closed();if(!c)return FROMD;const y=+c.slice(0,4),m=+c.slice(5,7);return m>=12?(y+1)+'-01-01':y+'-'+p2(m+1)+'-01'};
-const avail=()=>{const out=[],td=today(),cl=closed();for(let m=1;m<=12;m++){if(mLast(m)>=td)break;if(cl&&mEnd(m)<=cl)continue;out.push(m)}return out};
+const okDay=m=>{const y=m==12?YR+1:YR,n=m==12?1:m+1;return today()>=y+'-'+p2(n)+'-03'};
+const avail=()=>{const out=[],td=today(),cl=closed();for(let m=1;m<=12;m++){if(!okDay(m))break;if(cl&&mEnd(m)<=cl)continue;out.push(m)}return out};
 const sel=()=>{const a=avail();if(!a.length)return 0;if(X.m&&a.includes(X.m))return X.m;const c=C();if(c.ym&&!c.closed){const m=+String(c.ym).slice(5,7);if(a.includes(m))return m}return closed()?a[0]:a[a.length-1]};
 const ensure=m=>{if(C().ym!==ymOf(m))window.CMC={ym:ymOf(m)}};
 const st=k=>C().ym===ymOf(sel())?(C()[k]||null):null;
 const PDFK={c1:1,c3:1,c4:1};
 const done=k=>{const s=st(k);return !!(s&&s.ok&&(!PDFK[k]||s.drv))};
-const stage=k=>done(k)?'done':({c1:1,c2:2,c3:3,c4:4}[k]==1||done('c'+({c1:1,c2:2,c3:3,c4:4}[k]-1))?'ready':'locked');
+const ORD=['c1','c2','c3','c4','c5','c6','c7','c8'];
+const stage=k=>done(k)?'done':(ORD.indexOf(k)==0||done(ORD[ORD.indexOf(k)-1])?'ready':'locked');
 
 /* ---------- live checks ---------- */
 function v1(m){const a=rangeStart(),b=mLast(m),tr=T.filter(t=>inM(t.date,m)),load=!!window._schLoaded;
@@ -4920,6 +4922,11 @@ function v4(m){const end=mLast(m),a=mFirst(m);
   sys=num(BL.filter(x=>!x.pc&&(!x.date||x.date<=end)).reduce((s,x)=>s+(x.k=='in'?+x.amt:-x.amt),0)),
   sb=String(X.sb).trim()===''?null:num(X.sb),diff=sb==null?null:num(sb-sys);
   return{pend,scr,sal,imp,sys,sb,diff,ok:!pend.length&&!scr.length&&!sal.length&&imp&&sb!=null&&Math.abs(diff)<0.005}}
+
+function v5(m){const sp=T.filter(t=>inM(t.date,m)&&(+t.spk||0)>0),fl=FIN.filter(f=>+f.month==m);return{sp,spA:num(sp.reduce((s,t)=>s+(+t.spk||0),0)),fl,flA:num(fl.reduce((s,f)=>s+(+f.amt||0),0))}}
+function loadVa(force){if(force){X.va=undefined;X.vaLoading=0}if(X.va!==undefined||X.vaLoading)return;X.vaLoading=1;try{db.collection('vaentry').where('status','==','pending').get().then(s=>{X.va=s.docs.map(d=>Object.assign({id:d.id},d.data()));X.vaLoading=0;draw()}).catch(e=>{console.warn(e);X.va=null;X.vaLoading=0;draw()})}catch(e){X.va=null;X.vaLoading=0}}
+function v7(m){return LN.filter(l=>l.paid<l.n&&!LP.some(p=>p.loan==l.id&&inM(p.date,m)))}
+function v8(m){return DR.filter(d=>!isOut(d)).filter(d=>{const s=SAL[d+'|'+m];if(s&&s.status)return false;try{return salary(d,m).net>0}catch(e){return false}})}
 
 /* ---------- PDFs ---------- */
 function billsPdf(m){const r=T.filter(t=>inM(t.date,m)).sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:(+x.bill||0)-(+y.bill||0)),h={halign:'right'},cr=t=>{try{return cpRef(t)}catch(e){return ''}},rt=t=>{try{return route(t)}catch(e){return [t.from,t.to].filter(Boolean).join(' to ')}},tot=r.reduce((s,t)=>s+(+amt(t)||0),0);
@@ -4953,8 +4960,9 @@ function blockers(k,m){
   if(k=='c2'){const v=v2(m);if(v==null)return['The double entry scan is still loading.'];if(v.length)return[v.length+' possible double entries are still open.']}
   if(k=='c3'){const v=v3(m);if(!v)return['Could not read the invoices.'];if(v.miss.length)return[v.miss.length+' company / customer(s) still need an invoice sent for collection.']}
   if(k=='c4'){const v=v4(m);if(!v.ok)return['The bank checks are not complete.']}
+  if(k=='c8'){const v=v8(m);if(v.length)return[v.length+' driver salary transfer(s) are not initiated yet.']}
   return[]}
-window.cmGo=function(k){if(!allowed())return;const m=sel();if(!m)return;const e=blockers(k,m);if(e.length)return alert(e.join('\n'));
+window.cmGo=function(k){if(!allowed())return;const m=sel();if(!m)return;if(stage(k)!='ready')return;const e=blockers(k,m);if(e.length)return alert(e.join('\n'));
   needAcc(async()=>{ensure(m);X.busy=k;draw();
     try{const e2=blockers(k,m);if(e2.length){alert(e2.join('\n'));return}
       const c=C();
@@ -4964,15 +4972,24 @@ window.cmGo=function(k){if(!allowed())return;const m=sel();if(!m)return;const e=
       else{c[k]={ok:1,by:who(),at:Date.now()};lg('Month close check',MN(m)+' '+YR+' · '+k.slice(1)+' confirmed');save()}
     }finally{X.busy='';draw()}})};
 window.cmRetry=function(k,fresh){if(!allowed())return;const m=sel(),s=st(k);if(!s||!s.ok)return;X.busy=k;draw();deliver(k,m,!!fresh).finally(()=>{X.busy='';draw()})};
-window.cmUndo=function(k){if(!allowed())return;const ord=['c1','c2','c3','c4'],i=ord.indexOf(k);needAcc(()=>{const c=C();ord.slice(i).forEach(q=>delete c[q]);lg('Month close check reopened',MN(sel())+' '+YR+' · from check '+(i+1));save();draw()})};
+window.cmUndo=function(k){if(!allowed())return;const ord=ORD,i=ord.indexOf(k);needAcc(()=>{const c=C();ord.slice(i).forEach(q=>delete c[q]);lg('Month close check reopened',MN(sel())+' '+YR+' · from check '+(i+1));save();draw()})};
+window.cmf=function(k,v){(X.f=X.f||{})[k]=v};
+window.cmReason=function(v){X.reason=v;draw()};
+window.cmFine=function(){if(!allowed())return;const f=X.f||{},m=sel(),dr=f.d||DR[0],bill=String(f.b||'').trim(),vh=f.v||'',ty=f.t||'Traffic fine',a=+f.a,mo=+f.m||m,n=String(f.n||'').trim(),k=+f.k||1,c=String(f.c||'').trim();
+  if(!dr)return alert('Select the driver');if(!a||a<=0)return alert('Enter the fine amount');if(!bill&&!n)return alert('Enter the bill no. or the fine details');if(bill&&!/^\d+$/.test(bill))return alert('Bill no. must be numbers only');
+  let v=[a];if(c){v=c.split(/[,+\s]+/).filter(Boolean).map(Number);if(v.some(x=>!(x>0)))return alert('Custom split: enter positive amounts like 40,30,30');if(Math.abs(v.reduce((s,x)=>s+x,0)-a)>0.005)return alert('Custom split amounts must add up to AED '+a)}else if(k>1){const e=Math.floor(a/k*100)/100;v=Array(k).fill(e);v[k-1]=Math.round((a-e*(k-1))*100)/100}
+  if(mo+v.length-1>24)return alert('The split goes beyond '+M[11]+' '+(YR+1));
+  const me=i=>i<=12?mEnd(i):(YR+1)+'-'+p2(i-12)+'-31';for(let q=0;q<v.length;q++)if(closed()&&me(mo+q)<=closed())return alert('A salary month in this split is already closed.');
+  needAcc(()=>{const gp=eid++;v.forEach((x,q)=>FIN.push({id:eid++,grp:gp,driver:dr,bill:bill?+bill:0,veh:vh,type:ty,amt:x,month:mo+q,note:n,part:v.length>1?(q+1)+'/'+v.length:''}));lg('Fine added',dr+(bill?' \u00b7 Bill '+bill:'')+(vh?' \u00b7 '+vh:'')+' \u00b7 '+ty+' AED '+a+' (month close)');save();X.f={};draw()})};
 window.cmMonth=function(v){X.m=+v;X.sb='';draw()};
 window.cmSb=function(v){X.sb=v;draw()};
-window.cmOpen=function(tab,key){try{if(tab=='Double Entry Check'){window._dbS=window._dbS||{};window._dbS.d=0;window._dbS.t='open';window._dbS.f=''}goName(tab);if(key&&tab=='Collections'){DQ.k=key;duesV()}}catch(e){console.error(e)}};
+window.cmOpen=function(tab,key){if(NAV[role].indexOf(tab)<0)return alert('You do not have the '+tab+' tab. Ask the admin to tick it for you under Page access.');X.va=undefined;try{if(tab=='Salary')sm=sel();if(tab=='Double Entry Check'){window._dbS=window._dbS||{};window._dbS.d=0;window._dbS.t='open';window._dbS.f=''}goName(tab);if(key&&tab=='Collections'){DQ.k=key;duesV()}}catch(e){console.error(e)}};
 window.cmClose=function(){if(!allowed())return;const m=sel();if(!m)return;
-  if(!['c1','c2','c3','c4'].every(done))return alert('Complete every check first.');
-  const e=['c2','c3','c4'].map(k=>blockers(k,m)).flat();if(e.length){['c2','c3','c4'].forEach(k=>{if(blockers(k,m).length)delete C()[k]});save();draw();return alert('Something changed after a check was ticked:\n\n'+e.join('\n')+'\n\nThat check was reopened.')}
+  if(!ORD.every(done))return alert('Complete every check first.');
+  if(!X.reason)return alert('Select the closing reason first.');
+  const e=['c2','c3','c4','c8'].map(k=>blockers(k,m)).flat();if(e.length){['c2','c3','c4','c8'].forEach(k=>{if(blockers(k,m).length)delete C()[k]});save();draw();return alert('Something changed after a check was ticked:\n\n'+e.join('\n')+'\n\nThat check was reopened.')}
   if(!confirm('Close '+MN(m)+' '+YR+' and every earlier month?\n\nThe accountant will not be able to add or change records in these months. Drivers and dispatchers will no longer see their completed trips.'))return;
-  needAcc(()=>{CLOSEDTO=mEnd(m);CFG_CT=true;const c=C();c.ym=ymOf(m);c.closed={by:who(),at:Date.now()};lg('Month closed',MN(m)+' '+YR+' and earlier are now locked (all checks done)');save();try{drvSyncAll()}catch(er){}toast(MN(m)+' closed');X.m=0;X.sb='';draw()})};
+  needAcc(()=>{const why=decl();CLOSEDTO=mEnd(m);CFG_CT=true;const c=C();c.ym=ymOf(m);c.closed={by:who(),role:role=='corp'?'Admin':'Accountant',reason:why,at:Date.now()};lg('Month closed',MN(m)+' '+YR+' and earlier are now locked. '+why);save();try{drvSyncAll()}catch(er){}toast(MN(m)+' closed');X.m=0;X.sb='';X.reason='';draw()})};
 window.cmReopen=function(){if(role!='corp')return alert('Only the admin can reopen a month.');
   need(()=>{const c=closed();if(!c)return;const y=c.slice(0,4),m=+c.slice(5,7),nm=M[m-1]+' '+y;if(!confirm('Reopen '+nm+'? Records in that month can be changed again, and the Driver App shows its trips again.'))return;
     CLOSEDTO=m>1?y+'-'+p2(m-1)+'-31':'';CFG_CT=true;window.CMC={};lg('Month reopened',nm+' was reopened');save();try{drvSyncAll()}catch(er){}toast(nm+' reopened');X.m=0;draw()})};
@@ -5006,22 +5023,52 @@ function v4body(m){const v=v4(m);
   ok(v.sb!=null&&Math.abs(v.diff)<0.005,v.sb==null?'Enter the statement closing balance to compare':'Difference: <b>AED '+fmt(v.diff)+'</b>')+
   '<button class="btn g" onclick="cmOpen(\'Bank\')">Open Bank tab (import statement, confirm UTRs)</button>'}
 function body4(m){return '<div id="cm_v4">'+v4body(m)+'</div>'}
+const decl=()=>'I, '+who()+' ('+(role=='corp'?'Admin':'Accountant')+'), have checked everything. If any issue occurs, I take the responsibility.';
+const mopt=sl=>{let h='';for(let i=1;i<=24;i++)h+='<option value="'+i+'"'+(i==sl?' selected':'')+'>'+(i<=12?M[i-1]+' '+YR:M[i-13]+' '+(YR+1))+'</option>';return h};
+const fv=(k,d)=>esc((X.f&&X.f[k]!=null)?X.f[k]:(d==null?'':d));
+function body5(m){const v=v5(m),f=X.f||{},sl=f.m||m;
+  return '<div class="note" style="margin-bottom:6px">Salik parking charges taken from the Trip Sheet are recovered from drivers automatically ('+v.sp.length+' bill(s) \u00b7 AED '+fmt(v.spA)+' in '+MN(m)+'). Add here any other fine, unrecognised Salik or parking charge, or damage that must be deducted from a driver\u2019s salary. Split over months works like in the Deductions tab.</div>'+
+  '<div class="row"><div><label>Driver</label><select onchange="cmf(\'d\',this.value)">'+DR.map(d=>'<option value="'+esc(d)+'"'+((f.d||DR[0])==d?' selected':'')+'>'+esc(d)+'</option>').join('')+'</select></div>'+
+  '<div><label>Bill no.</label><input value="'+fv('b')+'" oninput="cmf(\'b\',this.value)" placeholder="e.g. 41897"></div>'+
+  '<div><label>Vehicle (optional)</label><select onchange="cmf(\'v\',this.value)"><option value="">\u2014 none \u2014</option>'+VE.map(x=>'<option value="'+esc(x)+'"'+(f.v==x?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></div>'+
+  '<div><label>Type</label><select onchange="cmf(\'t\',this.value)">'+['Traffic fine','Salik fine','Parking fine','Vehicle damage','Other'].map(x=>'<option'+((f.t||'Traffic fine')==x?' selected':'')+'>'+x+'</option>').join('')+'</select></div>'+
+  '<div><label>Fine charged (AED)</label><input type="number" step="0.01" value="'+fv('a')+'" oninput="cmf(\'a\',this.value)"></div>'+
+  '<div><label>Deduct from salary</label><select onchange="cmf(\'m\',this.value)">'+mopt(sl)+'</select></div>'+
+  '<div><label>Split over</label><select onchange="cmf(\'k\',this.value)">'+[1,2,3,4,5,6].map(n=>'<option value="'+n+'"'+((+f.k||1)==n?' selected':'')+'>'+(n==1?'1 month (no split)':n+' months')+'</option>').join('')+'</select></div>'+
+  '<div><label>Custom split (optional)</label><input value="'+fv('c')+'" oninput="cmf(\'c\',this.value)" placeholder="e.g. 40,30,30"></div>'+
+  '<div><label>Fine details</label><input value="'+fv('n')+'" oninput="cmf(\'n\',this.value)"></div></div>'+
+  '<div style="margin:8px 0"><button class="btn au" onclick="cmFine()">Add deduction \u00b7 password</button></div>'+
+  (v.fl.length?'<div class="note">Deductions already entered for '+MN(m)+' salary: <b>'+v.fl.length+'</b> \u00b7 AED '+fmt(v.flA)+'<br>'+v.fl.slice(-8).map(x=>esc(x.driver)+' \u00b7 '+(x.bill?'Bill '+esc(x.bill)+' \u00b7 ':'')+esc(x.type)+' \u00b7 AED '+fmt(+x.amt)).join('<br>')+'</div>':'<div class="note">No deductions entered for '+MN(m)+' salary yet.</div>')}
+function body6(m){loadVa();const a=X.va;
+  return '<div class="note" style="margin-bottom:6px">Virtual accounts are never locked by month closing. This is only a check: add any pending debit in the Virtual Accounts tab, then confirm.</div>'+
+  (X.va===undefined?'<div class="note">Loading driver entries\u2026</div>':a==null?'<div class="note">Could not load the driver entries. Open the Virtual Accounts tab to check.</div>':ok(!a.length,'Driver entries waiting to be posted: <b>'+a.length+'</b>'+(a.length?'<div class="note">'+a.slice(0,8).map(x=>esc(x.date||'')+' \u00b7 '+esc(x.driver||'')+' \u00b7 AED '+fmt(+x.amt)+' \u00b7 '+esc(x.purpose||'')).join('<br>')+(a.length>8?'<br>+ '+(a.length-8)+' more':'')+'</div>':'')))+
+  '<button class="btn g" onclick="cmOpen(\'Virtual Accounts\')">Open Virtual Accounts</button> <button class="btn g" onclick="loadVa(1);draw()">Refresh</button>'}
+function body7(m){const l=v7(m);
+  return '<div class="note" style="margin-bottom:6px">Check that every EMI due in '+MN(m)+' is paid and recorded in the EMI tab, then confirm.</div>'+ok(!l.length,'Active loans with no EMI recorded in '+MN(m)+': <b>'+l.length+'</b>'+(l.length?'<div class="note">'+l.map(x=>esc(x.veh)+' \u00b7 '+esc(x.bank)+' \u00b7 EMI AED '+fmt(+x.emi)+' \u00b7 due day '+esc(x.due)).join('<br>')+'</div>':''))+'<button class="btn g" onclick="cmOpen(\'EMI\')">Open EMI tab</button>'}
+function body8(m){const l=v8(m);
+  return '<div class="note" style="margin-bottom:6px">Every company driver with a payable salary for '+MN(m)+' must have the salary transfer initiated on the Salary tab.</div>'+ok(!l.length,'Drivers whose salary is not initiated yet: <b>'+l.length+'</b>'+(l.length?'<div class="note">'+l.map(esc).join(', ')+'</div>':''))+'<button class="btn g" onclick="cmOpen(\'Salary\')">Open Salary tab</button>'}
 function draw(){const t=document.getElementById('ttl');if(!t||t.textContent!=TAB)return;const a=document.activeElement,keep=a&&a.id=='cm_sb';window.cmV();if(keep){const i=document.getElementById('cm_sb');if(i){i.focus();try{i.setSelectionRange(i.value.length,i.value.length)}catch(e){}}}}
 window.cmV=function(){
   if(!allowed()){$('#view').innerHTML='<div class="card"><h3>Close month</h3><p class="note">Only the admin or an accountant given this tab can use it.</p></div>';return}
   if(!window._schLoaded){try{schListen()}catch(e){}setTimeout(()=>{if(window._schLoaded)draw()},1800)}
   const m=sel(),cl=closed(),clT=cl?M[+cl.slice(5,7)-1]+' '+cl.slice(0,4):'';
   let h='<div class="card"><h3 style="margin-bottom:4px">Close month</h3><div class="note" style="margin-bottom:10px">Complete every check in order. Each check asks for your own sign-in password, and the checks with a PDF download it to this computer and save it to Drive automatically. '+(cl?'<b>Closed up to '+esc(clT)+'.</b>':'<b>No month is closed yet.</b>')+'</div>';
-  if(!m)h+='<div class="note">No month is ready to close. A month can be closed only after it has ended.</div>'+(cl&&role=='corp'?'<div style="margin-top:10px"><button class="btn g" onclick="cmReopen()">Reopen last closed month</button></div>':'')+'</div>';
+  if(!m)h+='<div class="note">No month is ready to close. A month can be closed only from the 3rd of the next month.</div>'+(cl&&role=='corp'?'<div style="margin-top:10px"><button class="btn g" onclick="cmReopen()">Reopen last closed month</button></div>':'')+'</div>';
   else{h+='<div class="row" style="align-items:end"><div><label>Month to close</label><select onchange="cmMonth(this.value)">'+avail().map(i=>'<option value="'+i+'"'+(i==m?' selected':'')+'>'+MN(i)+' '+YR+'</option>').join('')+'</select></div>'+(cl&&role=='corp'?'<div><button class="btn g" onclick="cmReopen()">Reopen last closed month</button></div>':'')+'</div><div class="note" style="margin-top:8px">Closing '+MN(m)+' also locks every earlier month.</div></div>';
     const cd=(k,n,t,sub,b,f)=>'<div class="card" style="'+(stage(k)=='locked'?'opacity:.55':'')+'">'+head(n,t,k,sub)+(stage(k)=='locked'?'':b)+'<div style="margin-top:10px">'+f+'</div></div>';
     h+=cd('c1',1,'All trips entered','Every trip of '+MN(m)+' is entered in the Trip Sheet. After you confirm, one PDF of all the month\u2019s bills is downloaded and saved to Drive.',body1(m),foot('c1',m,blockers('c1',m).length,'Yes, all trips are entered \u00b7 confirm with password'));
     h+=cd('c2',2,'No double entries pending','Every possible double entry up to the end of '+MN(m)+' is checked or ignored in Double Entry Check.',body2(m),foot('c2',m,blockers('c2',m).length,'Confirm no double entries \u00b7 password'));
     h+=cd('c3',3,'Invoices generated and sent for collection','Every company and customer with trips in '+MN(m)+' has an invoice sent for collection. A PDF of the pending invoices is then downloaded and saved to Drive.',body3(m),foot('c3',m,blockers('c3',m).length,'Confirm invoices \u00b7 password'));
     h+=cd('c4',4,'Bank tallied','No pending bank entries, the bank statement is imported and its closing balance equals the system balance. The system bank statement PDF is then downloaded and saved to Drive.',body4(m),foot('c4',m,blockers('c4',m).length,'Confirm bank tallied \u00b7 password'));
-    h+='<div class="card" style="opacity:.6"><h3 style="margin-bottom:2px">5. Adnoc and Salik wallets tally</h3><div class="note">Not added yet. It will be added here next.</div></div>';
-    const all=['c1','c2','c3','c4'].every(done);
-    h+='<div class="card"><h3 style="margin-bottom:4px">Close '+MN(m)+' '+YR+'</h3><div class="note" style="margin-bottom:10px">The accountant will not be able to add or change records dated in '+MN(m)+' or any earlier month. Admin changes there need an extra confirmation and are logged. In the Driver App the completed trips of closed months are hidden.</div><button class="btn au" '+(all?'':'disabled')+' onclick="cmClose()">Close '+MN(m)+' \u00b7 password</button>'+(all?'':' <span class="note">Complete all checks above first.</span>')+'</div>'}
+    h+=cd('c5',5,'Fines and deductions entered','Add any pending fine or charge that must be recovered from a driver, then confirm.',body5(m),foot('c5',m,0,'Confirm all fines are entered \u00b7 password'));
+    h+=cd('c6',6,'Virtual account debits added','Any pending virtual account debit is added, then confirm.',body6(m),foot('c6',m,0,'Confirm virtual accounts \u00b7 password'));
+    h+=cd('c7',7,'EMIs debited and recorded','Every EMI due is paid and recorded, then confirm.',body7(m),foot('c7',m,0,'Confirm EMIs \u00b7 password'));
+    h+=cd('c8',8,'Salary transfer initiated','Salary transfers for the month are initiated.',body8(m),foot('c8',m,blockers('c8',m).length,'Confirm salary initiated \u00b7 password'));
+    const all=ORD.every(done),sg=role=='corp'?(CO_P.sig||''):(CO_P.asig||CO_P.sig||'');
+    h+='<div class="card" style="'+(all?'':'opacity:.55')+'"><h3 style="margin-bottom:4px">Close '+MN(m)+' '+YR+'</h3><div class="note" style="margin-bottom:10px">The accountant will not be able to add or change records dated in '+MN(m)+' or any earlier month. Admin changes there need an extra confirmation and are logged. In the Driver App the completed trips of closed months are hidden.</div>'+
+    '<div class="row" style="align-items:end"><div style="min-width:320px"><label>Closing reason *</label><select '+(all?'':'disabled')+' onchange="cmReason(this.value)"><option value="">\u2014 select closing reason \u2014</option><option value="1"'+(X.reason?' selected':'')+'>'+esc(decl())+'</option></select></div></div>'+
+    (X.reason?'<div style="margin:10px 0"><div class="note">Signed by</div>'+(sg?'<img src="'+String(sg).replace(/"/g,'')+'" style="height:60px;display:block;margin:4px 0">':'<div style="font:italic 24px serif;margin:4px 0">'+esc(who())+'</div><div class="note">No signature image is saved in the letterhead settings.</div>')+'<b>'+esc(who())+'</b> \u00b7 '+(role=='corp'?'Admin':'Accountant')+'</div>':'')+
+    '<button class="btn au" '+(all&&X.reason?'':'disabled')+' onclick="cmClose()">Close '+MN(m)+' \u00b7 password</button>'+(all?'':' <span class="note">Complete all checks above first.</span>')+'</div>'}
   $('#view').innerHTML=h};
 try{IC[TAB]='<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'}catch(e){}
 ['corp'].forEach(r=>{const a=NAV[r];if(a.indexOf(TAB)<0){const i=a.indexOf('Double Entry Check');a.splice(i<0?a.length:i+1,0,TAB)}const z=window.NAV0&&NAV0[r];if(z&&z.indexOf(TAB)<0){const j=z.indexOf('Double Entry Check');z.splice(j<0?z.length:j+1,0,TAB)}});
