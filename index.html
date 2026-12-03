@@ -5153,6 +5153,13 @@ const MAP={c:'charge',f:'fuel',s:'salik',p:'parking'};
 const lockedKeys=s=>{const k=String(s.lk!=null?s.lk:'c');return Object.keys(MAP).filter(c=>k.indexOf(c)>=0).map(c=>MAP[c])};
 {const et=window.editTrip;if(typeof et=='function')window.editTrip=function(b){const r=et.apply(this,arguments);const s=any(String(b));if(s){let n=0;const iv=setInterval(()=>{n++;const ks=lockedKeys(s);let hit=0;ks.forEach(k=>{const e=E('m_'+k);if(e){e.readOnly=true;e.style.opacity='.6';e.title='Entered by the driver. Only the driver can change it in the driver app.';hit=1}});if(hit||n>60)clearInterval(iv)},300)}return r}}
 {const se=window.saveEdit;if(typeof se=='function')window.saveEdit=function(b){try{const s=any(String(b)),t=T.find(x=>x.bill==b);if(s&&t){const bad=lockedKeys(s).find(k=>E('m_'+k)&&(+E('m_'+k).value||0)!==(+t[k]||0));if(bad){alert('The '+bad+' of bill '+b+' was entered by the driver. It can only be changed by the driver in the driver app.');return}}}catch(e){console.error(e)}return se.apply(this,arguments)}}
+/* Cancelling a driver trip frees its bill number in billreg, so it can be used again (driver app and Trip Sheet) */
+{const sd=window.schDel;if(typeof sd=='function')window.schDel=async function(id){const L=[],s0=(window.SCH||[]).find(x=>x.id==id);if(s0){L.push(s0);const p=s0.pid&&(window.SCH||[]).find(x=>x.id==s0.pid);if(p)L.push(p)}
+const r=await sd.apply(this,arguments);
+for(const x of L){try{if(x.status=='posted')continue;const g=await db.collection('schedule').doc(x.id).get();if(g.exists)continue;
+for(const n of [norm(x.bill),norm(x.cbill)]){if(!/^\d{1,12}$/.test(n))continue;const d=db.collection('billreg').doc(n),q=await d.get();if(q.exists&&q.data().trip==x.id){await d.delete();try{const k=JSON.parse(localStorage.getItem('brDone1')||'{}');delete k[n];localStorage.setItem('brDone1',JSON.stringify(k))}catch(e){}}}
+}catch(e){console.warn('billreg free',e.code||e)}}
+return r}}
 })();
 
 </script>
