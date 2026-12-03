@@ -5094,6 +5094,66 @@ const _own=window.ownerNav;window.ownerNav=function(){try{if(window.NAV0&&NAV0.c
 /* Driver App: salary log for the driver (month, status and dates only, no amounts) */
 {const _p=window.drvPayload;window.drvPayload=function(d,u){const p=_p(d,u);try{const sl=Object.keys(SAL).filter(k=>k.slice(0,k.lastIndexOf('|'))==d).map(k=>{const s=SAL[k]||{};return{m:+k.slice(k.lastIndexOf('|')+1),y:YR,st:s.status||'',i:s.ini||'',pd:s.pdate||''}}).filter(x=>x.st).sort((a,b)=>b.m-a.m).slice(0,6);p.details=Object.assign({},p.details||{},{sal:sl})}catch(e){console.warn('salary log',e)}return p}}
 })();
+/* ===== v7 patch (driver bill autofill, copy-bill switch, save-time block, driver-bill lock) ===== */
+(function(){
+const E=id=>document.getElementById(id),norm=v=>String(v==null?'':v).trim();
+window._v7f={};
+const drv=()=>(window.SCH||[]).filter(x=>x.uid);
+const any=n=>drv().find(x=>(!x.copy&&norm(x.bill)==n)||(x.copy&&norm(x.cbill)==n));
+function find(n){const L=drv().filter(x=>x.status=='completed');let s=L.find(x=>!x.copy&&norm(x.bill)==n);if(s)return{s,k:'o'};s=L.find(x=>x.copy&&norm(x.cbill)==n);return s?{s,k:'c'}:null}
+function fill(id){
+  const el=E(id);if(!el)return;const n=norm(el.value);if(n.length<4)return;
+  if(T.some(x=>String(x.bill)==n))return; /* a saved bill: the normal edit loader handles it */
+  if(!window._schLoaded){toast('Driver trips are still loading \u2014 type the bill again in a moment');return}
+  const m=find(n);
+  if(!m){const a=any(n);if(a&&a.status=='posted')toast('Bill '+n+' is already verified');return}
+  if(id=='cbn'&&m.k!='c')return;
+  if(m.k=='o'&&window._schFb===n&&E('fb')&&E('fb').dataset.fill){window._v7f[n]=1;return} /* the old filler already did it */
+  const key=m.s.id+'|'+n+'|'+(m.s.doneAt||'')+'|'+id;
+  if(el.dataset.v7==key&&window._v7f[n])return;
+  try{
+    window._filling=0;
+    if(window._editBill&&!T.some(x=>x.bill==window._editBill))window._editBill=null;
+    const fb=E('fb');
+    if(m.k=='o'){schFill(m.s,1);window._v7f[n]=1}
+    else{
+      const o=drv().find(x=>x.id==m.s.pid&&!x.copy&&x.status=='completed'&&norm(x.bill));
+      if(o){fb.value=norm(o.bill);schFill(o,1);window._v7f[norm(o.bill)]=1}
+      else{schFill(m.s,1);fb.value=norm(m.s.bill)}
+      const c=E('cbn');if(c&&!norm(c.value))c.value=norm(m.s.cbill);
+      window._v7f[n]=1;try{cpView('c')}catch(e){}
+    }
+    const f2=E('fb'),c2=E('cbn');if(f2)f2.dataset.v7=key;if(el)el.dataset.v7=key;
+    window._schFb=f2?norm(f2.value):'';window._cbSet=c2&&norm(c2.value)?norm(c2.value):null;
+    toast('Bill '+n+' filled from the driver\u2019s completed trip ('+(m.s.driver||'driver')+'). Bill number and driver-entered amounts are locked.');
+  }catch(e){console.error(e);toast('Could not fill bill '+n+': '+(e.message||e))}
+}
+let tm={};const later=(id,ms)=>{clearTimeout(tm[id]);tm[id]=setTimeout(()=>fill(id),ms)};
+['change','focusout'].forEach(ev=>document.addEventListener(ev,e=>{const i=e.target&&e.target.id;if(i=='fb'||i=='cbn')later(i,120)},true));
+document.addEventListener('input',e=>{const i=e.target&&e.target.id;if(i=='fb'||i=='cbn')later(i,800)},true);
+document.addEventListener('keydown',e=>{const i=e.target&&e.target.id;if((i=='fb'||i=='cbn')&&e.key=='Enter')later(i,60)},true);
+/* Discard everything when the sheet is rebuilt */
+{const sh=window.sheet;window.sheet=function(){window._v7f={};return sh.apply(this,arguments)}}
+/* Save-time block: a bill used on a driver trip can only be saved when it was filled from that driver entry */
+function blocked(){
+  const nums=[norm(E('fb')&&E('fb').value)];if(E('ftm')&&E('ftm').value=='Copy'&&E('cbn'))nums.push(norm(E('cbn').value));
+  for(const n of nums){if(!n)continue;
+    if(window._editBill&&String(window._editBill)==n)continue;
+    if(T.some(x=>String(x.bill)==n))continue;
+    const s=any(n);if(!s)continue;
+    if(s.status=='completed'){if(window._v7f[n])continue;return 'Bill '+n+' was entered by driver '+(s.driver||'')+' and is waiting for bill check.\n\nClear the Bill No box and type the number again so the driver\u2019s details fill in, then save. A bill from the driver app cannot be typed in by hand.'}
+    if(s.status=='posted')return 'Bill '+n+' is already verified from the driver app and cannot be entered again.';
+  }
+  return ''}
+{const st=window.saveTrip;window.saveTrip=function(){let m='';try{m=blocked()}catch(e){console.error(e)}if(m){alert(m);return}return st.apply(this,arguments)}}
+/* Lock the amounts the driver entered when a saved driver bill is opened for editing */
+{const lb=window.loadBill;if(typeof lb=='function')window.loadBill=function(b){const r=lb.apply(this,arguments);try{if(r){const s=any(String(b));if(s){schLock(s);toast('Bill '+b+' came from the driver app: bill number and driver-entered amounts are locked. The driver must correct them in the driver app.')}}}catch(e){console.error(e)}return r}}
+/* Edit-correction window: charge (and other driver amounts) read-only for driver bills */
+const MAP={c:'charge',f:'fuel',s:'salik',p:'parking'};
+const lockedKeys=s=>{const k=String(s.lk!=null?s.lk:'c');return Object.keys(MAP).filter(c=>k.indexOf(c)>=0).map(c=>MAP[c])};
+{const et=window.editTrip;if(typeof et=='function')window.editTrip=function(b){const r=et.apply(this,arguments);const s=any(String(b));if(s){let n=0;const iv=setInterval(()=>{n++;const ks=lockedKeys(s);let hit=0;ks.forEach(k=>{const e=E('m_'+k);if(e){e.readOnly=true;e.style.opacity='.6';e.title='Entered by the driver. Only the driver can change it in the driver app.';hit=1}});if(hit||n>60)clearInterval(iv)},300)}return r}}
+{const se=window.saveEdit;if(typeof se=='function')window.saveEdit=function(b){try{const s=any(String(b)),t=T.find(x=>x.bill==b);if(s&&t){const bad=lockedKeys(s).find(k=>E('m_'+k)&&(+E('m_'+k).value||0)!==(+t[k]||0));if(bad){alert('The '+bad+' of bill '+b+' was entered by the driver. It can only be changed by the driver in the driver app.');return}}}catch(e){console.error(e)}return se.apply(this,arguments)}}
+})();
 
 </script>
 </body></html>
