@@ -178,7 +178,7 @@ html.dk{--ink:#f1f1f3;--bg:#0e0e10;--card:#1a1a1e;--line:#2d2d33;--mut:#9b9ba4;-
 html.dk body{background:var(--bg);color:var(--ink)}
 html.dk .top,html.dk .tabs,html.dk .sheet,html.dk .sheet .bar,html.dk .trip,html.dk .tc{background:var(--bg)}
 html.dk .av i{border-color:var(--bg)}
-html.dk .pill,html.dk .btn.g,html.dk .sm,html.dk .pst,html.dk .seg button,html.dk .chips button,html.dk .ph,html.dk .bar0{background:#2a2a30;color:var(--ink)}
+html.dk .pill,html.dk .btn.g,html.dk .sm,html.dk .pst,html.dk .seg button,html.dk .chips button,html.dk .ph,html.dk .bar0{background-color:#2a2a30;color:var(--ink)}
 html.dk .pill.b{background:var(--bluebg);color:var(--blue)}html.dk .pill.g{background:var(--okbg);color:var(--ok)}html.dk .pill.w{background:var(--warnbg);color:var(--warn)}html.dk .pill.r{background:var(--badbg);color:var(--bad)}
 html.dk .btn,html.dk .sm.p,html.dk .seg button.on,html.dk .chips button.on,html.dk .cal-g .d.sel{background:#f1f1f3;color:#0e0e10}
 html.dk .btn:active{background:#cfcfd4}
@@ -200,6 +200,15 @@ html.dk #pbn{background:#26262b;border:1px solid var(--line)}
 html.dk a{color:var(--blue)}html.dk .btn[href]{color:#0e0e10}
 html.dk [style*="background:#fff"],html.dk [style*="background: #fff"]{background:var(--bg)!important}
 html.dk [style*="color:#000"]{color:var(--ink)!important}
+.tgr{display:flex;align-items:center;justify-content:space-between;gap:14px}.tgr .sub{margin-top:4px}
+.tg{flex:none;position:relative;width:54px;height:32px;border:0;border-radius:99px;background:#c9c9cf;cursor:pointer;padding:0;transition:background .2s}
+.tg i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:transform .2s}
+.tg.on{background:#05944f}.tg.on i{transform:translateX(22px)}
+html.dk .tg{background:#4a4a52}html.dk .tg.on{background:#3ddc84}
+html.dk .colb{background:#3b2d08;border-color:#7a5f1a;color:#ffd98a}
+html.dk .stamp{color:#bdbdc6}html.dk .stamp.g{color:var(--ok)}html.dk .stamp.w{color:var(--warn)}html.dk .stamp.b{color:var(--blue)}html.dk .stamp.r{color:var(--bad)}html.dk .stamp.o{color:#b794ff}
+html.dk .stamp.na{background:#2a0f0d;color:#ff6b5b;border-color:#ff6b5b;box-shadow:inset 0 0 0 1px #ff6b5b}
+html.dk img[data-logo],html.dk .hlg,html.dk .foot img{background:#f1f1f3;border-radius:10px;padding:3px 8px;box-sizing:content-box}
 </style></head><body>
 <div id="boot" class="spin"><div class="fx"><i class="r1"></i><i class="r2"></i><i class="r3"></i><b></b><u></u></div><div class="fxt">LOADING</div></div>
 
@@ -625,7 +634,7 @@ const APK_URL='';/* <-- put the direct APK download link here */
 function setHtml(){
   if(!NAT)return '<div class="card"><div class="blk"><b>Settings work only in the Saif Navas Driver app</b><div class="sub" style="margin:6px 0 12px">Download the APK file and install it on your Android phone to use them.</div>'+(APK_URL?'<a class="btn" style="display:block;text-align:center;text-decoration:none" href="'+APK_URL+'" target="_blank" rel="noopener">Download the APK</a><div class="sub" style="margin-top:10px">If Android asks, allow installing from this source once, then open the downloaded file.</div>':'<div class="sub">Ask the office for the APK download link.</div>')+'</div></div>';
   const dk=document.documentElement.classList.contains('dk');
-  return '<div class="card"><div class="blk">'+rowH('<b>Dark theme</b><div class="sub">Dark colours that are easier on the eyes at night.</div>','<button class="sm'+(dk?' p':'')+'" style="margin:0" data-a="theme" data-v="'+(dk?'light':'dark')+'">'+(dk?'On':'Off')+'</button>')+'</div></div>'}
+  return '<div class="card"><div class="tgr"><div><b>Dark theme</b><div class="sub">Dark colours that are easier on the eyes at night.</div></div><button class="tg'+(dk?' on':'')+'" role="switch" aria-checked="'+dk+'" aria-label="Dark theme" data-a="theme" data-v="'+(dk?'light':'dark')+'"><i></i></button></div></div>'}
 function setTheme(v){if(!NAT)return;try{localStorage.setItem('drvTheme',v=='dark'?'dark':'light')}catch(e){}
   document.documentElement.classList.toggle('dk',v=='dark');
   try{const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',v=='dark'?'#0e0e10':'#ffffff')}catch(e){}
