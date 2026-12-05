@@ -1526,9 +1526,9 @@ function almTrip(off){try{const p=almP();if(!p||!p.setTrip)return;let t=null;if(
 async function almPlat(){if(!almOk())return 'android-app';try{const h=await almP().health();if(h&&h.v>=3)return 'android-app3'}catch(e){}return 'android-app2'}
 /* alarm health report: the office sees "alarm ready" or "alarm may fail" */
 let AHS='',AHT=0;
-async function almHealth(){try{if(!U||DEV||ACC||OUT||!NAT)return;const p=almP();let h=null;if(p){try{h=await p.health()}catch(e){}}
+async function almHealth(){try{if(!U||DEV||ACC||OUT)return;const p=almP();let h=null;if(p){try{h=await p.health()}catch(e){}}
   if(h)ALMUTE=!!h.muted;
-  const o={uid:U.uid,driver:String((D&&D.name)||ME.name||''),role:CD?'dispatcher':'driver',v:h?+h.v:p?2:0,notif:h?!!h.notif:false,fsi:h?!!h.fsi:false,bat:h?!!h.bat:false,chan:h?!!h.chan:false,push:!!LS('sn_ptok_'+EU)};
+  const o={uid:U.uid,driver:String((D&&D.name)||ME.name||''),role:CD?'dispatcher':'driver',v:!NAT?-1:h?+h.v:p?2:0,notif:h?!!h.notif:false,fsi:h?!!h.fsi:false,bat:h?!!h.bat:false,chan:h?!!h.chan:false,push:!!LS('sn_ptok_'+EU)};
   if(!o.driver)return;const sig=JSON.stringify(o);if(sig==AHS&&Date.now()-AHT<216e5)return;AHS=sig;AHT=Date.now();
   await db.collection('almstat').doc(U.uid).set(Object.assign({t:Date.now()},o))}catch(e){AHS=''}}
 /* who dismissed / snoozed / opened an alarm and when (kept on the phone until the app runs) */
@@ -1544,7 +1544,7 @@ function almOpen(id,kind){if(!kind||kind=='trip')return almGo(id);if(kind=='miss
   let n=0;const t=setInterval(()=>{if(!U&&++n<=40)return;clearInterval(t);try{TAB=kind=='vi'?(CD?'sched':'trips'):'trips';paint();scrollTo(0,0)}catch(e){}},500)}
 function almTake(){try{const p=almP();if(p)p.takeAccept().then(r=>{if(r&&r.trip&&r.trip!='TEST')almOpen(r.trip,r.kind);setTimeout(almEvents,1500)}).catch(()=>{})}catch(e){}}
 function almTest(){try{const p=almP();if(p)p.test();else alert('The trip alarm needs the latest Android app.')}catch(e){}}
-(function(){try{const p=almP();if(!p)return;p.addListener('alarmAccept',almTake);almTake();const tick=()=>{if(U){if(CV&&VSR&&SCHD.length)almTrip();almHealth();almEvents()}};setTimeout(tick,8000);setInterval(tick,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){almTake();tick()}});
+(function(){try{const p=almP();if(!p){const t2=()=>{if(U)almHealth()};setTimeout(t2,8000);setInterval(t2,60000);return}p.addListener('alarmAccept',almTake);almTake();const tick=()=>{if(U){if(CV&&VSR&&SCHD.length)almTrip();almHealth();almEvents()}};setTimeout(tick,8000);setInterval(tick,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){almTake();tick()}});
  p.canFullScreen().then(r=>{if(r&&r.ok===false&&!localStorage.getItem('fsiAsked')){localStorage.setItem('fsiAsked','1');ptoast('Please allow full-screen notifications so a trip alarm can wake the phone',true);setTimeout(()=>{try{p.askFullScreen()}catch(e){}},2500)}}).catch(()=>{})}catch(e){}})();
 </script><script>(function(){var d=document,np=function(e){e.preventDefault()};['gesturestart','gesturechange','gestureend'].forEach(function(n){d.addEventListener(n,np,{passive:false})});d.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});var lt=0;d.addEventListener('touchend',function(e){var t=Date.now();if(t-lt<300)e.preventDefault();lt=t},{passive:false});d.addEventListener('wheel',function(e){if(e.ctrlKey)e.preventDefault()},{passive:false});d.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].indexOf(e.key)>=0)e.preventDefault()});function fix(){if(window.scrollX||d.documentElement.scrollLeft||d.body.scrollLeft){window.scrollTo(0,window.scrollY);d.documentElement.scrollLeft=0;d.body.scrollLeft=0}}window.addEventListener('scroll',fix,{passive:true});window.addEventListener('resize',fix);setInterval(fix,1000)})()</script>
 <script>
