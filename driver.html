@@ -1535,7 +1535,7 @@ async function devInfo(){try{const ua=navigator.userAgent||'';
  return br+' on '+os}catch(e){return ''}}
 async function almHealth(){try{if(!U||DEV||ACC||OUT)return;const p=almP();let h=null;if(p){try{h=await p.health()}catch(e){}}
   if(h)ALMUTE=!!h.muted;
-  let DEVI='';try{DEVI=String(await devInfo()).slice(0,60)}catch(e){}
+  let DEVI='';try{DEVI=String(await devInfo()).slice(0,60);if(NAT&&!p){const C=window.Capacitor||{};DEVI+=' · NO alarm plugin; native plugins: '+((C.PluginHeaders||[]).map(x=>x.name).join(',')||'none found')}}catch(e){}
   const o={uid:U.uid,driver:String((D&&D.name)||ME.name||''),role:(CD?'dispatcher':'driver')+(DEVI?'|'+DEVI:''),v:!NAT?-1:h?+h.v:p?2:0,notif:h?!!h.notif:false,fsi:h?!!h.fsi:false,bat:h?!!h.bat:false,chan:h?!!h.chan:false,push:!!LS('sn_ptok_'+EU)};
   if(!o.driver)return;const sig=JSON.stringify(o);if(sig==AHS&&Date.now()-AHT<216e5)return;AHS=sig;AHT=Date.now();
   await db.collection('almstat').doc(U.uid).set(Object.assign({t:Date.now()},o))}catch(e){AHS=''}}
