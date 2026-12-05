@@ -707,7 +707,7 @@ const MOBILE=IOS||/android/i.test(navigator.userAgent);let GS='';
 /* Android app: native Firebase push (the WebView has no web push). The Android token is saved like the web one. */
 let NPN=null,NHK=false;
 async function nTokSave(tok){try{if(!U||!tok)return;const k='sn_ptok_'+EU,old=LS(k);if(tok===NLT&&Date.now()-NLA<6e5)return;NLT=tok;NLA=Date.now();
-  await db.collection('pushtokens').doc(EU+'_'+hsh(tok)).set({uid:EU,token:tok,plat:'android-app',ua:navigator.userAgent.slice(0,120),at:Date.now()});NREG=1;PSTAT='saved OK';if(!LS('sn_pok')){LS('sn_pok','1');try{alert('Push OK: this phone is registered for notifications')}catch(e){}}
+  await db.collection('pushtokens').doc(EU+'_'+hsh(tok)).set({uid:EU,token:tok,plat:(almOk()?'android-app2':'android-app'),ua:navigator.userAgent.slice(0,120),at:Date.now()});NREG=1;PSTAT='saved OK';if(!LS('sn_pok')){LS('sn_pok','1');try{alert('Push OK: this phone is registered for notifications')}catch(e){}}
   if(old&&old!==tok)db.collection('pushtokens').doc(EU+'_'+hsh(old)).delete().catch(()=>{});LS(k,tok);LS(k+'_t',String(Date.now()))}catch(e){NLT='';nErr('save token: '+String((e&&e.message)||e))}}
 var PSTAT='not started';setInterval(()=>{try{document.querySelectorAll('#rows .row').forEach(r=>{const a=r.querySelector('span'),b=r.querySelector('b');if(a&&b&&a.textContent=='Push status (v4)')b.textContent=PSTAT})}catch(e){}},1000);let NLT='',NLA=0,NPSHOWN=0,NREG=0;
 function nErr(m){NDIAG=m;PSTAT='ERROR: '+m;if(!NPSHOWN){NPSHOWN=1;try{alert('Push setup problem: '+m)}catch(e){}}}
@@ -783,7 +783,7 @@ function ptoast(t,bad){const o=$('#ptst');if(o)o.remove();const e=document.creat
 async function pushDriver(s,kind){try{if(!s||!s.uid)return;if(MURL===null){const c=await db.collection('lookup').doc('mail').get();MURL=(c.exists&&c.data().url)||''}if(!MURL){ptoast('Notification NOT sent: the server address is not set (lookup/mail)',true);return}
   const head={new:'New trip · tap to accept',upd:s.accAt?'Trip changed':'Trip changed · please accept again',can:'Trip cancelled'}[kind];if(!head)return;
   const body=[fsh(s.date)+' '+t12(s.time),s.customer,[s.from,s.to].filter(Boolean).join(' → ')].filter(Boolean).join(' · ');
-  const r=await(await fetch(MURL,{method:'POST',body:JSON.stringify({a:'push',uid:s.uid,kind:kind,title:head,body:body,tripDate:s.date,t:await auth.currentUser.getIdToken()})})).json();
+  const r=await(await fetch(MURL,{method:'POST',body:JSON.stringify({a:'push',uid:s.uid,kind:kind,title:head,body:body,tripDate:s.date,trip:s.id,time:s.time||'',t:await auth.currentUser.getIdToken()})})).json();
   if(r&&r.ok&&r.sent>0)ptoast('Notification delivered to '+(s.driver||'the driver'));
   else ptoast('Notification NOT delivered: '+((r&&r.err)||(r&&r.ok?'this driver has no phone with notifications turned on':'no reply from the server')),true)}catch(e){ptoast('Notification NOT sent: could not reach the server',true)}}
 /* coalesce bursts of live updates into one render per frame */
@@ -1309,7 +1309,7 @@ async function depVerify(id){const r=DEPQ.find(x=>x.id==id),v=($('#dep_in')||{})
 
 /* ---------- driver: accept a scheduled trip (the dispatcher and the office see it) ---------- */
 function accTrip(id,b){const s=SCHD.find(x=>x.id==id);if(!s||s.accAt)return;if(b)b.disabled=true;
-  const was=SCHD.find(x=>x.id==id),at=Date.now();db.collection('schedule').doc(id).update({accAt:at}).then(()=>{if(was)dlog('accept',[{id:id,before:was,after:Object.assign({},was,{accAt:at})}]);vsay('Trip accepted');ptoast('Trip accepted · the dispatcher can see it');if(NOP)openNotif();paint()},()=>{if(b)b.disabled=false;alert('Could not accept the trip. Check your connection, or ask the office to publish the latest Firestore rules.')})}
+  const was=SCHD.find(x=>x.id==id),at=Date.now();db.collection('schedule').doc(id).update({accAt:at}).then(()=>{if(was)dlog('accept',[{id:id,before:was,after:Object.assign({},was,{accAt:at})}]);almStop(id);vsay('Trip accepted');ptoast('Trip accepted · the dispatcher can see it');if(NOP)openNotif();paint()},()=>{if(b)b.disabled=false;alert('Could not accept the trip. Check your connection, or ask the office to publish the latest Firestore rules.')})}
 /* ---------- dispatcher: compact trip card with accepted / not accepted ---------- */
 const phWa=p=>telOf(p).replace(/\D/g,'');
 function scd(s){
@@ -1497,6 +1497,17 @@ const GUARD=!NAT?{start(){},stop(){}}:(function(){
     start(){if(running)return;running=true;tries={};check().then(loop)},
     stop(){running=false;clearTimeout(tm);shown=false;if(box)box.style.display='none'}}
 })();
+
+/* ===== TRIP ALARM (Android app only): the ringing itself is native; this connects it to the trip ===== */
+var ALM=null,ALDONE={};
+function almOk(){try{const C=window.Capacitor;return !!(C&&C.isPluginAvailable&&C.isPluginAvailable('DriverAlarm'))}catch(e){return false}}
+function almP(){if(ALM)return ALM;try{if(!almOk())return null;ALM=window.Capacitor.registerPlugin('DriverAlarm')}catch(e){ALM=null}return ALM}
+function almStop(id){try{const p=almP();if(p)p.stop({trip:String(id||'')})}catch(e){}}
+function almGo(id){if(!id||ALDONE[id])return;ALDONE[id]=1;let n=0;const t=setInterval(()=>{const s=SCHD.find(x=>x.id==id);if(s||++n>40){clearInterval(t);try{TAB='trips';paint()}catch(e){}if(s&&!s.accAt)accTrip(id);else{if(!s)delete ALDONE[id];almStop(id)}}},500)}
+function almTake(){try{const p=almP();if(p)p.takeAccept().then(r=>{if(r&&r.trip)almGo(r.trip)}).catch(()=>{})}catch(e){}}
+function almTest(){try{const p=almP();if(p)p.test();else alert('The trip alarm needs the latest Android app.')}catch(e){}}
+(function(){try{const p=almP();if(!p)return;p.addListener('alarmAccept',almTake);almTake();document.addEventListener('visibilitychange',()=>{if(!document.hidden)almTake()});
+ p.canFullScreen().then(r=>{if(r&&r.ok===false&&!localStorage.getItem('fsiAsked')){localStorage.setItem('fsiAsked','1');ptoast('Please allow full-screen notifications so a trip alarm can wake the phone',true);setTimeout(()=>{try{p.askFullScreen()}catch(e){}},2500)}}).catch(()=>{})}catch(e){}})();
 </script><script>(function(){var d=document,np=function(e){e.preventDefault()};['gesturestart','gesturechange','gestureend'].forEach(function(n){d.addEventListener(n,np,{passive:false})});d.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});var lt=0;d.addEventListener('touchend',function(e){var t=Date.now();if(t-lt<300)e.preventDefault();lt=t},{passive:false});d.addEventListener('wheel',function(e){if(e.ctrlKey)e.preventDefault()},{passive:false});d.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].indexOf(e.key)>=0)e.preventDefault()});function fix(){if(window.scrollX||d.documentElement.scrollLeft||d.body.scrollLeft){window.scrollTo(0,window.scrollY);d.documentElement.scrollLeft=0;d.body.scrollLeft=0}}window.addEventListener('scroll',fix,{passive:true});window.addEventListener('resize',fix);setInterval(fix,1000)})()</script>
 <script>
 /* type-ahead for every box that had a list: type a few letters or tap the arrow */

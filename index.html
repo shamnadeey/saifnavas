@@ -4327,7 +4327,30 @@ window.mailAutoSave=async()=>{let cfg;const btn=document.getElementById('ma_save
  if(!cloud){say('❌ NOT saved: '+esc(cerr||'cloud did not confirm'),'#dc2626');return alert('Not saved to the cloud: '+cerr)}
  if(svc){say('✅ Saved to the cloud at '+hms()+' · ⚠ email service did not confirm','#b45309');alert('Settings are saved in the cloud, but the email service did not confirm ('+svc+'). Re-deploy the Apps Script (new version, access: Anyone) and press Save again.')}
  else{say('✅ Saved to the cloud at '+hms()+' · email service confirmed','#16a34a');toast('Email settings saved to the cloud')}};
-window.mailRun=async what=>{if(!confirm('This sends REAL emails now to everyone who is due. Continue?'))return;try{const r=await call({a:'runnow',what});alert(r.sent+' email(s) sent. See the log for details.')}catch(e){alert(e.message)}};
+/* ===== TRIP ALARM settings (driver Android app) - saved in lookup/alarm, read by the Apps Script (Push.gs) ===== */
+ window.alarmBody=()=>{const n=(id,l,u,mn,mx,v)=>'<div style="margin:6px 0"><label>'+l+'</label><br><input type="number" id="'+id+'" min="'+mn+'" max="'+mx+'" value="'+v+'" style="width:90px"> '+u+'</div>',k=(id,l,on)=>'<label style="display:flex;gap:10px;align-items:center;margin:6px 0"><input type="checkbox" id="'+id+'" '+(on?'checked':'')+' style="width:18px;height:18px"> '+l+'</label>';
+  return '<div style="font-size:13px;color:#6b7280;margin-bottom:8px">Rings the driver\'s phone like Uber / Rapido (Android app that has the alarm). It is OFF until you switch it on. The driver can press Dismiss, but it rings again after the gap until the trip is accepted.</div>'
+  +k('al_on','Trip alarm is ON',false)
+  +n('al_lead','Ring only when the trip is within','hours',1,168,24)
+  +n('al_ring','Ring for','seconds each time',10,300,60)
+  +n('al_gap','Ring again after','minutes, if still not accepted',1,30,2)
+  +n('al_max','Ring at most','times',1,50,10)
+  +n('al_bk','Alert the office if still not accepted after','minutes (0 = no alert)',0,240,10)
+  +k('al_bd','Alert the dispatcher who created the trip',true)
+  +k('al_bo','Alert the owner',true)
+  +'<button class="btn au" onclick="alarmSave(this)">Save alarm settings</button> <span id="al_s" style="font-size:13px"></span>'};
+ window.alarmLoad=async()=>{try{const d=await db.collection('lookup').doc('alarm').get();if(!d.exists)return;const c=d.data(),s=(i,v)=>{const e=document.getElementById(i);if(!e||v===undefined)return;if(e.type=='checkbox')e.checked=!!v;else e.value=v};
+  s('al_on',c.on);s('al_lead',c.leadHrs);s('al_ring',c.ringSec);s('al_gap',c.gapMin);s('al_max',c.maxRings);s('al_bk',c.backupMin);s('al_bd',c.backupDisp);s('al_bo',c.backupOwner)}catch(e){}};
+ window.alarmSave=async btn=>{const g=i=>document.getElementById(i),st=g('al_s'),say=(h,col)=>{if(st){st.innerHTML=h;st.style.color=col||''}},
+  num=(i,mn,mx,d)=>{const r=g(i).value,v=+r;return r!==''&&isFinite(v)?Math.min(mx,Math.max(mn,Math.round(v))):d};
+  const cfg={on:g('al_on').checked,leadHrs:num('al_lead',1,168,24),ringSec:num('al_ring',10,300,60),gapMin:num('al_gap',1,30,2),maxRings:num('al_max',1,50,10),backupMin:num('al_bk',0,240,10),backupDisp:g('al_bd').checked,backupOwner:g('al_bo').checked,at:Date.now(),by:fbAuth.currentUser.uid};
+  if(!navigator.onLine)return alert('No internet connection. Nothing was saved.');
+  btn.disabled=true;say('⏳ Saving to the cloud…','#b45309');
+  try{await tmo(db.collection('lookup').doc('alarm').set(cfg));const v=await tmo(db.collection('lookup').doc('alarm').get({source:'server'}));
+   if(v.exists&&v.data().at===cfg.at){say('✅ Saved at '+hms(),'#16a34a');toast('Trip alarm settings saved')}else say('❌ The cloud did not confirm','#dc2626')}
+  catch(e){say('❌ NOT saved: '+esc(e.code||e.message||''),'#dc2626')}
+  btn.disabled=false};
+ window.mailRun=async what=>{if(!confirm('This sends REAL emails now to everyone who is due. Continue?'))return;try{const r=await call({a:'runnow',what});alert(r.sent+' email(s) sent. See the log for details.')}catch(e){alert(e.message)}};
 window.mailSw=async on=>{const e=document.getElementById('ma_sw'),t=document.getElementById('ma_swt'),m=document.getElementById('ma_sws'),say=(h,col)=>{if(m){m.innerHTML=h;m.style.color=col||''}},back=()=>{if(e){e.checked=!on;e.disabled=false}};
  if(!on&&!confirm('Switch ALL emails OFF?\nNo email will be sent to drivers, the accountant or the admin until you switch it ON again.')){if(e)e.checked=true;return}
  if(!navigator.onLine){back();return alert('No internet connection. The switch was not changed.')}
@@ -4378,7 +4401,7 @@ window.mailV=async()=>{const v=document.getElementById('view');if(!v)return;if(!
      row('ma_c',c.companyOn,'Company documents expiry reminders','Admin email','Automatic, on the days set below'),
      row('mk_drvdocAdmin',cOn('drvdocAdmin'),'Copies of driver document expiry reminders','Admin email','Automatic, with each driver reminder')];
    show((r.hasKey?'':'<div class="card" style="border:1px solid #f59e0b"><b>One-time step needed:</b> add SA_KEY in the Apps Script project settings, otherwise automatic emails cannot read the data.</div>')
-   +card('Email master switch','<label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="ma_sw" '+(c.mailOn===false?'':'checked')+' onchange="mailSw(this.checked)" style="width:20px;height:20px"> Emails are <span id="ma_swt">'+(c.mailOn===false?'OFF':'ON')+'</span></label><div id="ma_sws" style="margin-top:6px;font-weight:700"></div><div class="note" style="margin-top:6px">Changes immediately and is saved to the cloud (watch the bottom bar). When OFF, no email is sent to anyone: not trip emails, receipts, reminders or alerts. Daily lists, reminders and accountant alerts that were due are sent when you switch it back ON. Trip-change emails during OFF are not sent later.</div>')
+   +card('Trip alarm (driver Android app)',alarmBody())+(setTimeout(alarmLoad,60),'')+card('Email master switch','<label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="ma_sw" '+(c.mailOn===false?'':'checked')+' onchange="mailSw(this.checked)" style="width:20px;height:20px"> Emails are <span id="ma_swt">'+(c.mailOn===false?'OFF':'ON')+'</span></label><div id="ma_sws" style="margin-top:6px;font-weight:700"></div><div class="note" style="margin-top:6px">Changes immediately and is saved to the cloud (watch the bottom bar). When OFF, no email is sent to anyone: not trip emails, receipts, reminders or alerts. Daily lists, reminders and accountant alerts that were due are sent when you switch it back ON. Trip-change emails during OFF are not sent later.</div>')
    +card('All emails this software sends - tick to allow','<div class="note" style="margin-bottom:8px">Tick = this email is sent. Untick = it is never sent. Press <b>Save settings</b> at the bottom after changing ticks (the master switch above saves by itself).</div>'+tb(['Send','Email','Sent to','When'],rows,[]))
    +card("Tomorrow's trips (one email per driver)",'<div class="row" style="max-width:300px">'+inp('ma_dt','Send at (UAE time)',c.digestTime,'time')+'</div><button class="btn g" onclick="mailRun(\'digest\')">Send tomorrow\'s list now</button>')
    +card('Document expiry reminders','<div class="row">'+inp('ma_ad','Admin email (company documents + driver document copies)',c.adminEmail,'email')+inp('ma_ac','Accountant email (approval alerts)',c.accEmail||'','email')+inp('ma_ot','Send at (UAE time)',c.docTime,'time')+inp('ma_days','Remind when days left',c.docDays.join(', '))+inp('ma_ev','Once expired, repeat every (days)',c.overEvery,'number')+'</div><button class="btn g" onclick="mailRun(\'docs\')" style="margin-top:10px">Send reminders now</button>')
