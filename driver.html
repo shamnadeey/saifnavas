@@ -1028,10 +1028,10 @@ async function saveForm(){
         if(re)Object.assign(u,{status:'scheduled',startAt:DEL,sKm:DEL,accAt:DEL});
         if(!h&&was.pid)['cpr','pid','puid','pdrv','ptime','pfrom','pto','copy'].forEach(k=>u[k]=DEL);
         batch.update(ref,u);
-        const now=Object.assign({},data,{accAt:(reset||re)?0:(was.accAt||0)});
+        const now=Object.assign({},data,{id:ref.id,accAt:(reset||re)?0:(was.accAt||0)});
         if(was.uid!=data.uid)jobs.push(()=>{mailDriver(was,'can');mailDriver(Object.assign({},now,{accAt:0}),'new')});
         else if(keys.some(k=>String(was[k]||'')!=String(data[k]||'')))jobs.push(()=>mailDriver(now,'upd'))}
-      else{batch.set(ref,Object.assign({},data,{status:'scheduled',by:EU,byName:ME.name||'',at:Date.now(),_ts:Date.now()}));jobs.push(()=>mailDriver(data,'new'))}};
+      else{batch.set(ref,Object.assign({},data,{status:'scheduled',by:EU,byName:ME.name||'',at:Date.now(),_ts:Date.now()}));jobs.push(()=>mailDriver(Object.assign({},data,{id:ref.id}),'new'))}};
     put(r1,f,prev);
     if(h)put(r2,h,prev2);
     else if(prev2){batch.delete(col.doc(prev2.id));jobs.push(()=>{mailDriver(prev2,'can');cancelNote(prev2)})}
@@ -1086,7 +1086,7 @@ async function saveCopy(){
     batch.update(ar,au2);
     await batch.commit();
     const an=Object.assign({},a,au);if(reA)delete an.accAt;
-    if(!b){mailDriver(bn,'new');if(!done)mailDriver(an,'upd')}
+    if(!b){bn.id=br.id;mailDriver(bn,'new');if(!done)mailDriver(an,'upd')}
     else if(moved){mailDriver(b,'can');cancelNote(b);mailDriver(bn,'new')}
     else if(['time','from','to','vname','note'].some(k=>String(b[k]||'')!=String(h[k]||'')))mailDriver(bn,'upd');
     dlog(b?'edit':'sched',[{id:br.id,before:b,after:bn},{id:a.id,before:a,after:an}]);
