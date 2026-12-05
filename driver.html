@@ -784,7 +784,7 @@ async function pushDriver(s,kind){try{if(!s||!s.uid)return;if(MURL===null){const
   const head={new:'New trip · tap to accept',upd:s.accAt?'Trip changed':'Trip changed · please accept again',can:'Trip cancelled'}[kind];if(!head)return;
   const body=[fsh(s.date)+' '+t12(s.time),s.customer,[s.from,s.to].filter(Boolean).join(' → ')].filter(Boolean).join(' · ');
   const r=await(await fetch(MURL,{method:'POST',body:JSON.stringify({a:'push',uid:s.uid,kind:kind,title:head,body:body,tripDate:s.date,trip:s.id,time:s.time||'',t:await auth.currentUser.getIdToken()})})).json();
-  if(r&&r.ok&&r.sent>0)ptoast('Notification delivered to '+(s.driver||'the driver'));
+  if(r&&r.ok&&r.sent>0)ptoast('Notification delivered to '+(s.driver||'the driver')+(r.al?' · Alarm: '+r.al:''));
   else ptoast('Notification NOT delivered: '+((r&&r.err)||(r&&r.ok?'this driver has no phone with notifications turned on':'no reply from the server')),true)}catch(e){ptoast('Notification NOT sent: could not reach the server',true)}}
 /* coalesce bursts of live updates into one render per frame */
 
