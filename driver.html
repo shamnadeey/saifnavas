@@ -1526,9 +1526,17 @@ function almTrip(off){try{const p=almP();if(!p||!p.setTrip)return;let t=null;if(
 async function almPlat(){if(!almOk())return 'android-app';try{const h=await almP().health();if(h&&h.v>=3)return 'android-app3'}catch(e){}return 'android-app2'}
 /* alarm health report: the office sees "alarm ready" or "alarm may fail" */
 let AHS='',AHT=0;
+async function devInfo(){try{const ua=navigator.userAgent||'';
+ if(NAT){let mdl='',av='';try{const u=navigator.userAgentData;if(u&&u.getHighEntropyValues){const v=await u.getHighEntropyValues(['model','platformVersion']);mdl=v.model||'';av=v.platformVersion||''}}catch(e){}
+  const m=/Android ([\d.]+); ([^;)]+)/.exec(ua);if(!av&&m)av=m[1];if(!mdl&&m&&m[2]!='K')mdl=m[2].replace(/ Build.*/,'');
+  return [mdl,av?'Android '+String(av).split('.')[0]:''].filter(Boolean).join(' · ')}
+ const os=/iPhone|iPad|iPod/.test(ua)?'iOS':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Macintosh|Mac OS X/.test(ua)?(navigator.maxTouchPoints>1?'iPadOS':'macOS'):/Linux|CrOS/.test(ua)?'Linux':'';
+ const br=/SamsungBrowser/.test(ua)?'Samsung Browser':/EdgA?\//.test(ua)?'Edge':/OPR\/|Opera/.test(ua)?'Opera':/Firefox|FxiOS/.test(ua)?'Firefox':/CriOS|Chrome/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'Browser';
+ return br+' on '+os}catch(e){return ''}}
 async function almHealth(){try{if(!U||DEV||ACC||OUT)return;const p=almP();let h=null;if(p){try{h=await p.health()}catch(e){}}
   if(h)ALMUTE=!!h.muted;
-  const o={uid:U.uid,driver:String((D&&D.name)||ME.name||''),role:CD?'dispatcher':'driver',v:!NAT?-1:h?+h.v:p?2:0,notif:h?!!h.notif:false,fsi:h?!!h.fsi:false,bat:h?!!h.bat:false,chan:h?!!h.chan:false,push:!!LS('sn_ptok_'+EU)};
+  let DEVI='';try{DEVI=String(await devInfo()).slice(0,60)}catch(e){}
+  const o={uid:U.uid,driver:String((D&&D.name)||ME.name||''),role:(CD?'dispatcher':'driver')+(DEVI?'|'+DEVI:''),v:!NAT?-1:h?+h.v:p?2:0,notif:h?!!h.notif:false,fsi:h?!!h.fsi:false,bat:h?!!h.bat:false,chan:h?!!h.chan:false,push:!!LS('sn_ptok_'+EU)};
   if(!o.driver)return;const sig=JSON.stringify(o);if(sig==AHS&&Date.now()-AHT<216e5)return;AHS=sig;AHT=Date.now();
   await db.collection('almstat').doc(U.uid).set(Object.assign({t:Date.now()},o))}catch(e){AHS=''}}
 /* who dismissed / snoozed / opened an alarm and when (kept on the phone until the app runs) */
