@@ -1524,8 +1524,11 @@ const GUARD=!NAT?{start(){},stop(){}}:(function(){
 
 /* ===== TRIP ALARM (Android app only): the ringing itself is native; this connects it to the trip ===== */
 var ALM=null,ALDONE={};
-function almOk(){try{const C=window.Capacitor;if(!C)return false;if(C.isPluginAvailable&&C.isPluginAvailable('DriverAlarm'))return true;return (C.PluginHeaders||[]).some(x=>x&&x.name=='DriverAlarm')}catch(e){return false}}   // some phones answer false to isPluginAvailable although the plugin is inside the APK
-function almP(){if(ALM)return ALM;try{if(!almOk())return null;ALM=window.Capacitor.registerPlugin('DriverAlarm')}catch(e){ALM=null}return ALM}
+function almOk(){try{const C=window.Capacitor;if(!C)return false;if(C.isPluginAvailable&&C.isPluginAvailable('DriverAlarm'))return true;return !!(C.Plugins&&C.Plugins.DriverAlarm)||(C.PluginHeaders||[]).some(x=>x&&x.name=='DriverAlarm')}catch(e){return false}}   // some phones answer false to isPluginAvailable although the plugin is inside the APK
+function almP(){if(ALM)return ALM;const C=window.Capacitor;if(!C)return null;
+ try{if(C.Plugins&&C.Plugins.DriverAlarm)ALM=C.Plugins.DriverAlarm}catch(e){}
+ if(!ALM){try{if(almOk()&&C.registerPlugin)ALM=C.registerPlugin('DriverAlarm')}catch(e){ALM=null;window.__almErr=String(e&&e.message||e).slice(0,60)}}
+ return ALM}   // Plugins.DriverAlarm works where registerPlugin is missing (page loaded without the Capacitor JS bundle)
 function almStop(id){try{const p=almP();if(p)p.stop({trip:String(id||'')})}catch(e){}}
 /* on a trip: the phone itself keeps this, so alarms stay silent offline and with the app closed */
 var ALMUTE=false;
@@ -1543,7 +1546,7 @@ async function devInfo(){try{const ua=navigator.userAgent||'';
  return br+' on '+os}catch(e){return ''}}
 async function almHealth(){try{if(!U||DEV||ACC||OUT)return;const p=almP();let h=null;if(p){try{h=await p.health()}catch(e){}}
   if(h)ALMUTE=!!h.muted;
-  let DEVI='';try{DEVI=String(await devInfo()).slice(0,60)+' · page v3';if(NAT&&!p){const C=window.Capacitor||{};DEVI+=' · NO alarm plugin; native plugins: '+((C.PluginHeaders||[]).map(x=>x.name).join(',')||'none found')}}catch(e){}
+  let DEVI='';try{DEVI=String(await devInfo()).slice(0,60)+' · page v4';if(NAT&&!p){const C=window.Capacitor||{};DEVI+=' · NO alarm plugin; rp:'+typeof C.registerPlugin+' pa:'+typeof C.isPluginAvailable+' P:'+!!(C.Plugins&&C.Plugins.DriverAlarm)+' err:'+(window.__almErr||'-')+'; '+((C.PluginHeaders||[]).map(x=>x.name).join(',')||'none found')}}catch(e){}
   const o={uid:U.uid,driver:String((D&&D.name)||ME.name||''),role:(CD?'dispatcher':'driver')+(DEVI?'|'+DEVI:''),v:!NAT?-1:h?+h.v:p?2:0,notif:h?!!h.notif:false,fsi:h?!!h.fsi:false,bat:h?!!h.bat:false,chan:h?!!h.chan:false,push:!!LS('sn_ptok_'+EU)};
   if(!o.driver)return;const sig=JSON.stringify(o);if(sig==AHS&&Date.now()-AHT<216e5)return;AHS=sig;AHT=Date.now();
   await db.collection('almstat').doc(U.uid).set(Object.assign({t:Date.now()},o))}catch(e){AHS=''}}
