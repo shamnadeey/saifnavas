@@ -4328,28 +4328,73 @@ window.mailAutoSave=async()=>{let cfg;const btn=document.getElementById('ma_save
  if(svc){say('✅ Saved to the cloud at '+hms()+' · ⚠ email service did not confirm','#b45309');alert('Settings are saved in the cloud, but the email service did not confirm ('+svc+'). Re-deploy the Apps Script (new version, access: Anyone) and press Save again.')}
  else{say('✅ Saved to the cloud at '+hms()+' · email service confirmed','#16a34a');toast('Email settings saved to the cloud')}};
 /* ===== TRIP ALARM settings (driver Android app) - saved in lookup/alarm, read by the Apps Script (Push.gs) ===== */
- window.alarmBody=()=>{const n=(id,l,u,mn,mx,v)=>'<div style="margin:6px 0"><label>'+l+'</label><br><input type="number" id="'+id+'" min="'+mn+'" max="'+mx+'" value="'+v+'" style="width:90px"> '+u+'</div>',k=(id,l,on)=>'<label style="display:flex;gap:10px;align-items:center;margin:6px 0"><input type="checkbox" id="'+id+'" '+(on?'checked':'')+' style="width:18px;height:18px"> '+l+'</label>';
-  return '<div style="font-size:13px;color:#6b7280;margin-bottom:8px">Rings the driver\'s phone like Uber / Rapido (Android app that has the alarm). It is OFF until you switch it on. The driver can press Dismiss, but it rings again after the gap until the trip is accepted.</div>'
+ const AL_REP=[0,5,10,15,20,30,45,60,90,120,180];
+ window.alarmBody=()=>{const n=(id,l,u,mn,mx,v)=>'<div style="margin:6px 0"><label>'+l+'</label><br><input type="number" id="'+id+'" min="'+mn+'" max="'+mx+'" value="'+v+'" style="width:90px"> '+u+'</div>',k=(id,l,on)=>'<label style="display:flex;gap:10px;align-items:center;margin:6px 0"><input type="checkbox" id="'+id+'" '+(on?'checked':'')+' style="width:18px;height:18px"> '+l+'</label>',
+   hd=t=>'<div style="font-weight:800;margin:16px 0 4px;padding-top:10px;border-top:1px solid rgba(120,130,170,.3)">'+t+'</div>',tm=(id,l,v)=>'<span style="margin-right:14px">'+l+' <input type="time" id="'+id+'" value="'+v+'" style="width:130px"></span>';
+  return '<div style="font-size:13px;color:#6b7280;margin-bottom:8px">Rings the phone like Uber / Rapido (Android app with the alarm). Alarms are OFF until you tick them and press Save.</div>'
+  +hd('1. New trip alarm (driver)')
   +k('al_on','Trip alarm is ON',false)
   +n('al_lead','Ring only when the trip is within','hours',1,168,24)
   +n('al_ring','Ring for','seconds each time',10,300,60)
   +n('al_gap','Ring again after','minutes, if still not accepted',1,30,2)
   +n('al_max','Ring at most','times',1,50,10)
+  +hd('2. While the driver is on a trip')
+  +k('al_mute','Mute alarm sound and vibration while the driver is on a trip (the Accept screen still appears)',true)
+  +k('al_mvib','Keep one short vibration while muted',false)
+  +n('al_mexp','Mute expires','hours after the trip was started (in case Complete is forgotten)',1,72,12)
+  +hd('3. Trip not accepted by the driver (needs the new trip alarm ON)')
   +n('al_bk','Alert the office if still not accepted after','minutes (0 = no alert)',0,240,10)
-  +k('al_bd','Alert the dispatcher who created the trip',true)
+  +k('al_naring','Ring it as a real ALARM (unticked = ordinary notification)',false)
+  +k('al_bd','Alert the dispatcher',true)
   +k('al_bo','Alert the owner',true)
-  +'<button class="btn au" onclick="alarmSave(this)">Save alarm settings</button> <span id="al_s" style="font-size:13px"></span>'};
- window.alarmLoad=async()=>{try{const d=await db.collection('lookup').doc('alarm').get();if(!d.exists)return;const c=d.data(),s=(i,v)=>{const e=document.getElementById(i);if(!e||v===undefined)return;if(e.type=='checkbox')e.checked=!!v;else e.value=v};
-  s('al_on',c.on);s('al_lead',c.leadHrs);s('al_ring',c.ringSec);s('al_gap',c.gapMin);s('al_max',c.maxRings);s('al_bk',c.backupMin);s('al_bd',c.backupDisp);s('al_bo',c.backupOwner)}catch(e){}};
+  +hd('4. Trip not started')
+  +k('al_ns','Alarm when a trip is not started after its time',false)
+  +n('al_nsmin','Not started after','minutes past the trip time',1,240,15)
+  +k('al_nsdrv','Ring the driver',true)
+  +k('al_nsdisp','Ring the dispatcher',true)
+  +hd('5. Missed trip (trip time passed, no driver)')
+  +k('al_miss','Missed trip alarm to the dispatcher',false)
+  +hd('6. Vehicle problem')
+  +k('al_vi','Alarm to the dispatcher when a driver reports a vehicle problem',false)
+  +hd('7. Office alarms: repeat, length, who')
+  +'<div>Repeat at (minutes after the alarm starts), then stop:</div><div style="display:flex;flex-wrap:wrap;gap:4px 16px">'+AL_REP.map(m=>'<label style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" class="al_rep" value="'+m+'" '+([0,10,20,60].indexOf(m)>=0?'checked':'')+' style="width:18px;height:18px"> '+m+'</label>').join('')+'</div>'
+  +n('al_dsec','Ring for','seconds each time',10,300,60)
+  +k('al_dall','Ring all active dispatchers (unticked = only the one who created the trip)',true)
+  +k('al_down','Also ring the owner for missed, not started and vehicle problem alarms',false)
+  +k('al_snz','Show a SNOOZE (5 minutes) button on office alarms',true)
+  +hd('8. Quiet hours (UAE time): only urgent alarms ring')
+  +k('al_q','Use quiet hours',false)
+  +'<div>'+tm('al_qf','From','22:00')+tm('al_qt','To','06:00')+'</div><div style="margin-top:6px">Urgent (rings even in quiet hours):</div>'
+  +k('al_um','Missed trip',true)+k('al_un','Trip not accepted',false)+k('al_us','Trip not started',true)+k('al_uv','Vehicle problem',true)
+  +n('al_uh','A new trip is urgent if it starts within','hours',0,24,2)
+  +'<button class="btn au" onclick="alarmSave(this)" style="margin-top:10px">Save alarm settings</button> <span id="al_s" style="font-size:13px"></span>'
+  +hd('Alarm health check')+'<div id="al_health" class="note">Loading…</div><button class="btn g" onclick="almHealthDraw(\'al_health\')" style="margin-top:6px">Refresh</button>'};
+ const AL_MAP={al_on:'on',al_lead:'leadHrs',al_ring:'ringSec',al_gap:'gapMin',al_max:'maxRings',al_bk:'backupMin',al_bd:'backupDisp',al_bo:'backupOwner',al_mute:'muteTrip',al_mvib:'muteVib',al_mexp:'muteHrs',al_naring:'naRing',al_ns:'nsOn',al_nsmin:'nsMin',al_nsdrv:'nsDrv',al_nsdisp:'nsDisp',al_miss:'missOn',al_vi:'viOn',al_dsec:'dispSec',al_dall:'dispAll',al_down:'dispOwner',al_snz:'snooze',al_q:'quietOn',al_qf:'qFrom',al_qt:'qTo',al_um:'urgMiss',al_un:'urgNa',al_us:'urgNs',al_uv:'urgVi',al_uh:'urgHrs'};
+ /* Save is blocked until the saved values have loaded, so defaults can never overwrite them */
+ window.alarmLoad=async()=>{const st=document.getElementById('al_s');window._alOk=false;try{const d=await db.collection('lookup').doc('alarm').get();if(d.exists){const c=d.data();Object.keys(AL_MAP).forEach(i=>{const e=document.getElementById(i),v=c[AL_MAP[i]];if(!e||v===undefined)return;if(e.type=='checkbox')e.checked=!!v;else e.value=v});
+  if(c.repMin!==undefined){const L=String(c.repMin).split(',');document.querySelectorAll('input.al_rep').forEach(e=>e.checked=L.indexOf(e.value)>=0)}}window._alOk=true}catch(e){if(st)st.textContent='Could not load the saved settings: '+(e.code||e.message)}try{almHealthDraw('al_health')}catch(e){}};
  window.alarmSave=async btn=>{const g=i=>document.getElementById(i),st=g('al_s'),say=(h,col)=>{if(st){st.innerHTML=h;st.style.color=col||''}},
-  num=(i,mn,mx,d)=>{const r=g(i).value,v=+r;return r!==''&&isFinite(v)?Math.min(mx,Math.max(mn,Math.round(v))):d};
-  const cfg={on:g('al_on').checked,leadHrs:num('al_lead',1,168,24),ringSec:num('al_ring',10,300,60),gapMin:num('al_gap',1,30,2),maxRings:num('al_max',1,50,10),backupMin:num('al_bk',0,240,10),backupDisp:g('al_bd').checked,backupOwner:g('al_bo').checked,at:Date.now(),by:fbAuth.currentUser.uid};
+  num=(i,d)=>{const e=g(i),v=+e.value;return e.value!==''&&isFinite(v)?Math.min(+e.max,Math.max(+e.min,Math.round(v))):d};
+  if(!window._alOk)return alert('The saved settings have not loaded yet. Open this tab again, then Save.');
+  const D0={leadHrs:24,ringSec:60,gapMin:2,maxRings:10,backupMin:10,muteHrs:12,nsMin:15,dispSec:60,urgHrs:2,qFrom:'22:00',qTo:'06:00'},cfg={at:Date.now(),by:fbAuth.currentUser.uid};
+  Object.keys(AL_MAP).forEach(i=>{const e=g(i),k=AL_MAP[i];cfg[k]=e.type=='checkbox'?e.checked:e.type=='number'?num(i,D0[k]):(e.value||D0[k])});
+  cfg.repMin=[...document.querySelectorAll('input.al_rep:checked')].map(e=>e.value).join(',')||'0';
   if(!navigator.onLine)return alert('No internet connection. Nothing was saved.');
   btn.disabled=true;say('⏳ Saving to the cloud…','#b45309');
   try{await tmo(db.collection('lookup').doc('alarm').set(cfg));const v=await tmo(db.collection('lookup').doc('alarm').get({source:'server'}));
-   if(v.exists&&v.data().at===cfg.at){say('✅ Saved at '+hms(),'#16a34a');toast('Trip alarm settings saved')}else say('❌ The cloud did not confirm','#dc2626')}
+   if(v.exists&&v.data().at===cfg.at){say('✅ Saved at '+hms(),'#16a34a');toast('Alarm settings saved')}else say('❌ The cloud did not confirm','#dc2626')}
   catch(e){say('❌ NOT saved: '+esc(e.code||e.message||''),'#dc2626')}
   btn.disabled=false};
+ window.almHealthDraw=async id=>{const box=()=>document.getElementById(id);if(!box())return;try{const N=await drivers(),sn=await db.collection('almstat').get(),M={};sn.forEach(d=>M[d.id]=d.data());
+  const names={};N.forEach(n=>names[IDS[n]]=n);Object.keys(M).forEach(u=>{if(!names[u])names[u]=M[u].driver||u});
+  const rows=Object.keys(names).map(u=>{const h=M[u],w=[];if(!h)w.push('No report yet: open the latest Android app once');else{if(+h.v<3)w.push('Old app: install the new APK');else{if(!h.notif)w.push('Notifications are off');if(!h.fsi)w.push('Full-screen alarm is not allowed');if(!h.bat)w.push('Battery restriction is on');if(!h.chan)w.push('"Trip alarm" notification level was lowered')}if(!h.push)w.push('Phone not registered for push');if(Date.now()-h.t>3*864e5)w.push('Not reported for over 3 days')}
+   return{n:names[u],h,w}}).sort((a,b)=>(b.w.length>0)-(a.w.length>0)||(a.n>b.n?1:-1));
+  if(box())box().innerHTML=rows.length?tb(['Name','Role','Alarm','Reason','Last report (UAE)'],rows.map(r=>'<tr><td>'+esc(r.n)+'</td><td>'+esc(r.h?r.h.role:'driver')+'</td><td style="font-weight:700;color:'+(r.w.length?'#dc2626':'#16a34a')+'">'+(r.w.length?'⚠ Alarm may fail':'✅ Alarm ready')+'</td><td style="white-space:normal">'+esc(r.w.join(' · ')||'-')+'</td><td>'+(r.h?esc(ddt(r.h.t)):'-')+'</td></tr>'),[]):'No drivers found.'}
+  catch(e){if(box())box().textContent='Could not read the health reports ('+(e.code||e.message)+'). Publish the new Firestore rules.'}};
+ window.almLogDraw=async id=>{const box=()=>document.getElementById(id);if(!box())return;const K={trip:'New trip',nsd:'Not started (driver)',ns:'Not started (office)',na:'Not accepted',miss:'Missed trip',vi:'Vehicle problem'};
+  try{const sn=await db.collection('alarmlog').orderBy('at','desc').limit(300).get(),L=sn.docs.map(d=>d.data());
+  if(box())box().innerHTML=L.length?tb(['Time (UAE)','Who','Alarm','What happened','Details'],L.map(x=>'<tr><td>'+esc(ddt(x.at))+'</td><td>'+esc(x.who)+'</td><td>'+esc(K[x.kind]||x.kind)+'</td><td><b>'+esc(x.ev)+'</b></td><td style="white-space:normal">'+esc(x.info||x.trip)+'</td></tr>'),[]):'No alarm entries yet.'}
+  catch(e){if(box())box().textContent='Could not read the alarm log ('+(e.code||e.message)+'). Publish the new Firestore rules.'}};
  window.mailRun=async what=>{if(!confirm('This sends REAL emails now to everyone who is due. Continue?'))return;try{const r=await call({a:'runnow',what});alert(r.sent+' email(s) sent. See the log for details.')}catch(e){alert(e.message)}};
 window.mailSw=async on=>{const e=document.getElementById('ma_sw'),t=document.getElementById('ma_swt'),m=document.getElementById('ma_sws'),say=(h,col)=>{if(m){m.innerHTML=h;m.style.color=col||''}},back=()=>{if(e){e.checked=!on;e.disabled=false}};
  if(!on&&!confirm('Switch ALL emails OFF?\nNo email will be sent to drivers, the accountant or the admin until you switch it ON again.')){if(e)e.checked=true;return}
@@ -4401,7 +4446,7 @@ window.mailV=async()=>{const v=document.getElementById('view');if(!v)return;if(!
      row('ma_c',c.companyOn,'Company documents expiry reminders','Admin email','Automatic, on the days set below'),
      row('mk_drvdocAdmin',cOn('drvdocAdmin'),'Copies of driver document expiry reminders','Admin email','Automatic, with each driver reminder')];
    show((r.hasKey?'':'<div class="card" style="border:1px solid #f59e0b"><b>One-time step needed:</b> add SA_KEY in the Apps Script project settings, otherwise automatic emails cannot read the data.</div>')
-   +card('Trip alarm (driver Android app)',alarmBody())+(setTimeout(alarmLoad,60),'')+card('Email master switch','<label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="ma_sw" '+(c.mailOn===false?'':'checked')+' onchange="mailSw(this.checked)" style="width:20px;height:20px"> Emails are <span id="ma_swt">'+(c.mailOn===false?'OFF':'ON')+'</span></label><div id="ma_sws" style="margin-top:6px;font-weight:700"></div><div class="note" style="margin-top:6px">Changes immediately and is saved to the cloud (watch the bottom bar). When OFF, no email is sent to anyone: not trip emails, receipts, reminders or alerts. Daily lists, reminders and accountant alerts that were due are sent when you switch it back ON. Trip-change emails during OFF are not sent later.</div>')
+   +card('Alarms (Android app)',alarmBody())+(setTimeout(alarmLoad,60),'')+card('Email master switch','<label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="checkbox" id="ma_sw" '+(c.mailOn===false?'':'checked')+' onchange="mailSw(this.checked)" style="width:20px;height:20px"> Emails are <span id="ma_swt">'+(c.mailOn===false?'OFF':'ON')+'</span></label><div id="ma_sws" style="margin-top:6px;font-weight:700"></div><div class="note" style="margin-top:6px">Changes immediately and is saved to the cloud (watch the bottom bar). When OFF, no email is sent to anyone: not trip emails, receipts, reminders or alerts. Daily lists, reminders and accountant alerts that were due are sent when you switch it back ON. Trip-change emails during OFF are not sent later.</div>')
    +card('All emails this software sends - tick to allow','<div class="note" style="margin-bottom:8px">Tick = this email is sent. Untick = it is never sent. Press <b>Save settings</b> at the bottom after changing ticks (the master switch above saves by itself).</div>'+tb(['Send','Email','Sent to','When'],rows,[]))
    +card("Tomorrow's trips (one email per driver)",'<div class="row" style="max-width:300px">'+inp('ma_dt','Send at (UAE time)',c.digestTime,'time')+'</div><button class="btn g" onclick="mailRun(\'digest\')">Send tomorrow\'s list now</button>')
    +card('Document expiry reminders','<div class="row">'+inp('ma_ad','Admin email (company documents + driver document copies)',c.adminEmail,'email')+inp('ma_ac','Accountant email (approval alerts)',c.accEmail||'','email')+inp('ma_ot','Send at (UAE time)',c.docTime,'time')+inp('ma_days','Remind when days left',c.docDays.join(', '))+inp('ma_ev','Once expired, repeat every (days)',c.overEvery,'number')+'</div><button class="btn g" onclick="mailRun(\'docs\')" style="margin-top:10px">Send reminders now</button>')
@@ -4818,7 +4863,7 @@ const diff=l=>l.act=='km'?(l.items||[]).map(i=>'<div><b>'+esc(i.after.veh)+'</b>
   if(!a)return '<div><b>'+who+'</b>: new trip</div>';if(!b)return '<div><b>'+who+'</b>: trip removed</div>';
   const c=Object.keys(F).filter(k=>val(a[k])!=val(b[k])).map(k=>F[k]+': '+esc(val(a[k]))+' → '+esc(val(b[k])));
   return c.length?'<div><b>'+who+'</b>: '+c.join(', ')+'</div>':''}).join('');
-const switcher=()=>'<div style="display:flex;gap:8px;margin-bottom:12px">'+[['office','Office app log'],['driver','Driver app log']].map(x=>'<button class="btn'+(SRC==x[0]?'':' g')+'" onclick="audSrc(\''+x[0]+'\')">'+x[1]+'</button>').join('')+'</div>';
+const switcher=()=>'<div style="display:flex;gap:8px;margin-bottom:12px">'+[['office','Office app log'],['driver','Driver app log'],['alarm','Alarm log']].map(x=>'<button class="btn'+(SRC==x[0]?'':' g')+'" onclick="audSrc(\''+x[0]+'\')">'+x[1]+'</button>').join('')+'</div>';
 const onPage=()=>!!document.getElementById('audDrv');
 function listen(){if(UN)return;ERR='';UN=db.collection('drvlog').orderBy('at','desc').limit(500).onSnapshot(sn=>{L=sn.docs.map(d=>Object.assign({id:d.id},d.data()));ERR='';if(onPage())rows()},e=>{ERR=e.code||String(e);UN=null;if(onPage())rows()})}
 function rows(){
@@ -4833,7 +4878,7 @@ function driverV(){
   document.getElementById('audQ').oninput=e=>{Q=e.target.value;rows()};
   listen();if(L.length||ERR)rows();
 }
-window.auditV=function(){if(!own())return office.apply(this,arguments);if(SRC=='driver')return driverV();const r=office.apply(this,arguments);$('#view').insertAdjacentHTML('afterbegin',switcher());return r};
+window.auditV=function(){if(!own())return office.apply(this,arguments);if(SRC=='driver')return driverV();if(SRC=='alarm'){$('#view').innerHTML=switcher()+'<div class="card"><h3 style="margin-bottom:6px">Alarm health</h3><div id="au_health" class="note">Loading…</div></div><div class="card"><h3 style="margin-bottom:6px">Alarm log</h3><div class="note" style="margin-bottom:8px">Dismiss, snooze and open are recorded with the time they happened on the phone, and appear after that phone next opens the app.</div><div id="au_alm" class="note">Loading…</div></div>';almHealthDraw('au_health');almLogDraw('au_alm');return}const r=office.apply(this,arguments);$('#view').insertAdjacentHTML('afterbegin',switcher());return r};
 window.audSrc=function(x){SRC=x;auditV()};
 
 /* wrong meter reading: put back the previous one, for the vehicle and for the driver's own km log */

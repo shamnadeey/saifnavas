@@ -317,7 +317,7 @@ const ICON={info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path 
 auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
 auth.onAuthStateChanged(async u=>{
   UNS.forEach(f=>{try{f()}catch(e){}});UNS=[];SVW={};SVD={};SDQ=[];$('#dlg').classList.add('hide');
-  if(!u){try{GUARD.stop()}catch(e){}hideGate();MYI=null;ISS=[];U=null;D=null;SCHD=[];SCHA=[];LK=null;DEPQ=[];DF={};KM=null;$('#prof').classList.add('hide');show('login');return}
+  if(!u){almTrip(true);try{GUARD.stop()}catch(e){}hideGate();MYI=null;ISS=[];U=null;D=null;SCHD=[];SCHA=[];LK=null;DEPQ=[];DF={};KM=null;$('#prof').classList.add('hide');show('login');return}
   U=u;EU=u.uid;DEV=false;ACC=false;OUT=false;WARNED=false;show('boot');ME={};CD=false;CV=true;
   let cachedMe=null;try{cachedMe=JSON.parse(localStorage.getItem('me_'+EU)||'null')}catch(e){}
   if(cachedMe&&cachedMe.role!='developer'&&cachedMe.role!='outdesk'){ME=cachedMe;db.collection('users').doc(EU).get().then(s=>{if(!s.exists)return;const n=s.data(),a=JSON.stringify(n);let o='';try{o=localStorage.getItem('me_'+EU)||''}catch(e){}if(a!==o){try{localStorage.setItem('me_'+EU,a)}catch(e){}if(n.role!=ME.role||!!n.disabled!=!!ME.disabled||!!n.drv!=!!ME.drv||n.as!==ME.as)location.reload();else ME=n}}).catch(()=>{})}
@@ -342,7 +342,7 @@ auth.onAuthStateChanged(async u=>{
     if(!ACC&&!OUT)UNS.push(db.collection('vaentry').where('uid','==',EU).onSnapshot(s=>{VAQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS(true)},()=>{}));
     if(!ACC&&!OUT)UNS.push(db.collection('advreq').where('uid','==',EU).onSnapshot(s=>{ADQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS()},()=>{}));
     UNS.push(db.collection('depreq').where('uid','==',EU).onSnapshot(s=>{DEPQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS()},()=>{}));
-    if(!ACC&&!OUT)UNS.push(db.collection('schedule').where('uid','==',EU).onSnapshot(s=>{SCHD=s.docs.map(x=>Object.assign({id:x.id},x.data()));VSR=true;healCopy();fixOrder();paintS()},err));
+    if(!ACC&&!OUT)UNS.push(db.collection('schedule').where('uid','==',EU).onSnapshot(s=>{SCHD=s.docs.map(x=>Object.assign({id:x.id},x.data()));VSR=true;if(!(s.metadata.fromCache&&!SCHD.length))almTrip();healCopy();fixOrder();paintS()},err));
     if(!ACC&&!OUT)UNS.push(db.collection('vissues').doc(EU).onSnapshot(s=>{const was=blocked();MYI=s.exists?s.data():null;if(was&&!blocked()){ptoast('Your problem is marked solved. You can start trips again.');vsay('Your problem is solved')}paintS()},()=>{}));
     if(!DEV)UNS.push(db.collection('tripcancel').where('uid','==',EU).onSnapshot(s=>{s.docs.forEach(x=>{const c=x.data();vsay('Your trip '+vw(c)+' has been cancelled.','C'+x.id);x.ref.delete().catch(()=>{})})},()=>{}));
     if(!ACC&&!OUT)UNS.push(db.collection('kmlog').doc(EU).onSnapshot(s=>{KM=s.exists?s.data():null;paintS()},()=>{}));
@@ -720,7 +720,7 @@ const MOBILE=IOS||/android/i.test(navigator.userAgent);let GS='';
 /* Android app: native Firebase push (the WebView has no web push). The Android token is saved like the web one. */
 let NPN=null,NHK=false;
 async function nTokSave(tok){try{if(!U||!tok)return;const k='sn_ptok_'+EU,old=LS(k);if(tok===NLT&&Date.now()-NLA<6e5)return;NLT=tok;NLA=Date.now();
-  await db.collection('pushtokens').doc(EU+'_'+hsh(tok)).set({uid:EU,token:tok,plat:(almOk()?'android-app2':'android-app'),ua:navigator.userAgent.slice(0,120),at:Date.now()});NREG=1;PSTAT='saved OK';if(!LS('sn_pok')){LS('sn_pok','1');try{alert('Push OK: this phone is registered for notifications')}catch(e){}}
+  await db.collection('pushtokens').doc(EU+'_'+hsh(tok)).set({uid:EU,token:tok,plat:(await almPlat()),ua:navigator.userAgent.slice(0,120),at:Date.now()});NREG=1;PSTAT='saved OK';if(!LS('sn_pok')){LS('sn_pok','1');try{alert('Push OK: this phone is registered for notifications')}catch(e){}}
   if(old&&old!==tok)db.collection('pushtokens').doc(EU+'_'+hsh(old)).delete().catch(()=>{});LS(k,tok);LS(k+'_t',String(Date.now()))}catch(e){NLT='';nErr('save token: '+String((e&&e.message)||e))}}
 var PSTAT='not started';setInterval(()=>{try{document.querySelectorAll('#rows .row').forEach(r=>{const a=r.querySelector('span'),b=r.querySelector('b');if(a&&b&&a.textContent=='Push status (v4)')b.textContent=PSTAT})}catch(e){}},1000);let NLT='',NLA=0,NPSHOWN=0,NREG=0;
 function nErr(m){NDIAG=m;PSTAT='ERROR: '+m;if(!NPSHOWN){NPSHOWN=1;try{alert('Push setup problem: '+m)}catch(e){}}}
@@ -791,7 +791,7 @@ $('#ng_on').onclick=async()=>{const b=$('#ng_on');b.disabled=true;
 addEventListener('appinstalled',()=>{if(U&&CV&&!STAND)showGate('installed')});
 $('#ng_out').onclick=async()=>{await pushDrop();auth.signOut()};
 document.addEventListener('visibilitychange',async()=>{if(document.hidden||!U||!CV)return;const r=await pushState(false);if(r!='ok')showGate(r);else if(!$('#ngate').classList.contains('hide'))location.reload()});
-function inApp(d){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}const o=$('#pbn');if(o)o.remove();const e=document.createElement('div');e.id='pbn';e.innerHTML='<b>'+esc(d.title||'Notification')+'</b><small>'+esc(d.body||'')+'</small>';e.onclick=()=>{e.remove();TAB='trips';paint();scrollTo(0,0)};document.body.appendChild(e);setTimeout(()=>e.remove(),9000);paintS(true)}
+function inApp(d){try{!ALMUTE&&navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}const o=$('#pbn');if(o)o.remove();const e=document.createElement('div');e.id='pbn';e.innerHTML='<b>'+esc(d.title||'Notification')+'</b><small>'+esc(d.body||'')+'</small>';e.onclick=()=>{e.remove();TAB='trips';paint();scrollTo(0,0)};document.body.appendChild(e);setTimeout(()=>e.remove(),9000);paintS(true)}
 function ptoast(t,bad){const o=$('#ptst');if(o)o.remove();const e=document.createElement('div');e.id='ptst';e.textContent=t;e.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:99;max-width:520px;margin:0 auto;border-radius:14px;padding:12px 14px;font-weight:600;color:#fff;background:'+(bad?'#d4210a':'#05944f');document.body.appendChild(e);setTimeout(()=>e.remove(),8000)}
 async function pushDriver(s,kind){try{if(!s||!s.uid)return;if(MURL===null){const c=await db.collection('lookup').doc('mail').get();MURL=(c.exists&&c.data().url)||''}if(!MURL){ptoast('Notification NOT sent: the server address is not set (lookup/mail)',true);return}
   const head={new:'New trip · tap to accept',upd:s.accAt?'Trip changed':'Trip changed · please accept again',can:'Trip cancelled'}[kind];if(!head)return;
@@ -818,7 +818,7 @@ let VUN=false,VQ=[],VSD={},VPV={},VSR=false,VUID='';
 function vpick(){try{const v=speechSynthesis.getVoices();return v.find(x=>/^en[-_]IN$/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}catch(e){return null}}
 function vflush(){if(NAT){while(VQ.length)nspeak(VQ.shift());return}if(!VUN||!VOK())return;try{while(VQ.length){const u=new SpeechSynthesisUtterance(VQ.shift()),v=vpick();u.lang='en-IN';if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u)}}catch(e){}}
 function dsay(t,k){if(!VOK()||!U||!CD)return;if(k){if(VSD[k])return;VSD[k]=1}VQ.push(t);vflush()}
-function vsay(t,k){if(!VOK()||!U||!CV||ACC||OUT)return;if(k){if(VSD[k])return;VSD[k]=1}VQ.push(t);vflush()}
+function vsay(t,k){if(!VOK()||!U||!CV||ACC||OUT)return;if(k){if(VSD[k])return;VSD[k]=1}if(ALMUTE)return;VQ.push(t);vflush()}
 ['pointerdown','touchend','keydown','click'].forEach(ev=>addEventListener(ev,()=>{if(VUN)return;VUN=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}vflush()},{passive:true,capture:true}));
 function vdaily(kind,fn){try{const k='sn_vday_'+EU+'_'+kind;if(localStorage.getItem(k)==TODAY)return;const L=fn();if(!L.length)return;L.slice(0,3).forEach(x=>vsay(x));localStorage.setItem(k,TODAY)}catch(e){}}
 const vt=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');if(!m)return '';let h=+m[1];const mi=+m[2],ap=h>=12?'PM':'AM';h=h%12||12;return h+(mi?' '+(mi<10?'0':'')+mi:'')+' '+ap};
@@ -1519,10 +1519,32 @@ var ALM=null,ALDONE={};
 function almOk(){try{const C=window.Capacitor;return !!(C&&C.isPluginAvailable&&C.isPluginAvailable('DriverAlarm'))}catch(e){return false}}
 function almP(){if(ALM)return ALM;try{if(!almOk())return null;ALM=window.Capacitor.registerPlugin('DriverAlarm')}catch(e){ALM=null}return ALM}
 function almStop(id){try{const p=almP();if(p)p.stop({trip:String(id||'')})}catch(e){}}
+/* on a trip: the phone itself keeps this, so alarms stay silent offline and with the app closed */
+var ALMUTE=false;
+function almTrip(off){try{const p=almP();if(!p||!p.setTrip)return;let t=null;if(!off&&!DEV)SCHD.forEach(s=>{if(s.status=='started'&&+s.startAt>0&&(!t||+s.startAt>+t.startAt))t=s});
+  p.setTrip({since:String(t?+t.startAt:0),id:t?String(t.id):''}).then(r=>{ALMUTE=!!(r&&r.muted)}).catch(()=>{ALMUTE=false})}catch(e){}}
+async function almPlat(){if(!almOk())return 'android-app';try{const h=await almP().health();if(h&&h.v>=3)return 'android-app3'}catch(e){}return 'android-app2'}
+/* alarm health report: the office sees "alarm ready" or "alarm may fail" */
+let AHS='',AHT=0;
+async function almHealth(){try{if(!U||DEV||ACC||OUT||!NAT)return;const p=almP();let h=null;if(p){try{h=await p.health()}catch(e){}}
+  if(h)ALMUTE=!!h.muted;
+  const o={uid:U.uid,driver:String((D&&D.name)||ME.name||''),role:CD?'dispatcher':'driver',v:h?+h.v:p?2:0,notif:h?!!h.notif:false,fsi:h?!!h.fsi:false,bat:h?!!h.bat:false,chan:h?!!h.chan:false,push:!!LS('sn_ptok_'+EU)};
+  if(!o.driver)return;const sig=JSON.stringify(o);if(sig==AHS&&Date.now()-AHT<216e5)return;AHS=sig;AHT=Date.now();
+  await db.collection('almstat').doc(U.uid).set(Object.assign({t:Date.now()},o))}catch(e){AHS=''}}
+/* who dismissed / snoozed / opened an alarm and when (kept on the phone until the app runs) */
+async function almEvents(){try{if(!U||DEV||!(D||ME.name))return;const p=almP();if(!p||!p.takeEvents)return;const r=await p.takeEvents();
+  JSON.parse((r&&r.events)||'[]').forEach(x=>{if(x.trip=='TEST')return;db.collection('alarmlog').add({at:+x.at||Date.now(),uid:U.uid,who:String((D&&D.name)||ME.name||'').slice(0,60),ev:String(x.ev||'').slice(0,40),kind:String(x.kind||'trip').slice(0,10),trip:String(x.trip||'').slice(0,80),info:String(x.info||'').slice(0,200)}).catch(()=>{})})}catch(e){}}
 function almGo(id){if(!id||ALDONE[id])return;ALDONE[id]=1;let n=0;const t=setInterval(()=>{const s=SCHD.find(x=>x.id==id);if(s||++n>40){clearInterval(t);try{TAB='trips';paint()}catch(e){}if(s&&!s.accAt)accTrip(id);else{if(!s)delete ALDONE[id];almStop(id)}}},500)}
-function almTake(){try{const p=almP();if(p)p.takeAccept().then(r=>{if(r&&r.trip)almGo(r.trip)}).catch(()=>{})}catch(e){}}
+/* dispatcher alarm: open the trip's card, already expanded, with Assign driver and Cancel ready */
+function almCard(id){let n=0;const t=setInterval(()=>{const s=CD&&(SCHA||[]).find(x=>x.id==id);if(!s&&++n<=40)return;clearInterval(t);if(!CD)return;
+  try{TAB='sched';$('#dlg').classList.add('hide');if(!s){paint();ptoast('This trip is no longer in the schedule (it may be cancelled)',true);return}
+    if(s.status=='completed'||s.status=='posted')DV='done';else if(s.date==TODAY)DV='today';else{DV='cal';SEL=s.date;const d=dparse(s.date);if(d)CM=new Date(d.getFullYear(),d.getMonth(),1)}
+    TCX.add(id);paint();setTimeout(()=>{const e=document.querySelector('.sch[data-id="'+String(id).replace(/["\\]/g,'')+'"]');if(e)e.parentNode.scrollIntoView({block:'center'})},350)}catch(e){}},500)}
+function almOpen(id,kind){if(!kind||kind=='trip')return almGo(id);if(kind=='miss'||kind=='na'||kind=='ns')return almCard(id);
+  let n=0;const t=setInterval(()=>{if(!U&&++n<=40)return;clearInterval(t);try{TAB=kind=='vi'?(CD?'sched':'trips'):'trips';paint();scrollTo(0,0)}catch(e){}},500)}
+function almTake(){try{const p=almP();if(p)p.takeAccept().then(r=>{if(r&&r.trip&&r.trip!='TEST')almOpen(r.trip,r.kind);setTimeout(almEvents,1500)}).catch(()=>{})}catch(e){}}
 function almTest(){try{const p=almP();if(p)p.test();else alert('The trip alarm needs the latest Android app.')}catch(e){}}
-(function(){try{const p=almP();if(!p)return;p.addListener('alarmAccept',almTake);almTake();document.addEventListener('visibilitychange',()=>{if(!document.hidden)almTake()});
+(function(){try{const p=almP();if(!p)return;p.addListener('alarmAccept',almTake);almTake();const tick=()=>{if(U){if(CV&&VSR&&SCHD.length)almTrip();almHealth();almEvents()}};setTimeout(tick,8000);setInterval(tick,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){almTake();tick()}});
  p.canFullScreen().then(r=>{if(r&&r.ok===false&&!localStorage.getItem('fsiAsked')){localStorage.setItem('fsiAsked','1');ptoast('Please allow full-screen notifications so a trip alarm can wake the phone',true);setTimeout(()=>{try{p.askFullScreen()}catch(e){}},2500)}}).catch(()=>{})}catch(e){}})();
 </script><script>(function(){var d=document,np=function(e){e.preventDefault()};['gesturestart','gesturechange','gestureend'].forEach(function(n){d.addEventListener(n,np,{passive:false})});d.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});var lt=0;d.addEventListener('touchend',function(e){var t=Date.now();if(t-lt<300)e.preventDefault();lt=t},{passive:false});d.addEventListener('wheel',function(e){if(e.ctrlKey)e.preventDefault()},{passive:false});d.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].indexOf(e.key)>=0)e.preventDefault()});function fix(){if(window.scrollX||d.documentElement.scrollLeft||d.body.scrollLeft){window.scrollTo(0,window.scrollY);d.documentElement.scrollLeft=0;d.body.scrollLeft=0}}window.addEventListener('scroll',fix,{passive:true});window.addEventListener('resize',fix);setInterval(fix,1000)})()</script>
 <script>
