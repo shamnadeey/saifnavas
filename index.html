@@ -972,11 +972,11 @@ d.setFont('helvetica','normal').setFontSize(6.5);tx('(In words)',X0+2.2,yO+3.6);
 const P=d.P,put=(im,bw,bh,px,py)=>{try{const q=d.getImageProperties(im),r=Math.min(bw/q.width,bh/q.height);d.addImage(im,'PNG',px,py,q.width*r,q.height*r)}catch(e){}};if(P.sig)put(P.sig,32,11,44,yE-13);if(P.stamp)put(P.stamp,21,21,98,yO+1.2)}
 /* Aramco: Date | Trip No. | Customer | Route | Vehicle | Charge  -  one trip per invoice */
 const ARCOLS=[{h:'Date',w:20.5},{h:'Trip No.',w:18.4},{h:'Customer Name',w:41},{h:'Rout Details',w:66.9},{h:'Vehicle',w:21.7},{h:'Charge',w:23.5}];
-const aramBody=t=>(d,g)=>{const b=g.bx,y=g.yH+4.4,rg=t.type=='Round'&&t.from2?[String(t.from).toUpperCase()+' '+String(t.to).toUpperCase(),String(t.from2).toUpperCase()+' '+String(t.to2).toUpperCase()]:(!t.from&&!t.to)?['ROUND TRIP']:[String(t.from).toUpperCase(),String(t.to).toUpperCase()];
-d.setFont('helvetica','normal').setFontSize(7.5);g.tx(dMon(t.date),b[0]+1.5,y);g.tx(String(t.bill),(b[1]+b[2])/2,y,{align:'center'});
-d.text(d.splitTextToSize(g.cl(String((t.customer||'-')+cdT(t)).toUpperCase().replace(/,\s*/g,', ')),b[3]-b[2]-3),b[2]+1.5,y);
-const half=(b[4]-b[3])*.48;rg.forEach((s,i)=>{fitTxt(d,g.cl(s),half,7.5);d.text(g.cl(s),b[3]+1.5+i*(b[4]-b[3])*.51,y);d.setFontSize(7.5)});
-d.setFontSize(7.5);g.tx(vNm(t),b[4]+1.5,y);g.tx(fm0(t.charge),b[6]-1.5,y,{align:'right'})};
+/* wrapped rows: text that does not fit a cell now continues on the next line inside the same row (no shrinking, no overlap) */
+const ARLS=3.2,arW=bx=>({c:bx[3]-bx[2]-3,h:(bx[4]-bx[3])*.48,v:bx[5]-bx[4]-2.5}),arSp=(d,s,w)=>s==null||s===''?[]:d.splitTextToSize(cl(String(s)),w),rgOf=r=>r.rg||[r.f,r.t],arBx=()=>{const b=[9];ARCOLS.forEach(c=>b.push(b[b.length-1]+c.w));b[b.length-1]=201;return b};
+function arN(d,r){d.setFont('helvetica','normal').setFontSize(7.5);const w=arW(arBx());return Math.max(1,arSp(d,r.c||'-',w.c).length,arSp(d,r.v,w.v).length,...rgOf(r).map(s=>arSp(d,s,w.h).length))}
+function arDraw(d,g,r,y){const b=g.bx,w=arW(b);d.setFont('helvetica','normal').setFontSize(7.5);g.tx(dMon(r.d),b[0]+1.5,y);g.tx(String(r.b),(b[1]+b[2])/2,y,{align:'center'});arSp(d,r.c||'-',w.c).forEach((q,i)=>d.text(q,b[2]+1.5,y+i*ARLS));rgOf(r).forEach((s,k)=>arSp(d,s,w.h).forEach((q,i)=>d.text(q,b[3]+1.5+k*(b[4]-b[3])*.51,y+i*ARLS)));arSp(d,r.v,w.v).forEach((q,i)=>d.text(q,b[4]+1.5,y+i*ARLS));g.tx(fm0(r.a),b[6]-1.5,y,{align:'right'});return arN(d,r)}
+const aramBody=t=>(d,g)=>{const rg=t.type=='Round'&&t.from2?[String(t.from).toUpperCase()+' '+String(t.to).toUpperCase(),String(t.from2).toUpperCase()+' '+String(t.to2).toUpperCase()]:(!t.from&&!t.to)?['ROUND TRIP']:[String(t.from).toUpperCase(),String(t.to).toUpperCase()];arDraw(d,g,{d:t.date,b:t.bill,c:String((t.customer||'-')+cdT(t)).toUpperCase().replace(/,\s*/g,', '),rg,v:vNm(t),a:t.charge},g.yH+4.4)};
 /* NBF: Date | Description | Charge  -  one monthly invoice */
 const nbfBody=(dt,txt,amount)=>(d,g)=>{const b=g.bx,y=g.yH+4.4;d.setFont('helvetica','bold').setFontSize(8);g.tx(dSl(dt),b[0]+2,y);d.text(d.splitTextToSize(g.cl(txt),b[2]-b[1]-9),b[1]+5.5,y);g.tx(fm2(amount),b[3]-2.5,y,{align:'right'})};
 function pFmt(kind,co,L,idate,desc){if(!window.jspdf){toast('PDF engine not loaded');return false}
@@ -3182,7 +3182,7 @@ function ieFmt(v){IE.ext=ieAutoExt(v,dueL(IE.k)).concat((IE.ext||[]).filter(x=>!
 function ieX(){const m=$('#ied');if(m)m.remove();IE=null}
 function ieDef(){const I=IE,v=I.fmt;need(()=>{const o=CF[I.co]=CF[I.co]||{};if(v=='xnbf'||v=='xaram')o.xl=v;else{delete o.xl;o.fmt=v=='nbf'?'nbf':'std'}lg('Company setting',I.co+': invoice format set to '+IEF[v]);save();toast('Default format saved for '+I.co)})}
 function ieWm(d){const n=d.getNumberOfPages();for(let p=1;p<=n;p++){d.setPage(p);try{d.saveGraphicsState();d.setGState(new d.GState({opacity:.1}));d.setFont('helvetica','bold').setFontSize(80).setTextColor(200,0,0);d.text('SAMPLE',d.W/2,d.H/2,{align:'center',angle:35});d.restoreGraphicsState()}catch(e){}}}
-const aramRows=rs=>(d,g)=>{const b=g.bx;rs.forEach((r,i)=>{const y=g.yH+4.4+i*4.8;d.setFont('helvetica','normal').setFontSize(7.5);g.tx(dMon(r.d),b[0]+1.5,y);g.tx(String(r.b),(b[1]+b[2])/2,y,{align:'center'});d.text(d.splitTextToSize(g.cl(String(r.c||'-')),b[3]-b[2]-3)[0]||'',b[2]+1.5,y);const half=(b[4]-b[3])*.48;[r.f,r.t].forEach((s,k)=>{if(!s)return;fitTxt(d,g.cl(s),half,7.5);d.text(g.cl(s),b[3]+1.5+k*(b[4]-b[3])*.51,y);d.setFontSize(7.5)});d.setFontSize(7.5);g.tx(r.v,b[4]+1.5,y);g.tx(fm0(r.a),b[6]-1.5,y,{align:'right'})})};
+const aramRows=rs=>(d,g)=>{let y=g.yH+4.4;rs.forEach(r=>{y+=(arDraw(d,g,r,y)-1)*ARLS+4.8})};
 /* ---- generate ---- */
 function ieGo(smp){try{const I=IE;if(!I)return;I.smp=!!smp;const f=I.fmt;if(f=='std')return ieGoS(smp);
 if(f=='xnbf'||f=='xaram')return ieGoX(smp);
@@ -3193,7 +3193,7 @@ const have=[...new Set(L.map(t=>t.inv).filter(Boolean))];if(!smp&&have.length>1&
 const n=have.length==1?have[0]:invS,noT=smp?'SAMPLE':n+' - '+String(dt).slice(2,4),sub=ieSub(),ex=I.ext.filter(x=>x.l||+x.a),tot=Math.round((sub+sum(ex,x=>+x.a||0))*100)/100,
 words=I.words.trim()||(dflt?NUMW(tot):NUMW(tot,1)),d=pdfNew({ref:'INV'});if(dflt)d.noPg=1;
 const cfg=(body,cont)=>({cols:dflt?ARCOLS:[{h:'Date',w:26.4},{h:'Description',w:140.6},{h:'Charge',w:25}],party:I.party,block:I.block,date:dflt?dMon(dt):dSl(dt),no:noT,body,sub,extras:ex.map(x=>[x.l,+x.a||0]),total:tot,words,big:dflt?0:1,cont});
-if(dflt){const per=Math.floor((219.5-Math.max(0,ex.length-2)*4.2-2.4-88.3)/4.8)+1;for(let i=0;i==0||i<R.length;i+=per){if(i)d.addPage();invPage(d,cfg(aramRows(R.slice(i,i+per)),i+per<R.length))}}
+if(dflt){const lim=219.5-Math.max(0,ex.length-2)*4.2-2.4,pg=[];let cur=[],y=88.3;R.forEach(r=>{const h=(arN(d,r)-1)*ARLS;if(cur.length&&y+h>lim){pg.push(cur);cur=[];y=88.3}cur.push(r);y+=h+4.8});pg.push(cur);pg.forEach((p,i)=>{if(i)d.addPage();invPage(d,cfg(aramRows(p),i<pg.length-1))})}
 else invPage(d,cfg(nbfBody(dt,I.desc.trim()||'Transport services',sub),0));
 d.ttl='Invoice';d.qi={no:String(n),party:I.party,amt:tot};
 const fn=(smp?'SAMPLE_':'')+I.co.replace(/\W+/g,'_')+'_Invoice_'+(smp?dt:n);
