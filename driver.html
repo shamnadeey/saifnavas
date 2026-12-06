@@ -824,7 +824,9 @@ function wspeak(t){if(!WOK())return;try{const u=new SpeechSynthesisUtterance(t),
 function vlang(){try{return localStorage.getItem('drvVoiceLang')||'en'}catch(e){return 'en'}}
 const VAUD={};let VPL=Promise.resolve();
 async function vfetch(t,l){const k=l+'|'+t;if(VAUD[k])return VAUD[k];
- const r=await(await fetch(MURL,{method:'POST',body:JSON.stringify({a:'say',lang:l,text:t,t:await auth.currentUser.getIdToken()})})).json();
+ const t0=Date.now();let r;
+ try{r=await(await fetch(MURL,{method:'POST',body:JSON.stringify({a:'say',lang:l,text:t,t:await auth.currentUser.getIdToken()})})).json()}
+ catch(e){let up='no';try{up=/relay is running/.test(await(await fetch(MURL)).text())?'yes':'odd answer'}catch(x){}throw new Error((e&&e.message||'error')+' after '+Math.round((Date.now()-t0)/1000)+'s; script reachable: '+up)}
  if(!r.ok||!r.audio)throw new Error(r.err||'no audio');
  const bin=atob(r.audio),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
  return VAUD[k]=URL.createObjectURL(new Blob([u8],{type:r.mime||'audio/mpeg'}))}
