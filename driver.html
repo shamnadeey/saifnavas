@@ -839,7 +839,9 @@ async function vfetch(t,l){const k=l+'|'+t;if(VAUD[k])return VAUD[k];
  if(!r||!r.ok||!r.audio)throw new Error(err||'no audio');
  vcPut(k,r.audio,r.mime);
  return VAUD[k]=URL.createObjectURL(vb64(r.audio,r.mime))}
-function vplay(url){return new Promise((res,rej)=>{const a=new Audio(url);a.onended=res;a.onerror=()=>rej(new Error('audio'));const p=a.play();if(p&&p.catch)p.catch(rej)})}
+const VA=new Audio();let VAU=false;
+['pointerdown','touchend','click'].forEach(ev=>addEventListener(ev,()=>{if(VAU)return;VAU=true;try{VA.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';const p=VA.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}},{passive:true,capture:true}));
+function vplay(url){return new Promise((res,rej)=>{let d=0;const f=(fn,x)=>{if(d)return;d=1;clearTimeout(tm);fn(x)},tm=setTimeout(()=>f(res),30000);VA.onended=()=>f(res);VA.onerror=()=>f(rej,new Error('audio'));try{VA.src=url;const p=VA.play();if(p&&p.catch)p.catch(e=>f(rej,new Error('audio blocked: '+((e&&e.name)||'error'))))}catch(e){f(rej,e)}})}
 function vspeakLang(t,l,fb){const pf=vfetch(t,l);pf.catch(()=>{});VPL=VPL.then(()=>pf.then(vplay)).catch(e=>{window.__vErr=String((e&&e.message)||e).slice(0,160);try{vtoast('Voice problem: '+window.__vErr)}catch(x){}try{fb()}catch(x){}})}
 function vtoast(m){const o=document.getElementById('vToast');if(o)o.remove();const d=document.createElement('div');d.id='vToast';d.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:980;background:var(--card);color:var(--bad);border:1px solid var(--bad);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;line-height:1.4';d.textContent=m;document.body.appendChild(d);setTimeout(()=>{try{d.remove()}catch(e){}},12000);try{paint()}catch(e){}}   // one clip at a time; if anything fails the phone's English voice speaks instead
 const VWP=['Trip accepted','Trip completed, thank you','Trip started, drive safely','Your problem is solved','The office approved your bill correction. You can edit it now.','Your cash deposit is approved. Enter the PIN to complete it.','An advance request is waiting for your approval. Please open Approvals.'];let VWL='';
@@ -869,7 +871,7 @@ let VUN=false,VQ=[],VSD={},VPV={},VSR=false,VUID='';
 function vpick(){try{const v=speechSynthesis.getVoices();return v.find(x=>/^en[-_]IN$/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}catch(e){return null}}
 function vflush(){if(NAT){while(VQ.length)nspeak(VQ.shift());return}if(!VUN||!VOK())return;try{while(VQ.length){const u=new SpeechSynthesisUtterance(VQ.shift()),v=vpick();u.lang='en-IN';if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u)}}catch(e){}}
 function dsay(t,k){if(!VOK()||!U||!CD)return;if(k){if(VSD[k])return;VSD[k]=1}VQ.push(t);vflush()}
-function vsay(t,k){if(!VOK()||!U||!CV||ACC||OUT)return;if(k){if(VSD[k])return;VSD[k]=1}if(ALMUTE)return;VQ.push(t);vflush()}
+function vsay(t,k,f){if(!VOK()){window.__vErr='skipped: voice not ready';return}if(!U||!CV||ACC||OUT)return;if(k){if(VSD[k])return;VSD[k]=1}if(ALMUTE&&!f){window.__vErr='skipped: phone sound muted';return}VQ.push(t);vflush()}
 ['pointerdown','touchend','keydown','click'].forEach(ev=>addEventListener(ev,()=>{if(VUN)return;VUN=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}vflush()},{passive:true,capture:true}));
 function vdaily(kind,fn){try{const k='sn_vday_'+EU+'_'+kind;if(localStorage.getItem(k)==TODAY)return;const L=fn();if(!L.length)return;L.slice(0,3).forEach(x=>vsay(x));localStorage.setItem(k,TODAY)}catch(e){}}
 const vt=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||'');if(!m)return '';let h=+m[1];const mi=+m[2],ap=h>=12?'PM':'AM';h=h%12||12;return h+(mi?' '+(mi<10?'0':'')+mi:'')+' '+ap};
@@ -1227,7 +1229,7 @@ async function saveStart(){
   try{
     if(!have&&km>0)await saveKm(v,km);
     const u={status:'started',startAt:Date.now(),sKm:km};if(s.veh!==v)u.veh=v;if(!s.accAt)u.accAt=Date.now();
-    await db.collection('schedule').doc(s.id).update(u);dlog('start',[{id:s.id,before:s,after:Object.assign({},s,u)}]);vsay('Trip started, drive safely'+(+s.colAmt>0?'. Collect '+(Math.round(s.colAmt*100)/100)+' dirhams from the customer.':''));$('#dlg').classList.add('hide');paint();
+    await db.collection('schedule').doc(s.id).update(u);dlog('start',[{id:s.id,before:s,after:Object.assign({},s,u)}]);vsay('Trip started, drive safely'+(+s.colAmt>0?'. Collect '+(Math.round(s.colAmt*100)/100)+' dirhams from the customer.':''),0,1);$('#dlg').classList.add('hide');paint();
   }catch(e){E(e.code=='veh-taken'?(e.by+' already logged this vehicle today. Only the first driver can log a vehicle each day.'):e.code=='permission-denied'?'Not allowed. The office must publish the latest Firestore rules (vehkm).':'Could not save. Check your connection.');$('#s_s').disabled=false}
 }
 
@@ -1301,7 +1303,7 @@ async function saveDone(){
       await bt.commit()}
     else{bt.update(own,u);await bt.commit()}
     dlog('done',log);
-    if(s.status=='started')vsay('Trip completed, thank you');$('#dlg').classList.add('hide');paint()}
+    if(s.status=='started')vsay('Trip completed, thank you',0,1);$('#dlg').classList.add('hide');paint()}
   catch(e){let m=e.code=='permission-denied'?'Not allowed. This trip may already be verified, or the office must update the Firestore rules.':'Could not save. Check your connection.';
     if(e.code=='permission-denied'){try{const q=await rg.doc(b).get();if(q.exists&&q.data().trip!=DN.id)m='Bill '+b+' was just entered by another trip. Each bill number can be entered only once.'}catch(x){}}
     E(m);$('#d_s').disabled=false}
@@ -1380,7 +1382,7 @@ async function depVerify(id){const r=DEPQ.find(x=>x.id==id),v=($('#dep_in')||{})
 
 /* ---------- driver: accept a scheduled trip (the dispatcher and the office see it) ---------- */
 function accTrip(id,b){const s=SCHD.find(x=>x.id==id);if(!s||s.accAt)return;if(b)b.disabled=true;
-  const was=SCHD.find(x=>x.id==id),at=Date.now();db.collection('schedule').doc(id).update({accAt:at}).then(()=>{if(was)dlog('accept',[{id:id,before:was,after:Object.assign({},was,{accAt:at})}]);almStop(id);vsay('Trip accepted');ptoast('Trip accepted · the dispatcher can see it');if(NOP)openNotif();paint()},()=>{if(b)b.disabled=false;alert('Could not accept the trip. Check your connection, or ask the office to publish the latest Firestore rules.')})}
+  const was=SCHD.find(x=>x.id==id),at=Date.now();db.collection('schedule').doc(id).update({accAt:at}).then(()=>{if(was)dlog('accept',[{id:id,before:was,after:Object.assign({},was,{accAt:at})}]);almStop(id);vsay('Trip accepted',0,1);ptoast('Trip accepted · the dispatcher can see it');if(NOP)openNotif();paint()},()=>{if(b)b.disabled=false;alert('Could not accept the trip. Check your connection, or ask the office to publish the latest Firestore rules.')})}
 /* ---------- dispatcher: compact trip card with accepted / not accepted ---------- */
 const phWa=p=>telOf(p).replace(/\D/g,'');
 function scd(s){
