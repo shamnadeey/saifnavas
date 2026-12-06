@@ -375,7 +375,7 @@ function kmPrev(v,before){let best=null;const k=vk(v),days=(KM&&KM.days)||{};Obj
 const VKC={};
 async function loadVk(v){const k=vk(v);if(!k)return null;try{const s=await db.collection('vehkm').doc(k).get();VKC[k]=s.exists?s.data():null}catch(e){VKC[k]=undefined}return VKC[k]}
 /* service due (oil 10,000 km, gear oil 80,000 km, tyre rotation 15,000 km): office records the last service km in vehsvc */
-const SVT=[['oil','Engine oil',10000],['gear','Gear oil',80000],['tyre','Tyre rotation',15000]];let SVD={},SVW={},SDQ=[],SVS=null;
+const SVT=[['oil','Engine oil',10000],['gear','Gear oil',80000],['tyre','Tyre rotation',10000]];let SVD={},SVW={},SDQ=[],SVS=null;
 function svcKeys(){const ks=[],days=(KM&&KM.days)||{};if(KM&&KM.last&&KM.last.veh){const v=vk(KM.last.veh);if(v)ks.push(v)}Object.keys(days).sort().reverse().forEach(k=>{const v=vk(days[k].veh);if(v&&ks.indexOf(v)<0)ks.push(v)});return ks}
 function svcWatch(){if(!db)return;svcKeys().forEach(k=>{if(SVW[k])return;SVW[k]=1;try{UNS.push(db.collection('vehsvc').doc(k).onSnapshot(s=>{SVD[k]=s.exists?s.data():null;paintS()},()=>{}));UNS.push(db.collection('vehkm').doc(k).onSnapshot(s=>{VKC[k]=s.exists?s.data():null;paintS()},()=>{}))}catch(e){}})}
 function svcState(k){const s=SVD[k]||{},g=VKC[k],mv=((KM&&KM.veh)||{})[k],cur=Math.max(+(g&&g.km)||0,+(mv&&mv.km)||0);return{cur,items:SVT.map(([id,nm,iv])=>{const l=s[id]&&typeof s[id].km=='number'?s[id].km:null;if(l==null)return{id,nm,iv,set:false};const nx=l+iv,rem=nx-cur;return{id,nm,iv,set:true,last:l,next:nx,rem,st:rem<=0?'due':rem<=Math.min(1000,iv/10)?'soon':'ok'}})}}
