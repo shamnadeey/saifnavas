@@ -1500,6 +1500,9 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;show()
 document.getElementById('ibx').onclick=()=>{hid=true;hide()};
 document.getElementById('ibi').onclick=async()=>{if(dp){dp.prompt();try{await dp.userChoice}catch(e){}dp=null;hide()}else{document.getElementById('ibt').textContent=ios?'Tap the Share button, then "Add to Home Screen".':'Open the browser menu and choose "Install app" or "Add to Home Screen".';document.getElementById('ibi').style.display='none'}};
 setTimeout(()=>{if(!standalone()&&(ios||!dp))show()},2500)})();
+
+/* Trip Sheet limits per trip: Fuel 300, Salik 150, Parking 150 */
+(function(){const o=window.saveTrip;if(typeof o!='function'||o.__lim)return;const w=function(){const L=[['e1',300,'Fuel'],['c3',150,'Salik'],['c2',150,'Parking']];for(const x of L){const v=+g(x[0])||0;if(v>x[1]){alert(x[2]+' cannot be more than AED '+x[1]+' per trip. Please check the amount.');return}}return o.apply(this,arguments)};w.__lim=1;window.saveTrip=w})();
 </script><script id="safety">
 (function(){
 const E=id=>document.getElementById(id);
@@ -3618,7 +3621,7 @@ const E=s=>{try{return esc(s)}catch(e){return String(s==null?'':s).replace(/[&<>
 const FM=v=>{try{return fmt(v)}catch(e){return (+v||0).toFixed(2)}};
 const AM=t=>{try{return +amt(t)||0}catch(e){return (+t.charge||0)+(+t.parking||0)+(+t.salik||0)}};
 const n=v=>String(v==null?'':v).trim().toLowerCase();
-const TY={bill:'Same bill number',len:'Bill not 5 digits',mis:'Driver bill vs Trip Sheet',fuel:'Fuel (Adnoc)',salik:'Salik',exp:'Expenses',bank:'Bank',cash:'Cash ledger',pay:'Payments'};
+const TY={amt:'Salik / parking near limit',bill:'Same bill number',len:'Bill not 5 digits',mis:'Driver bill vs Trip Sheet',fuel:'Fuel (Adnoc)',salik:'Salik',exp:'Expenses',bank:'Bank',cash:'Cash ledger',pay:'Payments'};
 const ST={checked:'Checked',ignored:'Ignored'};
 const ld=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function scan(){
@@ -3649,6 +3652,10 @@ function scan(){
   grp(CLL,x=>+x.amt>0?[x.date,x.k,+x.amt,n(x.src),n(x.ref),n(x.note)].join('|'):'').forEach(([g,M])=>add('cash','A'+g,'Cash: identical entry '+M.length+' times',M.map(LR),mx(M),'w'));
   const PY=(typeof PAY!='undefined'&&PAY)||[],pr=p=>(p.date||'')+' · '+(p.party||'')+' · inv '+(p.inv||'-')+' · AED '+FM(p.amt)+' · '+(p.mode||'')+(p.tx?' · '+p.tx:'');
   grp(PY,p=>+p.amt>0?[n(p.inv),p.date,+p.amt,n(p.mode),n(p.tx)].join('|'):'').forEach(([g,M])=>add('pay','A'+g,'Payment received '+M.length+' times (same invoice, date, amount)',M.map(pr),mx(M),'r'));
+  {const LIM={salik:150,parking:150},seen={},nm={salik:'Salik',parking:'Parking'};
+   const fa=(src,bill,date,k,v,desc)=>{const key=k+':'+(bill||src);if(seen[key])return;seen[key]=1;add('amt',key,'Transaction error maybe: '+nm[k]+' AED '+FM(v)+' on one trip ('+Math.round(v/LIM[k]*100)+'% of the AED '+LIM[k]+' limit)',[desc],date,'w')};
+   sc.filter(s=>s.status=='completed'||s.status=='posted').forEach(s=>['salik','parking'].forEach(k=>{if(+s[k]>=0.8*LIM[k])fa('S'+s.id,sb(s),s.date,k,+s[k],sr(s))}));
+   TT.forEach(t=>['salik','parking'].forEach(k=>{if(+t[k]>=0.8*LIM[k])fa('T'+t.bill,String(t.bill||''),t.date,k,+t[k],tr(t))}))}
   return out}
 const doneMap=()=>{const m={};(typeof DBI!='undefined'?DBI:[]).filter(x=>!x.off).forEach(x=>{if(!m[x.k]||(x._ts||0)>=(m[x.k]._ts||0))m[x.k]=x});return m};
 window.dblScan=scan;window.dblDone=doneMap;
@@ -3667,6 +3674,7 @@ window.dblV=function(){
   $('#view').innerHTML='<div class="card"><h3 style="margin-bottom:4px">Double Entry Check</h3><div class="note" style="margin-bottom:10px">Scans the driver app trips, Trip Sheet, fuel, Salik, expenses, bank, cash and payments for possible double entries. <b>Check \u2713</b> = you looked into it and fixed it (write what you did). <b>Ignore</b> = it is not a double entry (write why). Both are saved with your name and date.'+(window._schLoaded?'':' <b>Driver app trips are still loading, this list refreshes in a moment.</b>')+'</div><div style="margin-bottom:10px">'+tabs+'</div><div class="row"><div><label>Type</label><select onchange="dblSet(\'f\',this.value)"><option value="">All types'+(S.t=='open'?' ('+open.length+')':'')+'</option>'+Object.keys(TY).map(k=>'<option value="'+k+'"'+(S.f==k?' selected':'')+'>'+TY[k]+(cnt[k]&&S.t=='open'?' ('+cnt[k]+')':'')+'</option>').join('')+'</select></div><div><label>Period (open list)</label><select onchange="dblSet(\'d\',+this.value)">'+[[30,'Last 30 days'],[90,'Last 90 days'],[365,'Last year'],[0,'All time']].map(x=>'<option value="'+x[0]+'"'+(S.d==x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></div><div><label>Search</label><input value="'+E(S.q)+'" placeholder="bill, driver, vehicle..." onchange="dblSet(\'q\',this.value)"></div></div><div style="margin-top:10px"><button class="btn au" onclick="dblV()">Run check again</button> <button class="btn g" onclick="dblCsv()">Download list (CSV)</button></div></div>'+(items||'<div class="card"><div class="note">'+(S.t=='open'?'No possible double entries found. All clear for this filter.':'Nothing here.')+'</div></div>')};
 window.dblSet=(k,v)=>{S[k]=v;window.dblV()};
 window.dblAct=(ix,st)=>{const it=(window._dbl||[])[ix];if(!it)return;
+  if(it.type=='amt'&&!window._amtOk)return needAcc(()=>{window._amtOk=1;try{window.dblAct(ix,st)}finally{window._amtOk=0}});   // salik / parking flags need the password to clear
   const note=prompt(st=='checked'?'What did you find and how was it solved? (required)':'Why is this not a double entry? (required)');if(note===null)return;
   if(note.trim().length<3)return alert('Please write a short note (at least 3 letters).');
   DBI.push({id:'di'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),k:it.k,st,note:note.trim(),type:it.type,title:it.title,date:ld(),by:BY()});

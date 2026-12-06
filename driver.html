@@ -1190,7 +1190,7 @@ async function saveStart(){
 
 /* ---------- driver: complete a trip ---------- */
 const lkOf=s=>s.lk!=null?String(s.lk):(s.status=='completed'||s.status=='posted'?[['c',s.charge],['f',s.fuel],['s',s.salik],['p',s.parking]].filter(x=>+x[1]>0).map(x=>x[0]).join(''):'');
-const amtLine=s=>{const k=lkOf(s),v=(c,x)=>k.indexOf(c)>=0?fmt(x||0):'not entered';return (s.copy?'':'Charge '+v('c',s.charge)+' · ')+'Fuel '+v('f',s.fuel)+' · Salik '+v('s',s.salik)+' · Parking '+v('p',s.parking)};
+const amtLine=s=>{const k=lkOf(s),v=(c,x)=>k.indexOf(c)>=0?fmt(x||0):fmt(0);return (s.copy?'':'Charge '+v('c',s.charge)+' · ')+'Fuel '+v('f',s.fuel)+' · Salik '+v('s',s.salik)+' · Parking '+v('p',s.parking)};
 const flagUi=s=>{const f=s.flag||'';if(f=='req')return '<span class="pill w">Correction requested · waiting for the office</span>';if(f=='ok')return '<button class="btn" style="margin:0" data-a="done" data-id="'+s.id+'">Correction approved · edit amounts</button>';return (lkOf(s)||s.status=='posted')?'<button class="sm" data-a="flag" data-id="'+s.id+'">Flag for correction</button>':''};
 const trAct=s=>(s.status=='completed'&&s.flag!='ok'?'<button class="sm" data-a="done" data-id="'+s.id+'">Edit details</button>':'')+flagUi(s);
 function flagTrip(id){const r=prompt('Why does this bill or its amounts need correction? The office must approve before you can edit.');if(r===null)return;if(r.trim().length<3)return alert('Please write a short reason.');const was=SCHD.find(x=>x.id==id);db.collection('schedule').doc(id).update({flag:'req',fnote:r.trim().slice(0,120)}).then(()=>{if(was)dlog('flag',[{id:id,before:was,after:Object.assign({},was,{flag:'req',fnote:r.trim().slice(0,120)})}])}).catch(()=>alert('Could not send. Check your connection, or ask the office to publish the latest Firestore rules.'))}
@@ -1226,6 +1226,7 @@ async function saveDone(){
   const E=m=>{$('#d_e').textContent=m},s=SCHD.find(x=>x.id==DN.id)||SCHA.find(x=>x.id==DN.id&&isOutS(x));E('');if(!s)return;
   const num=i=>{const e=$('#'+i),t=e?e.value.trim():'';return {v:t===''?0:+t,en:t!==''}},c=num('d_ch'),f=num('d_fu'),sl=num('d_sl'),p=num('d_pk');
   if([c,f,sl,p].some(x=>isNaN(x.v)||x.v<0))return E('Amounts must be numbers, 0 or more.');
+  {const L0=DN.lk||'';if(f.en&&L0.indexOf('f')<0&&f.v>300)return E('Fuel cannot be more than AED 300 per trip. Please check the amount.');if(sl.en&&L0.indexOf('s')<0&&sl.v>150)return E('Salik cannot be more than AED 150 per trip. Please check the amount.');if(p.en&&L0.indexOf('p')<0&&p.v>150)return E('Parking cannot be more than AED 150 per trip. Please check the amount.')}
   const K=DN.lk,keep=(code,key,n)=>K.indexOf(code)>=0?(+s[key]||0):n.v,
   am={charge:DN.copy?0:keep('c','charge',c),fuel:keep('f','fuel',f),salik:keep('s','salik',sl),parking:keep('p','parking',p)},
   en=[!DN.copy&&c.en?'c':'',f.en?'f':'',sl.en?'s':'',p.en?'p':''].join(''),lk=[...new Set((lkOf(s)+en).split(''))].join('');
@@ -1291,6 +1292,12 @@ function acctHtml(){const a=D&&D.acct;if(a&&+a.bal<-0.004)return '<div style="ma
 /* ---------- footer and cash deposit ---------- */
 const FOOT=()=>'<div class="foot"><div class="lg"><img src="'+LOGO+'" alt=""></div>© '+new Date().getFullYear()+' Mohammed Shamnad Cheripurath. All rights reserved.<br>Driver App '+VER+'<div id="uaeclk">'+(window.uaeHtml?uaeHtml():'')+'</div></div>';
 document.querySelectorAll('[data-logo]').forEach(i=>i.src=LOGO);
+/* Android browser users: ask them to switch to the driver app (can be closed; comes back next time the browser is opened) */
+(function(){try{if(NAT||/iPhone|iPad|iPod/.test(navigator.userAgent)||!/Android/.test(navigator.userAgent)||!APK_URL)return;if(sessionStorage.getItem('apkWarnX'))return;
+ setTimeout(function(){if(document.getElementById('apkWarn'))return;const d=document.createElement('div');d.id='apkWarn';
+  d.style.cssText='position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:800;background:var(--card);color:var(--ink);border:1px solid var(--bad);border-radius:14px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.28)';
+  d.innerHTML='<b style="color:var(--bad)">Switch to the Driver app now</b><div style="font-size:13px;margin:4px 0 10px;line-height:1.45">The Android web version may stop working soon. Please install the Saif Navas Driver app (APK). After the download, tap the file to install; if Android asks, allow installing from this browser once.</div><div style="display:flex;gap:8px"><a href="'+APK_URL+'" rel="noopener" style="flex:1;text-align:center;text-decoration:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px;font-weight:700">Download the APK</a><button id="apkWarnX" style="border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:10px 14px;font-weight:600">Close</button></div>';
+  document.body.appendChild(d);document.getElementById('apkWarnX').onclick=function(){try{sessionStorage.setItem('apkWarnX','1')}catch(e){}d.remove()}},2500)}catch(e){}})();
 document.querySelectorAll('[data-foot]').forEach(e=>e.innerHTML=FOOT());
 let DSEL=null;
 const billsTxt=A=>A.bills&&A.bills.length?' · Bill'+(A.bills.length>1?'s ':' ')+A.bills.slice(0,8).map(x=>esc(String(x))).join(', ')+(A.bills.length>8?'…':''):'';
