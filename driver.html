@@ -664,7 +664,8 @@ function setHtml(){
     (IOS?'<div class="mbn" style="margin:0">iPhone and iPad: we do not have an app file for iOS yet. Please switch to an Android phone to use these features.</div>':
     (APK_URL?'<a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:0" href="'+APK_URL+'" rel="noopener">Download the APK</a><div class="sub" style="margin-top:10px">After the download, tap the file to install. If Android asks, allow installing from this browser once.</div>':'<div class="sub">Ask the office for the APK download link.</div>'))+'</div>';
   }
-  return top+'<div class="card"><b>'+(NAT?'App settings':'What you get in the app')+'</b><div style="margin-top:8px">'+APKF.map(row).join('')+'</div></div>'}
+  const vl=NAT?'<div class="card"><b>Voice language</b><div class="sub" style="margin:6px 0 10px">The app speaks your trip messages in this language. It does not depend on the phone\'s own language settings. Needs internet; if it cannot play, the English voice speaks.</div><div class="chips">'+[['en','English'],['ml','മലയാളം'],['hi','हिन्दी']].map(x=>'<button data-a="vlang" data-v="'+x[0]+'" class="'+(vlang()==x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div></div>':'';
+  return top+'<div class="card"><b>'+(NAT?'App settings':'What you get in the app')+'</b><div style="margin-top:8px">'+APKF.map(row).join('')+'</div></div>'+vl}
 function setTheme(v){if(!NAT)return;try{localStorage.setItem('drvTheme',v=='dark'?'dark':'light')}catch(e){}
   document.documentElement.classList.toggle('dk',v=='dark');
   try{const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',v=='dark'?'#0e0e10':'#ffffff')}catch(e){}
@@ -819,7 +820,34 @@ function ngd(){if(NG)return NG;try{const C=window.Capacitor;NG=(C&&C.Plugins&&C.
   if(!NG&&C&&typeof C.nativePromise=='function'){NG={};['status','askLocation','askBackground','askNotif','askBattery','openSettings','openNotifSettings','ttsStatus','speak','openTtsSettings'].forEach(m=>{NG[m]=o=>C.nativePromise('DriverGuard',m,o||{})})}
   if(!NG&&C)NG=C.registerPlugin('DriverGuard')}catch(e){NG=null;NGE=String((e&&e.message)||e).slice(0,80)}return NG}
 function wspeak(t){if(!WOK())return;try{const u=new SpeechSynthesisUtterance(t),v=vpick();u.lang='en-IN';if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
-function nspeak(t){const g=ngd();if(!g){wspeak(t);return}g.speak({text:t}).then(r=>{if(r&&r.ok===false)wspeak(t)}).catch(()=>wspeak(t))}
+/* Voice language (APK only): Malayalam / Hindi voice is made by the office server, so the phone's speech-engine language is never used */
+function vlang(){try{return localStorage.getItem('drvVoiceLang')||'en'}catch(e){return 'en'}}
+const VAUD={};let VPL=Promise.resolve();
+async function vfetch(t,l){const k=l+'|'+t;if(VAUD[k])return VAUD[k];
+ const r=await(await fetch(MURL,{method:'POST',body:JSON.stringify({a:'say',lang:l,text:t,t:await auth.currentUser.getIdToken()})})).json();
+ if(!r.ok||!r.audio)throw new Error(r.err||'no audio');
+ const bin=atob(r.audio),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+ return VAUD[k]=URL.createObjectURL(new Blob([u8],{type:r.mime||'audio/mpeg'}))}
+function vplay(url){return new Promise((res,rej)=>{const a=new Audio(url);a.onended=res;a.onerror=()=>rej(new Error('audio'));const p=a.play();if(p&&p.catch)p.catch(rej)})}
+function vspeakLang(t,l,fb){VPL=VPL.then(()=>vfetch(t,l).then(vplay)).catch(()=>{try{fb()}catch(e){}})}   // one clip at a time; if anything fails the phone's English voice speaks instead
+function setVLang(v){if(v!='en'&&v!='ml'&&v!='hi')return;try{localStorage.setItem('drvVoiceLang',v);localStorage.setItem('drvVoiceAsked','1')}catch(e){}paint();
+ const demo={en:'Voice language is English.',ml:'Voice language changed. You will hear your messages in this language.',hi:'Voice language changed. You will hear your messages in this language.'}[v];
+ if(v=='en')nspeakEn(demo);else vspeakLang(demo,v,()=>nspeakEn('Could not play this language. English voice will be used.'))}
+/* First time in the APK: ask the voice language once (can be changed later in Settings) */
+(function(){if(!NAT)return;const T=setInterval(function(){try{
+  if(localStorage.getItem('drvVoiceAsked')){clearInterval(T);return}
+  const bo=document.getElementById('boot'),ng=document.getElementById('ngate');
+  if(!U||ACC||OUT||!bo||!bo.classList.contains('hide')||(ng&&!ng.classList.contains('hide'))||document.getElementById('vlAsk')||document.getElementById('apkWarn'))return;
+  const d=document.createElement('div');d.id='vlAsk';
+  d.style.cssText='position:fixed;inset:0;z-index:950;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+  d.innerHTML='<div style="background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:20px;width:100%;max-width:360px;box-shadow:0 14px 40px rgba(0,0,0,.35)"><span class="pill" style="margin-bottom:8px;display:inline-block">New feature</span><div style="font-size:18px;font-weight:800;margin-bottom:6px">Choose your voice language</div><div class="sub" style="margin-bottom:14px;line-height:1.45">The app will speak your trip messages in this language. You can change it later in Settings.</div>'+
+   [['en','English'],['ml','മലയാളം (Malayalam)'],['hi','हिन्दी (Hindi)']].map(function(x){return '<button data-vl="'+x[0]+'" style="display:block;width:100%;margin:0 0 8px;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;font-weight:700">'+x[1]+'</button>'}).join('')+
+   '<button data-vl="en" style="display:block;width:100%;margin-top:4px;padding:10px;border:0;background:transparent;color:var(--mut);font-size:13px">Not now (English)</button></div>';
+  document.body.appendChild(d);
+  d.addEventListener('click',function(e){const b=e.target.closest('[data-vl]');if(!b)return;const v=b.getAttribute('data-vl');d.remove();clearInterval(T);setVLang(v)})
+ }catch(e){}},1500)})();
+function nspeak(t){const l=vlang();if(NAT&&l!='en'){vspeakLang(t,l,()=>nspeakEn(t));return}nspeakEn(t)}
+function nspeakEn(t){const g=ngd();if(!g){wspeak(t);return}g.speak({text:t}).then(r=>{if(r&&r.ok===false)wspeak(t)}).catch(()=>wspeak(t))}
 let VDIAG='';
 async function voiceOk(){VDIAG='';if(NAT){const g=ngd();if(g){try{const r=await g.ttsStatus();if(r&&r.ready)return true;VDIAG='engine: '+((r&&r.reason)||'not ready')}catch(e){const m=String((e&&e.message)||e);VDIAG=/not implemented|unimplemented/i.test(m)?'OLD':m.slice(0,120)}}else VDIAG='no native bridge'+(NGE?': '+NGE:'')}return WOK()}
 let VUN=false,VQ=[],VSD={},VPV={},VSR=false,VUID='';
@@ -1409,7 +1437,7 @@ document.addEventListener('click',e=>{
   else if(a=='reas')openReassign(id);
   else if(a=='rsave')saveReassign();
   else if(a=='solve')solveIssue(id);
-  else if(a=='theme'){setTheme(v)}   else if(a=='icard'){IV=v;paint();scrollTo(0,0)}
+  else if(a=='theme'){setTheme(v)}   else if(a=='vlang'){setVLang(v)}   else if(a=='icard'){IV=v;paint();scrollTo(0,0)}
   else if(a=='iback'){IV='';paint();scrollTo(0,0)}
   else if(a=='cfil'){CF2=v;paint()}else if(a=='cdfx'){CDF={f:'',t:''};paint()}
   else if(a=='dep')depStart();
