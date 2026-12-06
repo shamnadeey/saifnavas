@@ -2585,7 +2585,7 @@ window._eo=old?(+old.other||0):0;if(!old){if(!window._dupOk){const w=dupWarn();i
 const idx=T.indexOf(old),cl0=CL.slice(),bl0=BL.slice(),nb=bill;
 const strip=()=>{unlink('T'+b);const i=T.indexOf(old);if(i>=0)T.splice(i,1)};
 const back=()=>{if(T.indexOf(old)<0)T.splice(Math.min(idx,T.length),0,old);CL.splice(0,CL.length,...cl0);BL.splice(0,BL.length,...bl0);bill=nb};
-const post=nt=>{const skip=['pm','cs','tx','cdt','ra','rp','paid','tm'];Object.keys(old).forEach(k=>{if(!(k in nt)&&skip.indexOf(k)<0)nt[k]=old[k]});
+const post=nt=>{const skip=['pm','cs','tx','cdt','ra','rp','paid','tm','ot','cid'];Object.keys(old).forEach(k=>{if(!(k in nt)&&skip.indexOf(k)<0)nt[k]=old[k]});
 const ci=T.indexOf(nt);if(ci>=0)T.splice(ci,1);T.splice(Math.min(idx,T.length),0,nt);
 if(old.cdt&&nt.cdt&&nt.pm==old.pm){nt.cdt=old.cdt;[CL,BL].forEach(L=>L.forEach(l=>{if(l.lk=='T'+b)l.date=old.cdt}))}
 {const mx=T.reduce((m,x)=>Math.max(m,+x.bill||0),0);bill=Math.max(nb,mx+1)}const fe=_E('fb');if(fe)fe.value=bill;window._editBill=null;setTimeout(()=>{const f2=_E('fb');if(f2&&!window._editBill&&(f2.value==''||+f2.value==b))f2.value=bill},300);
@@ -3654,7 +3654,7 @@ const E=s=>{try{return esc(s)}catch(e){return String(s==null?'':s).replace(/[&<>
 const FM=v=>{try{return fmt(v)}catch(e){return (+v||0).toFixed(2)}};
 const AM=t=>{try{return +amt(t)||0}catch(e){return (+t.charge||0)+(+t.parking||0)+(+t.salik||0)}};
 const n=v=>String(v==null?'':v).trim().toLowerCase();
-const TY={amt:'Salik / parking near limit',bill:'Same bill number',len:'Bill not 5 digits',mis:'Driver bill vs Trip Sheet',fuel:'Fuel (Adnoc)',salik:'Salik',exp:'Expenses',bank:'Bank',cash:'Cash ledger',pay:'Payments'};
+const TY={amt:'Salik / parking near limit',bill:'Same bill number',len:'Bill not 5 digits',mis:'Driver bill vs Trip Sheet',pers:'Company trip under personal customer',fuel:'Fuel (Adnoc)',salik:'Salik',exp:'Expenses',bank:'Bank',cash:'Cash ledger',pay:'Payments'};
 const ST={checked:'Checked',ignored:'Ignored'};
 const ld=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function scan(){
@@ -3665,6 +3665,7 @@ function scan(){
   const tr=t=>'Bill '+t.bill+' · '+(t.date||'')+' · '+(t.driver||'')+' · '+(t.vehicle||'')+' · '+(t.from||'')+' → '+(t.to||'')+' · AED '+FM(AM(t));
   const sb=s=>String(s.copy?(s.cbill==null?'':s.cbill):(s.bill==null?'':s.bill)).trim();
   const sr=s=>'Driver app · bill '+(sb(s)||'-')+' · '+(s.date||'')+' · '+(s.driver||'')+' · '+(s.customer||'')+' · '+(s.from||'')+' → '+(s.to||'')+' · '+(s.status||'');
+  TT.filter(t=>t.ot=='cust'&&t.company&&t.company!='PERSONAL').forEach(t=>add('pers','C'+t.bill,'Bill '+t.bill+' belongs to company '+t.company+' but is collected under the personal customer "'+String(t.customer||'-').trim()+'" (fix the payment type in the Trip Sheet)',[tr(t)],t.date,'r'));
   grp(TT,t=>String(t.bill||'').trim()).forEach(([k,L])=>add('bill','T'+k,'Bill '+k+' is in the Trip Sheet '+L.length+' times',L.map(tr),mx(L),'r'));
   grp(sc.filter(s=>sb(s)&&(s.status=='completed'||s.status=='posted')),sb).forEach(([k,L])=>add('bill','S'+k,'Bill '+k+' is used on '+L.length+' driver-app trips',L.map(sr),mx(L),'r'));
   sc.filter(s=>s.status=='completed'&&sb(s)&&!/^\d{5}$/.test(sb(s))).forEach(s=>add('len',s.id,'Driver entered bill "'+sb(s)+'" (must be 5 digits)',[sr(s)],s.date,'w'));
