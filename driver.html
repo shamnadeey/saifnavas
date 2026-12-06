@@ -825,6 +825,8 @@ function vlang(){try{return localStorage.getItem('drvVoiceLang')||'en'}catch(e){
 const VAUD={};let VPL=Promise.resolve();
 async function vfetch(t,l){const k=l+'|'+t;if(VAUD[k])return VAUD[k];
  const t0=Date.now();let r;
+ if(!MURL){try{const c=await db.collection('lookup').doc('mail').get();MURL=(c.exists&&c.data().url)||''}catch(e){MURL=null;throw new Error('Cannot read office server address ('+((e&&e.code)||'error')+')')}}
+ if(!MURL){MURL=null;throw new Error('Office server address not set')}
  try{r=await(await fetch(MURL,{method:'POST',body:JSON.stringify({a:'say',lang:l,text:t,t:await auth.currentUser.getIdToken()})})).json()}
  catch(e){let up='no';try{up=/relay is running/.test(await(await fetch(MURL)).text())?'yes':'odd answer'}catch(x){}throw new Error((e&&e.message||'error')+' after '+Math.round((Date.now()-t0)/1000)+'s; script reachable: '+up)}
  if(!r.ok||!r.audio)throw new Error(r.err||'no audio');
