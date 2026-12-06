@@ -3654,7 +3654,7 @@ const E=s=>{try{return esc(s)}catch(e){return String(s==null?'':s).replace(/[&<>
 const FM=v=>{try{return fmt(v)}catch(e){return (+v||0).toFixed(2)}};
 const AM=t=>{try{return +amt(t)||0}catch(e){return (+t.charge||0)+(+t.parking||0)+(+t.salik||0)}};
 const n=v=>String(v==null?'':v).trim().toLowerCase();
-const TY={amt:'Salik / parking near limit',bill:'Same bill number',len:'Bill not 5 digits',mis:'Driver bill vs Trip Sheet',pers:'Company trip under personal customer',fuel:'Fuel (Adnoc)',salik:'Salik',exp:'Expenses',bank:'Bank',cash:'Cash ledger',pay:'Payments'};
+const TY={amt:'Salik / parking near limit',bill:'Same bill number',len:'Bill not 5 digits',mis:'Driver bill vs Trip Sheet',pers:'Company trip under personal customer',samec:'Same customer, same day (new bills)',fuel:'Fuel (Adnoc)',salik:'Salik',exp:'Expenses',bank:'Bank',cash:'Cash ledger',pay:'Payments'};
 const ST={checked:'Checked',ignored:'Ignored'};
 const ld=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function scan(){
@@ -3666,6 +3666,7 @@ function scan(){
   const sb=s=>String(s.copy?(s.cbill==null?'':s.cbill):(s.bill==null?'':s.bill)).trim();
   const sr=s=>'Driver app · bill '+(sb(s)||'-')+' · '+(s.date||'')+' · '+(s.driver||'')+' · '+(s.customer||'')+' · '+(s.from||'')+' → '+(s.to||'')+' · '+(s.status||'');
   TT.filter(t=>t.ot=='cust'&&t.company&&t.company!='PERSONAL').forEach(t=>add('pers','C'+t.bill,'Bill '+t.bill+' belongs to company '+t.company+' but is collected under the personal customer "'+String(t.customer||'-').trim()+'" (fix the payment type in the Trip Sheet)',[tr(t)],t.date,'r'));
+  {const nz=x=>String(x==null?'':x).toLowerCase().replace(/\s+/g,' ').trim();grp(TT.filter(t=>t.cp!='c'&&nz(t.customer)&&nz(t.customer)!='-'&&t.date),t=>[t.date,nz(t.company),nz(t.customer),nz(t.dept),nz(t.cid)].join('|')).forEach(([k,L])=>add('samec','S'+k,'Same customer "'+String(L[0].customer).trim()+'"'+(L[0].dept?' ('+L[0].dept+')':'')+' has '+L.length+' new bills on '+L[0].date+' (bills '+L.map(t=>t.bill).join(', ')+'). Copy bills are ignored, so this is probably a double entry',L.map(tr),mx(L),'w'))}
   grp(TT,t=>String(t.bill||'').trim()).forEach(([k,L])=>add('bill','T'+k,'Bill '+k+' is in the Trip Sheet '+L.length+' times',L.map(tr),mx(L),'r'));
   grp(sc.filter(s=>sb(s)&&(s.status=='completed'||s.status=='posted')),sb).forEach(([k,L])=>add('bill','S'+k,'Bill '+k+' is used on '+L.length+' driver-app trips',L.map(sr),mx(L),'r'));
   sc.filter(s=>s.status=='completed'&&sb(s)&&!/^\d{5}$/.test(sb(s))).forEach(s=>add('len',s.id,'Driver entered bill "'+sb(s)+'" (must be 5 digits)',[sr(s)],s.date,'w'));
