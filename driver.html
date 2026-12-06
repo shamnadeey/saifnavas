@@ -823,19 +823,29 @@ function wspeak(t){if(!WOK())return;try{const u=new SpeechSynthesisUtterance(t),
 /* Voice language (APK only): Malayalam / Hindi voice is made by the office server, so the phone's speech-engine language is never used */
 function vlang(){try{return localStorage.getItem('drvVoiceLang')||'en'}catch(e){return 'en'}}
 const VAUD={};let VPL=Promise.resolve();
+function vb64(a,m){const bin=atob(a),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);return new Blob([u8],{type:m||'audio/mpeg'})}
+function vcGet(k){try{const o=JSON.parse(localStorage.getItem('sn_vc2')||'{}');return o[k]||null}catch(e){return null}}
+function vcPut(k,a,m){try{if(a.length>60000)return;const o=JSON.parse(localStorage.getItem('sn_vc2')||'{}');o[k]={a:a,m:m,t:Date.now()};const ks=Object.keys(o);if(ks.length>40){ks.sort((x,y)=>o[x].t-o[y].t).slice(0,ks.length-40).forEach(x=>delete o[x])}localStorage.setItem('sn_vc2',JSON.stringify(o))}catch(e){}}
 async function vfetch(t,l){const k=l+'|'+t;if(VAUD[k])return VAUD[k];
- const t0=Date.now();let r;
+ const pc=vcGet(k);if(pc)return VAUD[k]=URL.createObjectURL(vb64(pc.a,pc.m));
  if(!MURL){try{const c=await db.collection('lookup').doc('mail').get();MURL=(c.exists&&c.data().url)||''}catch(e){MURL=null;throw new Error('Cannot read office server address ('+((e&&e.code)||'error')+')')}}
  if(!MURL){MURL=null;throw new Error('Office server address not set')}
- try{r=await(await fetch(MURL,{method:'POST',body:JSON.stringify({a:'say',lang:l,text:t,t:await auth.currentUser.getIdToken()})})).json()}
- catch(e){let up='no';try{up=/relay is running/.test(await(await fetch(MURL)).text())?'yes':'odd answer'}catch(x){}throw new Error((e&&e.message||'error')+' after '+Math.round((Date.now()-t0)/1000)+'s; script reachable: '+up)}
- if(!r.ok||!r.audio)throw new Error(r.err||'no audio');
- const bin=atob(r.audio),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
- return VAUD[k]=URL.createObjectURL(new Blob([u8],{type:r.mime||'audio/mpeg'}))}
+ let r,err;
+ for(let n=0;n<2&&!(r&&r.ok&&r.audio);n++){   // 2 tries, each stops after 12 seconds so one slow call never blocks the voice
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12000);
+  try{r=await(await fetch(MURL,{method:'POST',signal:ac.signal,body:JSON.stringify({a:'say',lang:l,text:t,t:await auth.currentUser.getIdToken()})})).json();err=r&&r.err}
+  catch(e){r=null;err=(e&&e.name=='AbortError')?'timeout 12s':(e&&e.message||'error')}
+  clearTimeout(tm)}
+ if(!r||!r.ok||!r.audio)throw new Error(err||'no audio');
+ vcPut(k,r.audio,r.mime);
+ return VAUD[k]=URL.createObjectURL(vb64(r.audio,r.mime))}
 function vplay(url){return new Promise((res,rej)=>{const a=new Audio(url);a.onended=res;a.onerror=()=>rej(new Error('audio'));const p=a.play();if(p&&p.catch)p.catch(rej)})}
-function vspeakLang(t,l,fb){VPL=VPL.then(()=>vfetch(t,l).then(vplay)).catch(e=>{window.__vErr=String((e&&e.message)||e).slice(0,160);try{vtoast('Voice problem: '+window.__vErr)}catch(x){}try{fb()}catch(x){}})}
+function vspeakLang(t,l,fb){const pf=vfetch(t,l);pf.catch(()=>{});VPL=VPL.then(()=>pf.then(vplay)).catch(e=>{window.__vErr=String((e&&e.message)||e).slice(0,160);try{vtoast('Voice problem: '+window.__vErr)}catch(x){}try{fb()}catch(x){}})}
 function vtoast(m){const o=document.getElementById('vToast');if(o)o.remove();const d=document.createElement('div');d.id='vToast';d.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:980;background:var(--card);color:var(--bad);border:1px solid var(--bad);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;line-height:1.4';d.textContent=m;document.body.appendChild(d);setTimeout(()=>{try{d.remove()}catch(e){}},12000);try{paint()}catch(e){}}   // one clip at a time; if anything fails the phone's English voice speaks instead
-function setVLang(v){if(v!='en'&&v!='ml'&&v!='hi')return;try{localStorage.setItem('drvVoiceLang',v);localStorage.setItem('drvVoiceAsked','1')}catch(e){}paint();
+const VWP=['Trip accepted','Trip completed, thank you','Trip started, drive safely','Your problem is solved','The office approved your bill correction. You can edit it now.','Your cash deposit is approved. Enter the PIN to complete it.','An advance request is waiting for your approval. Please open Approvals.'];let VWL='';
+function vwarm(){const l=vlang();if(!NAT||l=='en'||VWL==l)return;if(!auth.currentUser){setTimeout(vwarm,5000);return}VWL=l;(async()=>{for(const t of VWP){try{await vfetch(t,l)}catch(e){VWL='';setTimeout(vwarm,30000);return}}})()}
+setTimeout(vwarm,4000);
+function setVLang(v){if(v!='en'&&v!='ml'&&v!='hi')return;try{localStorage.setItem('drvVoiceLang',v);localStorage.setItem('drvVoiceAsked','1')}catch(e){}VWL='';setTimeout(vwarm,300);paint();
  const demo={en:'Voice language is English.',ml:'Voice language changed. You will hear your messages in this language.',hi:'Voice language changed. You will hear your messages in this language.'}[v];
  if(v=='en')nspeakEn(demo);else vspeakLang(demo,v,()=>nspeakEn('Could not play this language. English voice will be used.'))}
 /* First time in the APK: ask the voice language once (can be changed later in Settings) */
