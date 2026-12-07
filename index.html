@@ -1047,7 +1047,7 @@ if(net)cloudState('err');else{LASTSYNC=Date.now();cloudState('ok')}},150)}
 function applyCfg(d){[['DR',DR],['CO',CO],['VE',VE],['VN',VN],['PL',PL],['ST',ST],['CHQ',CHQ]].forEach(([k,a])=>{if(d[k])a.splice(0,a.length,...d[k])});if(d.DI){Object.keys(DI).forEach(k=>delete DI[k]);Object.assign(DI,d.DI)}if(d.SAL){Object.keys(SAL).forEach(k=>delete SAL[k]);Object.assign(SAL,d.SAL)}if(d.BR)Object.assign(BR,d.BR);if(d.bill)bill=Math.max(bill,+d.bill);if(d.invN)invN=Math.max(invN,+d.invN);if(d.invS)invS=Math.max(invS,+d.invS);if(d.lpN)window.LPN=Math.max(window.LPN||1,+d.lpN);if(d.CF){Object.keys(CF).forEach(k=>delete CF[k]);Object.assign(CF,d.CF)}if(d.PTN)PTN.splice(0,PTN.length,...d.PTN);if(d.PWD)PWD.splice(0,PWD.length,...d.PWD);if(d.DACC){DACC.length=0;DACC.push(...d.DACC)}if(d.WAL)['adnoc','salik'].forEach(k=>{if(d.WAL[k])WAL[k]={base:+d.WAL[k].base||0,ent:d.WAL[k].ent||[]}});if(d.CDOC){Object.keys(CDOC).forEach(k=>delete CDOC[k]);Object.assign(CDOC,d.CDOC)}window.CMC=d.cm||{};CFG_CT=d.closedTo!==undefined;if(CFG_CT)CLOSEDTO=d.closedTo||'';SYNC._cfg=sj(cfgObj())}
 const SOFT=['Dashboard','Statements','Companies & Drivers','Audit Log','Cash Ledger','Approvals'];
 function liveBills(t){try{if(t=='Collections'){const a=document.activeElement,typing=a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&$('#view')&&$('#view').contains(a);if(typing||RX.inv||RX.bill){dtDraw();toast('Collections updated with new bills')}else duesV()}else if(t=='Filter Bills'&&$('#fbr')&&$('#fbr').innerHTML.trim()){fbDraw()}if(typeof IE!='undefined'&&IE&&$('#iebn'))$('#iebn').outerHTML=ieBanner()}catch(e){console.error(e)}}
-function afterRemote(){try{migVeh()}catch(e){console.error(e)}T.forEach(t=>{if(+t.bill>=bill)bill=+t.bill+1});try{updBadges()}catch(e){}if(!LOADED)return;clearTimeout(rfT);rfT=setTimeout(()=>{const t=$('#ttl')&&$('#ttl').textContent;if(!$('#app').classList.contains('hide')&&!($('#m')&&$('#m').style.display=='grid')){if(SOFT.includes(t))refresh();else liveBills(t)}},400)}
+function afterRemote(){try{migVeh()}catch(e){console.error(e)}T.forEach(t=>{if(+t.bill>=bill)bill=+t.bill+1});try{updBadges()}catch(e){}if(!LOADED)return;clearTimeout(rfT);rfT=setTimeout(()=>{const t=$('#ttl')&&$('#ttl').textContent;if(!$('#app').classList.contains('hide')&&!($('#m')&&$('#m').style.display=='grid')){if(SOFT.includes(t))refresh();else liveBills(t)}try{window.billChkSoon&&window.billChkSoon()}catch(e){}},400)}
 function listen(){const C=COLS(),ps=[];Object.keys(C).forEach(c=>ps.push(new Promise(res=>{let first=true;unsubs.push((c=='logs'?db.collection(c).orderBy('_ts','desc').limit(LOGLIM):db.collection(c)).onSnapshot({includeMetadataChanges:true},sn=>{try{RM(c,sn)}catch(e){}try{(window.PWK=window.PWK||{})[c]=sn.docs.filter(d=>d.metadata.hasPendingWrites).map(d=>d.id)}catch(e){}if(!sn.metadata.fromCache)LASTSYNC=Date.now();let ch=0;const S=SYNC[c]=SYNC[c]||{};sn.docChanges().forEach(dc=>{const k=dc.doc.id,arr=C[c];if(dc.type=='removed'){const i=arr.findIndex(x=>x._k==k);if(i>=0){arr.splice(i,1);ch=1}delete S[k];return}const v=dc.doc.data(),j=sj(v);if(S[k]===j)return;S[k]=j;const i=arr.findIndex(x=>x._k==k);i>=0?arr[i]=v:arr.push(v);ch=1});if(ch){sortC(c);afterRemote()}if(first){first=false;res()}},e=>{console.error(e);if(!e||e.code!='permission-denied')cloudState('err');if(first){first=false;res()}}))})));
 ps.push(new Promise(res=>{let first=true;unsubs.push(db.collection('meta').doc('config').onSnapshot(s=>{if(s.exists){applyCfg(s.data());afterRemote()}if(first){first=false;res()}},()=>{if(first){first=false;res()}}))}));
 return Promise.race([Promise.all(ps),new Promise(r=>setTimeout(r,9000))])}
@@ -1186,7 +1186,32 @@ function unlink(lk){try{daUnlink(lk)}catch(e){}[CL,BL].forEach(L=>{for(let i=L.l
 function chkOut(m,a,tx){if(String(m).startsWith('DA:'))return daChk(m,a);if(m=='Cash')return a>bal(CL)?`Insufficient cash in ledger (available AED ${fmt(bal(CL))})`:null;const av=bal(BL)-sum(BL.filter(x=>x.pc&&x.k=='out'),x=>x.amt);return a>av?`Insufficient bank balance (available AED ${fmt(av)})`:null}
 function payOut(o){if(String(o.m).startsWith('DA:'))return daSpend(o);const m=o.m=='Cash'?'Cash':'Bank';if(m=='Cash')ent(CL,{k:'out',amt:o.a,src:o.src,ref:o.ref||'',note:o.note||'',date:o.date||today(),lk:o.lk});else ent(BL,{k:'out',amt:o.a,src:o.src,ref:(o.tx||'').trim(),pc:(o.tx||'').trim()?0:1,note:((o.ref?o.ref+' · ':'')+(o.note||'')),date:o.date||today(),lk:o.lk})}
 const pmTag=t=>t.pm=='Cash'?(t.cs=='Received'?'<span class="tag cashr">Cash · received</span>':'<span class="tag cashp">Cash · pending deposit</span>'):t.pm=='Online'?'<span class="tag onl">Online</span>':t.pm=='Bank'?'<span class="tag onl">Bank transfer</span>':'<span class="note">—</span>';
-function save(){updBadges();cloudPush();try{window.brSyncSoon&&window.brSyncSoon()}catch(e){}}
+
+/* BILL INTEGRITY v1: one bill number = one trip, and copy/original links must match */
+(function(){const nz=x=>String(x==null?'':x).toLowerCase().replace(/\s+/g,' ').trim(),bk=t=>String(t.bill==null?'':t.bill).trim();
+const sig=t=>[bk(t),t.date,nz(t.company),nz(t.customer),nz(t.driver),+t.charge||0,nz(t.from),nz(t.to),t.cp||''].join('|'),rich=t=>(t.inv?4:0)+(t.pm?2:0)+(t.rp||t.ra?1:0);
+let tmr=0,busy=0;const told={};
+function lockd(t){try{return typeof isLocked=='function'&&isLocked(t.date)}catch(e){return false}}
+function audit(heal){const out={healed:[],dups:[],links:[]},by={};
+T.forEach(t=>{const k=bk(t);if(k)(by[k]=by[k]||[]).push(t)});
+Object.keys(by).forEach(k=>{if(by[k].length<2)return;
+ if(heal){const g={};by[k].forEach(t=>(g[sig(t)]=g[sig(t)]||[]).push(t));Object.values(g).filter(a=>a.length>1).forEach(a=>{a.sort((x,y)=>rich(y)-rich(x)||(x._ts||0)-(y._ts||0));a.slice(1).forEach(t=>{if(lockd(t))return;const i=T.indexOf(t);if(i>=0){T.splice(i,1);out.healed.push(k)}})})}
+ const rest=T.filter(t=>bk(t)==k);if(rest.length>1)out.dups.push([k,rest])});
+if(heal&&out.healed.length){[CL,BL].forEach(L=>{const seen=new Set();for(let i=0;i<L.length;i++){const e=L[i];if(!e||!/^T\d/.test(String(e.lk||'')))continue;const key=[e.lk,e.k,e.amt,e.date,e.src,e.ref].join('|');if(seen.has(key)){L.splice(i,1);i--}else seen.add(key)}})}
+T.forEach(t=>{if(t.cp=='c'){const o=T.find(x=>x!==t&&bk(x)==String(t.cpl).trim());
+ if(String(t.cpl).trim()==bk(t))out.links.push(['Copy bill '+t.bill+' is linked to itself',[t]]);
+ else if(!o)out.links.push(['Copy bill '+t.bill+' has no original bill '+t.cpl+' in the Trip Sheet',[t]]);
+ else if(o.cp!='o'||String(o.cpl).trim()!=bk(t)){if(heal&&o.cp=='o'&&!lockd(o)&&!T.some(x=>x!==t&&x.cp=='c'&&String(x.cpl).trim()==bk(o))){o.cpl=t.bill;out.healed.push('link '+o.bill)}else out.links.push(['Bill '+t.bill+' is a copy of '+t.cpl+', but bill '+o.bill+' is not marked as its original ('+(o.cp=='c'?'it is a copy bill itself':o.cp=='o'?'it points to copy '+o.cpl:'plain bill')+')',[t,o]])}}
+ else if(t.cp=='o'){const c=T.find(x=>x.cp=='c'&&String(x.cpl).trim()==bk(t)&&bk(x)==String(t.cpl).trim());if(!c)out.links.push(['Original bill '+t.bill+' points to copy bill '+t.cpl+', which is missing or not linked back',[t]])}});
+return out}
+window.billAudit=audit;
+function run(){if(busy||typeof LOADED=='undefined'||!LOADED)return;busy=1;try{const r=audit(true);
+ if(r.healed.length){try{lg('Duplicate bill removed','Identical duplicate entries removed automatically: '+[...new Set(r.healed)].join(', '))}catch(e){}save();toast('Removed '+r.healed.length+' identical duplicate bill entr'+(r.healed.length>1?'ies':'y')+' automatically')}
+ const msg=[];r.dups.forEach(([k,L])=>{const id='D'+k+':'+L.length;if(!told[id]){told[id]=1;msg.push('Bill '+k+' is in the Trip Sheet '+L.length+' times with different details ('+L.map(t=>(t.customer||'-')+' / '+(t.driver||'-')+' / entered by '+(t._by||'?')).join(' | ')+')')}});
+ r.links.forEach(([m,L])=>{const id='L'+m;if(!told[id]){told[id]=1;msg.push(m)}});
+ if(msg.length)alert('⚠ Bill number problem'+(msg.length>1?'s':'')+' found:\n\n'+msg.slice(0,6).join('\n\n')+(msg.length>6?'\n\n… and '+(msg.length-6)+' more':'')+'\n\nOpen Double Entry Check to fix '+(msg.length>1?'them':'it')+'. One bill number must exist only once, as either a normal, original or copy bill.')}catch(e){console.error(e)}finally{busy=0}}
+window.billChkSoon=function(){clearTimeout(tmr);tmr=setTimeout(run,2500)};setInterval(()=>{try{window.billChkSoon()}catch(e){}},60000)})();
+function save(){updBadges();cloudPush();try{window.billChkSoon&&window.billChkSoon()}catch(e){}try{window.brSyncSoon&&window.brSyncSoon()}catch(e){}}
 
 
 function modal(h){let m=$('#m');if(!m){m=document.createElement('div');m.id='m';m.className='ov';document.body.appendChild(m)}m.innerHTML=`<div class="md">${h}</div>`;m.style.display='grid'}
@@ -3654,7 +3679,7 @@ const E=s=>{try{return esc(s)}catch(e){return String(s==null?'':s).replace(/[&<>
 const FM=v=>{try{return fmt(v)}catch(e){return (+v||0).toFixed(2)}};
 const AM=t=>{try{return +amt(t)||0}catch(e){return (+t.charge||0)+(+t.parking||0)+(+t.salik||0)}};
 const n=v=>String(v==null?'':v).trim().toLowerCase();
-const TY={amt:'Salik / parking near limit',bill:'Same bill number',len:'Bill not 5 digits',mis:'Driver bill vs Trip Sheet',pers:'Company trip under personal customer',samec:'Same customer, same day (new bills)',fuel:'Fuel (Adnoc)',salik:'Salik',exp:'Expenses',bank:'Bank',cash:'Cash ledger',pay:'Payments'};
+const TY={amt:'Salik / parking near limit',bill:'Same bill number',len:'Bill not 5 digits',mis:'Driver bill vs Trip Sheet',pers:'Company trip under personal customer',samec:'Same customer, same day (new bills)',link:'Copy / original bill link',fuel:'Fuel (Adnoc)',salik:'Salik',exp:'Expenses',bank:'Bank',cash:'Cash ledger',pay:'Payments'};
 const ST={checked:'Checked',ignored:'Ignored'};
 const ld=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function scan(){
@@ -3667,6 +3692,7 @@ function scan(){
   const sr=s=>'Driver app · bill '+(sb(s)||'-')+' · '+(s.date||'')+' · '+(s.driver||'')+' · '+(s.customer||'')+' · '+(s.from||'')+' → '+(s.to||'')+' · '+(s.status||'');
   TT.filter(t=>t.ot=='cust'&&t.company&&t.company!='PERSONAL').forEach(t=>add('pers','C'+t.bill,'Bill '+t.bill+' belongs to company '+t.company+' but is collected under the personal customer "'+String(t.customer||'-').trim()+'" (fix the payment type in the Trip Sheet)',[tr(t)],t.date,'r'));
   {const nz=x=>String(x==null?'':x).toLowerCase().replace(/\s+/g,' ').trim();grp(TT.filter(t=>t.cp!='c'&&nz(t.customer)&&nz(t.customer)!='-'&&t.date),t=>[t.date,nz(t.company),nz(t.customer),nz(t.dept),nz(t.cid)].join('|')).forEach(([k,L])=>add('samec','S'+k,'Same customer "'+String(L[0].customer).trim()+'"'+(L[0].dept?' ('+L[0].dept+')':'')+' has '+L.length+' new bills on '+L[0].date+' (bills '+L.map(t=>t.bill).join(', ')+'). Copy bills are ignored, so this is probably a double entry',L.map(tr),mx(L),'w'))}
+  try{if(window.billAudit)billAudit(false).links.forEach(([m,L])=>add('link','L'+L[0].bill+'_'+m.length,m,L.map(tr),mx(L),'r'))}catch(e){}
   grp(TT,t=>String(t.bill||'').trim()).forEach(([k,L])=>add('bill','T'+k,'Bill '+k+' is in the Trip Sheet '+L.length+' times',L.map(tr),mx(L),'r'));
   grp(sc.filter(s=>sb(s)&&(s.status=='completed'||s.status=='posted')),sb).forEach(([k,L])=>add('bill','S'+k,'Bill '+k+' is used on '+L.length+' driver-app trips',L.map(sr),mx(L),'r'));
   sc.filter(s=>s.status=='completed'&&sb(s)&&!/^\d{5}$/.test(sb(s))).forEach(s=>add('len',s.id,'Driver entered bill "'+sb(s)+'" (must be 5 digits)',[sr(s)],s.date,'w'));
