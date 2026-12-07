@@ -3168,7 +3168,8 @@ W.fill('J'+tr,{fn:'Arial',sz:12,b:1,v:'center',w:1,nf:'_(* #,##0.00_);_(* \\(#,#
 return W.blob()}
 /* ---- open editor ---- */
 /* automatic lines under the sub total. The "std" (customer) table already bills Charge+Parking+Salik per bill and has its own Received column, so adding them again would double count (260 became 270). */
-function ieAutoExt(f,L){if(f=='std')return[];const x=[{l:'Salik',a:sum(L,t=>+t.salik||0),auto:1},{l:'Parking',a:sum(L,t=>+t.parking||0),auto:1}],cx=sum(L,t=>+t.cpx||0),tp=sum(L,t=>+t.rp||0);if(cx)x.push({l:'Extra charges',a:cx,auto:1});if(tp>0)x.push({l:'Less: received so far',a:-tp,auto:1});return x}
+function ieAutoExt(f,L){if(f=='std')return[];const ob=new Set(L.filter(t=>+t.cpx>0).map(t=>String(t.bill))),C=T.filter(c=>c.cp=='c'&&ob.has(String(c.cpl))),cx=sum(L,t=>+t.cpx||0),cs=sum(C,c=>+c.salik||0),cpk=sum(C,c=>+c.parking||0),rem=Math.max(0,Math.round((cx-cs-cpk)*100)/100),tp=sum(L,t=>+t.rp||0);
+const x=[{l:'Salik',a:Math.round((sum(L,t=>+t.salik||0)+cs)*100)/100,auto:1},{l:'Parking',a:Math.round((sum(L,t=>+t.parking||0)+cpk+rem)*100)/100,auto:1}];if(tp>0)x.push({l:'Less: received so far',a:-tp,auto:1});return x}
 function invEd(smp){try{
 const L=dueL(DQ.k);if(!L.length)return alert('No pending bills for this party');
 const c0=L[0].company,pers=isP(L[0]),f0=pers?null:cfOf(c0),P=CO_P,mm=[...new Set(L.map(t=>t.date.slice(0,7)))],
