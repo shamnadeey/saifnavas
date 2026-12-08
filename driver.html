@@ -163,6 +163,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .hrow .hlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:34px;max-width:32%;object-fit:contain}
 .hr{display:flex;align-items:center;gap:10px;margin-left:auto}
 .mb{width:42px;height:42px;border-radius:50%;border:0;background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;position:relative}
+.top>.hrow h1{display:none}.top>.hrow .hlg{position:static;transform:none;height:36px;max-width:58%;object-fit:contain;object-position:left center}
 .mb svg{width:22px;height:22px;fill:none;stroke:#000;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .nb{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff;box-sizing:content-box}
 .nt{display:flex;gap:12px;align-items:flex-start}.nt .dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none;background:var(--blue)}.nt .dot.r{background:var(--bad)}.nt .dot.w{background:#f59e0b}.nt .dot.g{background:var(--ok)}
@@ -245,7 +246,7 @@ html.dk img[data-logo],html.dk .hlg,html.dk .foot img{background:#f1f1f3;border-
 </div></div>
 
 <div id="home" class="hide">
- <div class="top"><div class="hrow"><h1 id="ttl">Trips<small id="upd"></small></h1><img data-logo class="hlg" alt="Saif Navas Transport"><div class="hr"><button class="mb" id="bellb" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg><span class="nb hide" id="bellc"></span></button><button class="av" id="avb" aria-label="Profile"><span id="avt"></span><i></i></button></div></div></div>
+ <div class="top"><div class="hrow"><h1 id="ttl">Trips<small id="upd"></small></h1><img data-logo class="hlg" alt="Saif Navas Transport"><div class="hr"><button class="mb" id="almb" aria-label="Alarm settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.5 2"/><path d="M4 6l3-2.5M20 6l-3-2.5"/><path id="almx" d="M3.5 3.5l17 17" style="display:none;stroke:var(--bad)"/></svg></button><button class="mb" id="bellb" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg><span class="nb hide" id="bellc"></span></button><button class="av" id="avb" aria-label="Profile"><span id="avt"></span><i></i></button></div></div></div>
  <div id="uaesp"></div>
  <main id="pg"></main>
  <nav class="tabs"><div id="nav"></div></nav>
@@ -326,7 +327,7 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
 auth.onAuthStateChanged(async u=>{
   UNS.forEach(f=>{try{f()}catch(e){}});UNS=[];SVW={};SVD={};SDQ=[];$('#dlg').classList.add('hide');
   if(!u){almTrip(true);try{GUARD.stop()}catch(e){}hideGate();MYI=null;ISS=[];U=null;D=null;SCHD=[];SCHA=[];LK=null;DEPQ=[];DF={};KM=null;$('#prof').classList.add('hide');show('login');return}
-  U=u;EU=u.uid;DEV=false;ACC=false;OUT=false;WARNED=false;show('boot');ME={};CD=false;CV=true;
+  U=u;ALP=null;EU=u.uid;DEV=false;ACC=false;OUT=false;WARNED=false;show('boot');ME={};CD=false;CV=true;
   let cachedMe=null;try{cachedMe=JSON.parse(localStorage.getItem('me_'+EU)||'null')}catch(e){}
   if(cachedMe&&cachedMe.role!='developer'&&cachedMe.role!='outdesk'){ME=cachedMe;db.collection('users').doc(EU).get().then(s=>{if(!s.exists)return;const n=s.data(),a=JSON.stringify(n);let o='';try{o=localStorage.getItem('me_'+EU)||''}catch(e){}if(a!==o){try{localStorage.setItem('me_'+EU,a)}catch(e){}if(n.role!=ME.role||!!n.disabled!=!!ME.disabled||!!n.drv!=!!ME.drv||n.as!==ME.as)location.reload();else ME=n}}).catch(()=>{})}
   else{try{const s=await db.collection('users').doc(EU).get();if(s.exists){ME=s.data();try{localStorage.setItem('me_'+EU,JSON.stringify(ME))}catch(e){}}}catch(e){ME={_err:e.code||'error'}}}
@@ -1338,12 +1339,6 @@ function acctHtml(){const a=D&&D.acct;if(a&&+a.bal<-0.004)return '<div style="ma
 /* ---------- footer and cash deposit ---------- */
 const FOOT=()=>'<div class="foot"><div class="lg"><img src="'+LOGO+'" alt=""></div>© '+new Date().getFullYear()+' Mohammed Shamnad Cheripurath. All rights reserved.<br>Driver App '+VER+'<div id="uaeclk">'+(window.uaeHtml?uaeHtml():'')+'</div></div>';
 document.querySelectorAll('[data-logo]').forEach(i=>i.src=LOGO);
-/* Android browser users: ask them to switch to the driver app (can be closed; comes back next time the browser is opened) */
-(function(){try{if(NAT||/iPhone|iPad|iPod/.test(navigator.userAgent)||!/Android/.test(navigator.userAgent)||!APK_URL)return;if(sessionStorage.getItem('apkWarnX'))return;
- setTimeout(function(){if(document.getElementById('apkWarn'))return;const d=document.createElement('div');d.id='apkWarn';
-  d.style.cssText='position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:800;background:var(--card);color:var(--ink);border:1px solid var(--bad);border-radius:14px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.28)';
-  d.innerHTML='<b style="color:var(--bad)">Switch to the Driver app now</b><div style="font-size:13px;margin:4px 0 10px;line-height:1.45">The Android web version may stop working soon. Please install the Saif Navas Driver app (APK). After the download, tap the file to install; if Android asks, allow installing from this browser once.</div><div style="display:flex;gap:8px"><a href="'+APK_URL+'" rel="noopener" style="flex:1;text-align:center;text-decoration:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px;font-weight:700">Download the APK</a><button id="apkWarnX" style="border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:10px 14px;font-weight:600">Close</button></div>';
-  document.body.appendChild(d);document.getElementById('apkWarnX').onclick=function(){try{sessionStorage.setItem('apkWarnX','1')}catch(e){}d.remove()}},2500)}catch(e){}})();
 document.querySelectorAll('[data-foot]').forEach(e=>e.innerHTML=FOOT());
 let DSEL=null;
 const billsTxt=A=>A.bills&&A.bills.length?' · Bill'+(A.bills.length>1?'s ':' ')+A.bills.slice(0,8).map(x=>esc(String(x))).join(', ')+(A.bills.length>8?'…':''):'';
@@ -1455,7 +1450,7 @@ document.addEventListener('click',e=>{
   else if(a=='reas')openReassign(id);
   else if(a=='rsave')saveReassign();
   else if(a=='solve')solveIssue(id);
-  else if(a=='theme'){setTheme(v)}   else if(a=='vlang'){setVLang(v)}   else if(a=='icard'){IV=v;paint();scrollTo(0,0)}
+  else if(a=='alm'){almSet(v)}   else if(a=='theme'){setTheme(v)}   else if(a=='vlang'){setVLang(v)}   else if(a=='icard'){IV=v;paint();scrollTo(0,0)}
   else if(a=='iback'){IV='';paint();scrollTo(0,0)}
   else if(a=='cfil'){CF2=v;paint()}else if(a=='cdfx'){CDF={f:'',t:''};paint()}
   else if(a=='dep')depStart();
@@ -1483,7 +1478,7 @@ document.addEventListener('click',e=>{
   else if(a=='dsave')saveDone();
 });
 $('#dx').onclick=()=>{$('#dlg').classList.add('hide');closeNotif()};
-$('#avb').onclick=()=>{$('#prof').classList.remove('hide')};$('#bellb').onclick=openNotif;$('#pc').onclick=()=>$('#prof').classList.add('hide');
+$('#avb').onclick=()=>{$('#prof').classList.remove('hide')};$('#bellb').onclick=openNotif;$('#almb').onclick=openAlm;setInterval(()=>{if(U&&ALP===null)almLoad()},4000);$('#pc').onclick=()=>$('#prof').classList.add('hide');
 let LST=0;
 async function drvId(e){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(e).trim().toLowerCase()));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
 function loginStep(n){LST=n;$('#pwb').classList.toggle('hide',!n);$('#go').textContent=n?'Sign in':'Continue';$('#u').readOnly=!!n;if(n)setTimeout(()=>$('#p').focus(),60)}
@@ -1574,6 +1569,30 @@ const GUARD=!NAT?{start(){},stop(){}}:(function(){
     start(){if(running)return;running=true;tries={};check().then(loop)},
     stop(){running=false;clearTimeout(tm);shown=false;if(box)box.style.display='none'}}
 })();
+
+/* ===== MY ALARMS: each login can switch its own alarms off (cloud: almpref/{uid}). Only ringing stops; push notifications still come ===== */
+var ALP=null,ALC=null;
+const ALK=[['trip','New trip alarm','Rings when a trip is given to you, until you accept it.',c=>!!c.on,0],
+ ['nsd','\u201cStart your trip\u201d alarm','Rings when the trip time has passed and the trip is not started.',c=>!!c.nsOn&&c.nsDrv!==false,0],
+ ['miss','Missed trip alarm','A trip has no driver at its time.',c=>!!c.missOn,1],
+ ['na','Trip not accepted alarm','A driver has not accepted a trip.',c=>!!c.on&&!!c.naRing,1],
+ ['ns','Trip not started alarm (office)','A driver has not started a trip.',c=>!!c.nsOn&&c.nsDisp!==false,1],
+ ['vi','Vehicle problem alarm','A driver reported a vehicle problem.',c=>!!c.viOn,1]];
+async function almLoad(){if(!U)return;try{const d=await db.collection('almpref').doc(U.uid).get();ALP=d.exists?d.data():{}}catch(e){ALP=ALP||{}}
+ try{const c=await db.collection('lookup').doc('alarm').get();ALC=c.exists?c.data():{}}catch(e){ALC=null}almPaint()}
+function almPaint(){const x=$('#almx'),b=$('#almb');if(x)x.style.display=ALP&&ALP.all===false?'':'none';if(b)b.style.display=ACC||OUT?'none':''}
+function almHtml(){const c=ALC||{},p=ALP||{},all=p.all!==false,v=(k,d)=>c[k]!==undefined&&c[k]!==''?c[k]:d;
+ const rows=ALK.filter(x=>x[4]?CD:CV).map(x=>{const off=ALC?!x[3](c):false,on=!off&&all&&p[x[0]]!==false;
+  return '<div class="tgr" style="padding:12px 0;border-top:1px solid var(--line)"><div><b>'+x[1]+'</b><div class="sub">'+(off?'Switched off by the office':x[2])+'</div></div>'+tgH(on,off||!all?'':'alm',x[0],off||!all)+'</div>'}).join('');
+ const inf=ALC?['Ring time: '+v('ringSec',60)+' seconds','Repeats every '+v('gapMin',2)+' minutes (at most '+v('maxRings',10)+' times)',c.muteTrip!==false?'Silent while you are on a started trip':'',c.quietOn?'Quiet hours: '+v('qFrom','22:00')+' to '+v('qTo','06:00')+' (UAE time)':''].filter(Boolean):[];
+ return '<div class="card"><div class="tgr"><div><b>All alarms</b><div class="sub">'+(all?'Alarms can ring on your phone.':'<b style="color:var(--bad)">OFF</b>: no alarm rings for your login. Notifications still come.')+'</div></div>'+tgH(all,'alm','all')+'</div>'+rows+'</div>'
+  +(inf.length?'<div class="card"><b>Office alarm settings</b><div class="sub" style="margin-top:6px;line-height:1.6">'+inf.map(esc).join('<br>')+'<br>Only the office can change these.</div></div>':'')
+  +'<div class="card sub" style="line-height:1.5">'+(NAT?'':'Alarms ring only in the Saif Navas Driver Android app. Your choice is saved to your login, so it also applies there. ')+'Switching an alarm off stops only the ringing: new trips and changes still arrive as normal notifications. Please switch the alarms on again afterwards.</div>'}
+function openAlm(){if(!U)return;$('#dt').textContent='Alarm settings';$('#dgb').innerHTML='<div class="card sub">Loading\u2026</div>';$('#dlg').classList.remove('hide');
+ almLoad().then(()=>{if($('#dt').textContent=='Alarm settings')$('#dgb').innerHTML=almHtml()})}
+async function almSet(k){if(!U)return;const p=ALP||{},o={at:Date.now(),all:p.all!==false};ALK.forEach(x=>o[x[0]]=p[x[0]]!==false);o[k]=!o[k];
+ try{await db.collection('almpref').doc(U.uid).set(o);ALP=o;$('#dgb').innerHTML=almHtml();almPaint();ptoast(k=='all'?(o.all?'Alarms are ON again':'All alarms are OFF. Notifications still come.'):'Saved',k=='all'&&!o.all)}
+ catch(e){ptoast('Could not save ('+(e.code||e.message)+'). The office must publish the new rules.',true)}}
 
 /* ===== TRIP ALARM (Android app only): the ringing itself is native; this connects it to the trip ===== */
 var ALM=null,ALDONE={};
