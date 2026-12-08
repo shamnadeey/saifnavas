@@ -4228,26 +4228,27 @@ function fromCsv(t){const R=csvRows(String(t).replace(/^\uFEFF/,'').replace(/```
   rows.push({date,desc,ref:rm?rm[0]:sref(desc),chq:String(c.c>=0?r[c.c]:'').replace(/\D/g,''),k:cr>0?'in':'out',a:R2(cr>0?cr:dr),bal:c.b>=0?pnum(r[c.b]):NaN})});
  if(!rows.length)throw new Error('No transactions found in the CSV');
  const bad=a=>{let n=0;for(let i=1;i<a.length;i++){if(isNaN(a[i].bal)||isNaN(a[i-1].bal))return 0;if(Math.abs(R2(a[i-1].bal+(a[i].k=='in'?a[i].a:-a[i].a))-a[i].bal)>0.011)n++}return n};
- const rv=rows.slice().reverse(),b1=bad(rows),b2=bad(rv);
- if(b2<b1||(b1==b2&&rows[0].date>rows[rows.length-1].date))rows=rv;
+ rows=ord(rows);
  const problems=[];for(let i=1;i<rows.length;i++){const p=rows[i-1],r=rows[i];if(isNaN(p.bal)||isNaN(r.bal))continue;const ex=R2(p.bal+(r.k=='in'?r.a:-r.a));if(Math.abs(ex-r.bal)>0.011)problems.push(`Row ${i+1} (${r.date} ${r.ref||r.desc.slice(0,25)}): balance is ${r.bal} but should be ${ex}`)}
  return{rows,meta:{},problems,src:'CSV'}}
-async function fromPdf(L,buf){const doc=await L.getDocument({data:new Uint8Array(buf)}).promise,lines=[];
- for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p),tc=await pg.getTextContent(),it=tc.items.filter(i=>i.str&&i.str.trim()!=='').map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width||0}));
-  it.sort((a,b)=>b.y-a.y||a.x-b.x);const gl=[];it.forEach(i=>{let l=gl[gl.length-1];if(!l||Math.abs(l.y-i.y)>2.5){l={y:i.y,a:[]};gl.push(l)}l.a.push(i)});
-  gl.forEach(l=>{l.a.sort((a,b)=>a.x-b.x);let s='',e=-1e9;l.a.forEach(i=>{s+=(s&&i.x-e>1.2?' ':'')+i.s;e=i.x+i.w});lines.push(s.replace(/\s+/g,' ').trim())})}
- const all=lines.join('\n'),mt=re=>{const m=all.match(re);return m?pnum(m[1]):NaN};
- const meta={open:mt(/Opening Balance:[\s\S]{0,60}?AED\s*([\d,]+\.\d+)/i),close:mt(/Closing Balance:[\s\S]{0,60}?AED\s*([\d,]+\.\d+)/i),tin:mt(/Total Credits:\s*\+?\s*([\d,]+\.?\d*)/i),tout:mt(/Total Debits:\s*-?\s*([\d,]+\.?\d*)/i)};
- const SK=/^(Transaction History|Account:|IBAN Number:|Product Type:|Classic Current|SME$|Opening Balance|Closing Balance|Transaction Date|Description|Reference\/Cheque|Generated on|This is a computer|\*\*\* End|Page \d+ of)/i;
- const raw=[];let cur=null;lines.forEach(s=>{if(SK.test(s))return;const m=s.match(/^(\d{2} [A-Za-z]{3} \d{4})\s+(.*)$/);if(m){cur={date:pdate(m[1]),first:m[2],more:''};raw.push(cur)}else if(cur)cur.more+=' '+s});
- if(!raw.length)throw new Error('No transactions could be read from this PDF. Use the CSV option instead.');
- raw.reverse();const rows=[],problems=[];let prev=meta.open;
- raw.forEach((r,i)=>{const am=r.first.match(/\s([\d,]+\.\d{2})\s+([\d,]+\.\d{2})\s*$/);if(!am){problems.push(`Row ${i+1} (${r.date}): amount / balance not found on the line "${r.first.slice(0,60)}"`);return}
-  const a=pnum(am[1]),bal=pnum(am[2]),desc=(r.first.slice(0,am.index)+' '+r.more).replace(/\s+/g,' ').trim();
-  if(isNaN(prev)){prev=R2(bal+(0));rows.push({date:r.date,desc,ref:sref(desc),chq:'',k:'in',a,bal});problems.push('Opening balance not found in the PDF header; the first row cannot be checked');return}
-  const d=R2(bal-prev),k=d>=0?'in':'out';if(Math.abs(Math.abs(d)-a)>0.011)problems.push(`Row ${i+1} (${r.date} ${sref(desc)}): amount ${a} does not match the balance change ${Math.abs(d)}`);
-  rows.push({date:r.date,desc,ref:sref(desc),chq:'',k,a:R2(Math.abs(d)),bal});prev=bal});
- return{rows,meta,problems,src:'PDF'}}
+function ord(rows){const sg=r=>r.k=='in'?r.a:-r.a;if(rows.some(r=>isNaN(r.bal)))return rows.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+ const out=[];let prev=null;[...new Set(rows.map(r=>r.date))].sort().forEach(d=>{const g=rows.filter(r=>r.date==d).reverse();let n=0;
+  const walk=(cur,left)=>{if(!left.length)return[];if(++n>5000)return null;for(const r of left){if(Math.abs(R2(cur+sg(r))-r.bal)>0.011)continue;const t=walk(r.bal,left.filter(x=>x!==r));if(t)return[r,...t]}return null};
+  let c=prev==null?null:walk(prev,g);for(let i=0;!c&&i<g.length;i++){n=0;c=walk(R2(g[i].bal-sg(g[i])),g)}
+  c=c||g;out.push(...c);prev=c[c.length-1].bal});return out}
+async function fromPdf(L,buf){const doc=await L.getDocument({data:new Uint8Array(buf)}).promise,rows=[],problems=[];
+ const DT=/^(\d{1,2}) ([A-Za-z]{3}) (\d{4}|\d{2})\b/,AM=/^(--|-?[\d,]+\.\d{2})$/,MO='janfebmaraprmayjunjulaugsepoctnovdec';
+ for(let p=1;p<=doc.numPages;p++){const tc=await(await doc.getPage(p)).getTextContent(),it=tc.items.filter(i=>i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5]})).sort((a,b)=>b.y-a.y||a.x-b.x);
+  const lines=[];it.forEach(i=>{const l=lines[lines.length-1];if(l&&Math.abs(l.y-i.y)<=2.5)l.a.push(i);else lines.push({y:i.y,a:[i]})});
+  const cells=[];let last=null;lines.forEach(l=>{if(last==null||last-l.y>13)cells.push([]);cells[cells.length-1].push(l);last=l.y});
+  cells.forEach(c=>{let date='',am=null;const desc=[];c.forEach(l=>{l.a.sort((a,b)=>a.x-b.x);let w=l.a.map(i=>i.s).join(' ');
+    const m=w.match(DT);if(m&&!date){const mi=MO.indexOf(m[2].toLowerCase())/3;if(mi>=0){date=(m[3].length==2?'20':'')+m[3]+'-'+String(mi+1).padStart(2,'0')+'-'+m[1].padStart(2,'0');w=w.slice(m[0].length).trim()}}
+    const t=w.split(/\s+/);if(!am&&t.length>=3&&t.slice(-3).every(v=>AM.test(v))){am=t.splice(-3);w=t.join(' ')}if(w)desc.push(w)});
+   if(!date||!am)return;const dr=am[0]=='--'?0:Math.abs(pnum(am[0])),cr=am[1]=='--'?0:Math.abs(pnum(am[1]));if(!(dr||cr))return;const d=desc.join(' ').replace(/\s+/g,' ');
+   rows.push({date,desc:d,ref:sref(d),chq:'',k:cr?'in':'out',a:R2(cr||dr),bal:pnum(am[2])})})}
+ if(!rows.length)throw new Error('No transactions could be read from this PDF. Use the CSV option instead.');
+ const o=ord(rows);for(let i=1;i<o.length;i++){const ex=R2(o[i-1].bal+(o[i].k=='in'?o[i].a:-o[i].a));if(Math.abs(ex-o[i].bal)>0.011)problems.push(`Row ${i+1} (${o[i].date} ${o[i].ref}): balance is ${o[i].bal} but should be ${ex}`)}
+ return{rows:o,meta:{},problems,src:'PDF'}}
 function fin(X,name){const rows=X.rows,problems=X.problems.slice(),meta=X.meta||{};
  rows.forEach(r=>{r.t=stype(r);if(/^chq/.test(r.t)&&!r.chq)r.chq=schq(r.desc);if(!/^chq/.test(r.t)&&r.t!='cdep')r.chq=r.chq||'';r.sd=r.desc.replace(/\s+/g,' ')});
  const si=R2(rows.filter(r=>r.k=='in').reduce((s,r)=>s+r.a,0)),so=R2(rows.filter(r=>r.k=='out').reduce((s,r)=>s+r.a,0));
@@ -4262,7 +4263,7 @@ return{R2,pdate,pnum,sref,schq,stype,fromCsv,fromPdf,fin}})();
 (function(){
 const R2=SC.R2;let STM=null;
 const TL={charge:'Bank charge',emi:'Loan EMI (LD)',dds:'Direct debit',chqw:'Cash cheque withdrawal',chqo:'Cheque issued',chqi:'Cheque deposited',cdep:'Cash deposit',cr:'Credit',dr:'Debit'};
-const PROMPT='Convert the attached bank statement PDF into a CSV FILE.\nSTRICT OUTPUT RULE: you MUST create and attach a real downloadable file named bank_statement.csv. Do NOT paste the data as chat text, a table or a code block. No explanation. If you cannot create a file, say only: CANNOT CREATE FILE.\nColumns exactly, in this order: Date,TransactionNote,ChequeNo,Debit,Credit,Balance\n- One row per transaction. Never skip, merge, split or reorder rows.\n- Date as YYYY-MM-DD.\n- TransactionNote: the COMPLETE description and every reference number exactly as printed, joined into one line, inside double quotes. Never shorten it. Keep long numbers as text.\n- ChequeNo: only if the row has a cheque number, otherwise empty.\n- Debit and Credit: numbers only, no commas or currency; leave the other one empty.\n- Balance: running balance after the row, numbers only.\nBefore creating the file, check that every row balance follows from the previous row. If not, tell me which rows instead of guessing.';
+const PROMPT='Convert the attached bank statement PDF into a CSV file.\nColumns exactly, in this order: Date,TransactionNote,ChequeNo,Debit,Credit,Balance\n- One row per transaction, from every page, in the SAME order as printed. Never skip, merge, split or reorder rows.\n- DO NOT verify or recalculate balances. The statement lists the newest transaction first within each day, so balances will not follow row by row. This is normal and my software sorts it. Just copy the figures.\n- Date as YYYY-MM-DD.\n- TransactionNote: the complete description with every reference number exactly as printed, on one line, inside double quotes.\n- ChequeNo: only if the row has a cheque number, otherwise empty.\n- Debit and Credit: numbers only, no commas; leave empty where the statement shows --.\n- Balance: copy the printed balance, numbers only, no commas.\nOUTPUT: give a downloadable file named bank_statement.csv. Only if you are not able to attach files, put the full CSV in one code block and nothing else, so I can save it as .csv. Never refuse and never cut rows short.';
 const nz=s=>String(s||'').toLowerCase().replace(/[^a-z]/g,'');
 function gloan(r){const d=nz(r.desc),C=LN.filter(l=>{const w=String(l.bank||'').toLowerCase().split(/[^a-z]+/).filter(x=>x.length>3&&!/bank|pjsc|retail|loans/.test(x));return w.length&&w.some(x=>d.includes(x))});if(C.length==1)return C[0].id;if(C.length>1){const q=C.find(l=>Math.abs(l.emi-r.a)<0.006);return q?q.id:''}return LN.length==1&&r.t=='emi'?LN[0].id:''}
 const loanOf=r=>r.lo!==undefined?r.lo:gloan(r);
