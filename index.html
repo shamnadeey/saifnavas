@@ -5411,4 +5411,34 @@ const old=ds.find(d=>d&&d<=w.closed);if(drvBill&&old){alert('This driver bill is
 })();
 
 </script>
+<script id="upguard">
+/* ===== Upload guard: Drive prompt only for original PDFs, blocking upload progress screen, logout blocked while uploads are pending ===== */
+(function(){
+var chain=Promise.resolve(),busy=0,E=function(i){return document.getElementById(i)};
+function css(){if(E('upcss'))return;var s=document.createElement('style');s.id='upcss';s.textContent='#upov{position:fixed;inset:0;z-index:2147483600;background:rgba(15,23,42,.62);display:grid;place-items:center;font-family:inherit}#upov .upc{background:#fff;color:#0f172a;border-radius:16px;padding:22px 24px;width:min(420px,calc(100% - 40px));box-shadow:0 20px 60px rgba(0,0,0,.35)}#upov h3{margin:0 0 4px;font-size:17px}#upov .upn{font-size:13px;color:#475569;word-break:break-all;margin-bottom:14px}#upov .upb{height:12px;border-radius:8px;background:#e2e8f0;overflow:hidden}#upov .upb i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2563eb,#16a34a);transition:width .25s}#upov .upp{font-weight:700;font-size:22px;margin:10px 0 2px}#upov .upm{font-size:12px;color:#64748b;line-height:1.45}#upov .upx{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}#upov button{padding:9px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-weight:600}#upov button.pr{background:#2563eb;color:#fff;border-color:#2563eb}';document.head.appendChild(s)}
+function show(name){css();busy++;var o=E('upov');if(!o){o=document.createElement('div');o.id='upov';document.body.appendChild(o)}
+o.innerHTML='<div class="upc"><h3>Uploading to Drive</h3><div class="upn"></div><div class="upb"><i></i></div><div class="upp">0%</div><div class="upm">Please wait. You can continue only after the upload reaches 100%. Do not close the app.</div></div>';o.querySelector('.upn').textContent=name||'file'}
+function pct(n){var o=E('upov');if(!o)return;var b=o.querySelector('.upb i'),p=o.querySelector('.upp');if(b)b.style.width=n+'%';if(p)p.textContent=n+'%'}
+function hide(){busy=Math.max(0,busy-1);var o=E('upov');if(o)o.remove()}
+function fail(msg){return new Promise(function(res){var o=E('upov');if(!o)return res('cancel');var c=o.querySelector('.upc');c.innerHTML='<h3 style="color:#dc2626">Upload not completed</h3><div class="upm" style="margin:8px 0">'+String(msg||'').replace(/</g,'&lt;')+'</div><div class="upm">Check your internet and press <b>Retry</b>. If you choose <b>Upload later</b> the file stays in the Drive waiting list and logout stays blocked until it is uploaded.</div><div class="upx"><button id="up_l">Upload later</button><button class="pr" id="up_r">Retry</button></div>';E('up_r').onclick=function(){c.innerHTML='<h3>Uploading to Drive</h3><div class="upn"></div><div class="upb"><i></i></div><div class="upp">0%</div><div class="upm">Please wait. Do not close the app.</div>';res('retry')};E('up_l').onclick=function(){res('cancel')}})}
+function xhr(o,name){return Promise.resolve().then(async function(){var u=dvC().url;if(!u)throw new Error('Drive is not set up yet. The owner must add the Drive link in Letterhead.');var cu=typeof fbAuth!='undefined'&&fbAuth&&fbAuth.currentUser;if(!cu)throw new Error('Please sign in to the app first');o.t=await cu.getIdToken();var body=JSON.stringify(o);
+var x=await new Promise(function(ok,no){var r=new XMLHttpRequest();r.open('POST',u);r.upload.onprogress=function(e){if(e.lengthComputable)pct(Math.min(95,Math.round(e.loaded/e.total*95)))};r.upload.onload=function(){pct(96)};r.onload=function(){ok(r.responseText)};r.onerror=r.ontimeout=function(){no(new Error('Could not reach the Drive link (internet, browser security rule, or the deployment is not set to Anyone)'))};r.send(body)});
+var j;try{j=JSON.parse(x)}catch(e){throw new Error('The Drive link returned a web page, not data. Check the Apps Script deployment (Execute as Me, access Anyone).')}if(!j.ok)throw new Error(j.err||'Drive error');pct(100);return j})}
+var oc=window.dvCall;
+window.dvCall=function(o){if(!o||o.a!=='up')return oc.apply(this,arguments);
+var q=chain.then(async function(){show(o.name);try{for(;;){try{return await xhr(o,o.name)}catch(e){if(await fail(e.message)!=='retry')throw e}}}finally{hide()}});chain=q.catch(function(){});return q};
+window.addEventListener('beforeunload',function(e){if(busy>0){e.preventDefault();e.returnValue='A file is still uploading.';return e.returnValue}});
+/* Drive prompt: never for sample PDFs, never for the Filter bills tab */
+var da=window.dvAuto;
+window.dvAuto=function(d,nm){try{if(window._sampling||window._noDv||(d&&(d._smk||/SAMPLE/.test(String(d.ttl||''))))||/(^|_)SAMPLE(_|\.|$)/i.test(String(nm||'')))return}catch(e){}return da.apply(this,arguments)};
+var pd=window.pdfDoc;if(typeof pd=='function')window.pdfDoc=function(k){if(k=='bills'){window._noDv=1;try{return pd.apply(this,arguments)}finally{window._noDv=0}}return pd.apply(this,arguments)};
+/* Logout: blocked while anything is waiting to upload */
+function pending(){var fs=0,dv=0,off=!navigator.onLine;try{fs=Math.max(PEND>0?PEND:0,pendKeys().length)}catch(e){}try{if(!fs&&PREV&&navigator.onLine)fs=1}catch(e){}try{dv=DV_Q.length}catch(e){}return{fs:fs,dv:dv,up:busy,off:off,n:fs+dv+busy}}
+function block(){var p=pending();if(!p.n&&!p.off)return false;try{sessionStorage.removeItem('sn_cc')}catch(e){}
+var m='<b>Logout is blocked.</b><br><br>'+(p.off?'You are offline. ':'')+(p.n?'Still waiting to upload: '+(p.fs?p.fs+' record(s) for the cloud (Firestore)'+(p.dv||p.up?', ':''):'')+(p.dv?p.dv+' file(s) for Drive'+(p.up?', ':''):'')+(p.up?p.up+' upload in progress':'')+'.<br><br>':'<br>')+'Click the <b>Online</b> bar at the bottom of the screen and press <b>Retry upload now</b> (Drive files: Drive tab, Retry). Once everything is uploaded and you are online, you can log out.';
+var o=E('lg_blk');if(o)o.remove();o=document.createElement('div');o.id='lg_blk';o.style.cssText='position:fixed;inset:0;z-index:2147483500;background:rgba(15,23,42,.55);display:grid;place-items:center;font-family:inherit';o.innerHTML='<div style="background:#fff;color:#0f172a;border-radius:16px;padding:22px 24px;max-width:400px;width:calc(100% - 40px);box-shadow:0 20px 60px rgba(0,0,0,.3);font-size:14px;line-height:1.5">'+m+'<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px"><button id="lg_ok" style="padding:9px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;cursor:pointer">OK</button><button id="lg_on" style="padding:9px 14px;border-radius:10px;border:0;background:#2563eb;color:#fff;cursor:pointer;font-weight:600">Open Online tab</button></div></div>';document.body.appendChild(o);
+E('lg_ok').onclick=function(){o.remove()};E('lg_on').onclick=function(){o.remove();try{window.syncInfo()}catch(e){}};return true}
+var lo=window.logout;window.logout=function(){if(block())return;return lo.apply(this,arguments)};
+})();
+</script>
 </body></html>
