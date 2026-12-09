@@ -3698,7 +3698,7 @@ window.bnfCheck=async function(){if(!OWNR())return;const b=(g('bnf_q')||'').trim
  o.innerHTML='<div class="note">Checking…</div>';
  try{const q=await db.collection('billreg').doc(b).get(),tr=(T||[]).filter(t=>String(t.bill)==b),sc=(window.SCH||[]).filter(x=>String(x.bill)==b||String(x.cbill)==b);
   let h='<div style="margin-top:10px"><b>Bill '+esc(b)+'</b></div><ul style="margin:6px 0 10px 18px;line-height:1.7">';
-  h+='<li>Bill-number registry (blocks the driver app): '+(q.exists?'<b style="color:var(--bad)">record exists</b>'+(q.data().src?' · source '+esc(q.data().src):'')+(q.data().at?' · '+esc(tm(q.data().at)):''):'<b style="color:var(--ok)">no record</b>')+'</li>';
+  h+='<li>Bill-number registry (blocks the driver app): '+(q.exists?'<b style="color:var(--bad)">record exists</b>'+(q.data().src?' · source '+esc(q.data().src):'')+(q.data().at?' · '+esc(new Date(q.data().at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})):''):'<b style="color:var(--ok)">no record</b>')+'</li>';
   h+='<li>Trip Sheet entries: '+(tr.length?tr.map(t=>esc((t.date||'')+' · '+(t.cust||t.customer||'')+' · '+(t.driver||''))).join('; '):'<b style="color:var(--ok)">none</b>')+'</li>';
   h+='<li>Driver scheduled trips: '+(sc.length?sc.map(x=>esc((x.date||'')+' · '+(x.driver||'')+' · '+(x.status||''))).join('; '):'<b style="color:var(--ok)">none</b>')+'</li></ul>';
   if(q.exists){if(tr.length||sc.length)h+='<div class="note" style="color:var(--bad);margin-bottom:8px">This bill number is still used by a live trip above. Reverse or cancel that trip first, otherwise the record will be created again.</div>';
