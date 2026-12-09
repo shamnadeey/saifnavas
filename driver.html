@@ -202,6 +202,19 @@ html.dk .sc{background:var(--bg)}html.dk .scv{border-color:#aaa}html.dk .tkr inp
 html.dk .stx.up{color:#9ca3af}html.dk .stx.na{color:#fb923c}html.dk .stx.u{color:#f472b6}html.dk .stx.ns{color:#facc15}html.dk .stx.b{color:#7aa7ff}html.dk .stx.wb{color:#2dd4bf}html.dk .stx.g{color:#3ddc84}html.dk .stx.o{color:#a78bfa}
 html.dk .trip.miss,html.dk .sc.miss{background:#8e1b1b;border-color:#ff6b5b}html.dk .cptag{background:#2e2065;color:#c4b5fd}html.dk .cptag.o{background:#1e3a6e;color:#bfdbfe}
 html.dk .sc.miss .scb{background:var(--bg)}html.dk .cal-g .d.ms.sel{box-shadow:0 0 0 3px #f1f1f3}
+
+html .sc.f-up{background:#6b7280;border-color:#4b5563}html .sc.f-na{background:#ea580c;border-color:#9a3412}html .sc.f-u{background:#db2777;border-color:#9d174d}html .sc.f-ns{background:#b45309;border-color:#78350f}html .sc.f-b{background:#1b57c7;border-color:#0f3a8a}html .sc.f-wb{background:#0d9488;border-color:#115e59}html .sc.f-g{background:#05944f;border-color:#065f35}html .sc.f-o{background:#7c3aed;border-color:#5b21b6}html .sc.f-m{background:#c62828;border-color:#8e0000}
+.sc[class*=" f-"] .scn,.sc[class*=" f-"] .scm,.sc[class*=" f-"] .scm small,.sc[class*=" f-"] .scd,.sc[class*=" f-"] .scd.no,.sc[class*=" f-"] .stx{color:#fff}
+.sc[class*=" f-"] .scv{border-color:#fff}
+.sc[class*=" f-"] .scb{background:var(--bg);color:var(--ink)}.sc[class*=" f-"] .scb .scn,.sc[class*=" f-"] .scb .scd{color:var(--ink)}
+.sc[class*=" f-"] .cptag{background:#fff;color:#4c1d95}.sc.on{border-color:#000}
+html:not(.dk) .trip.miss .colb{background:#fff7d6;color:#7a3a00}
+html:not(.dk) .trip.miss .per{color:#fff;opacity:.85}
+html:not(.dk) .trip.miss .rl i{background:#fff}
+html:not(.dk) .trip.miss .tm,html:not(.dk) .trip.miss .tm small,html:not(.dk) .trip.miss .cu .sub,html:not(.dk) .trip.miss .rt,html:not(.dk) .trip.miss .gls,html:not(.dk) .trip.miss .gls *{color:#fff}
+html:not(.dk) .trip.miss .tags .pill{background:#fff}html:not(.dk) .trip.miss .tags .pill.g{color:#05744a}html:not(.dk) .trip.miss .tags .pill.w{color:#7a5200}html:not(.dk) .trip.miss .tags .pill:not(.g):not(.w){color:#000}
+html:not(.dk) .trip.miss .lnk{background:#fff;color:#000}
+html:not(.dk) .trip.miss .sm:not(.p){background:#fff;color:#000;border-color:#fff}
 </style>
 <style>body,input,textarea,select,button,option{text-transform:uppercase}#login,#login *{text-transform:none}input[type=url],input[type=email],input[type=password],#f_pk,#f_dp,#g_pk,#g_dp,#e_pk,#e_dp{text-transform:none}</style>
 <script>(function(){try{var c=window.Capacitor;if(c&&c.isNativePlatform&&c.isNativePlatform()&&localStorage.getItem('drvTheme')=='dark'){document.documentElement.classList.add('dk');var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content','#0e0e10')}}catch(e){}})();</script><style>/* Dark theme: only switched on inside the APK (class dk) */
@@ -1404,7 +1417,7 @@ const phWa=p=>telOf(p).replace(/\D/g,'');
 function scd(s){
   const un=isNew(s)&&!!s.uid&&!s.accAt,st=un?{c:'na',t:'Not accepted'}:stat(s),np=noteParts(s.note),dr=((LK&&LK.drivers)||[]).find(x=>x.uid==s.uid),ph=phWa(dr&&dr.ph),done=s.status=='completed'||s.status=='posted';
   const op=TCX.has(s.id),hasD=!!(s.uid||s.driver);
-  let h='<div class="sc'+(op?' open':'')+(s.status=='started'?' on':'')+(isMissed(s)?' miss':'')+'"><div class="sch" data-a="tcx" data-id="'+s.id+'" role="button" tabindex="0" aria-expanded="'+op+'"><div class="sct"><b class="scm">'+(s.time?esc(t12(s.time)):'—')+(DV=='done'?'<small>'+fsh(s.date)+'</small>':'')+'</b><div class="stc">'+stampH(st)+cpTag(s)+'</div></div><div class="scn">'+esc(s.customer||'Trip')+'</div><div class="scd'+(hasD?'':' no')+'">'+(hasD?esc(s.driver||''):'Driver not assigned')+'</div><i class="scv"></i></div><div class="scb">';
+  let h='<div class="sc'+(op?' open':'')+(s.status=='started'?' on':'')+(isMissed(s)?' miss':'')+' f-'+st.c+'"><div class="sch" data-a="tcx" data-id="'+s.id+'" role="button" tabindex="0" aria-expanded="'+op+'"><div class="sct"><b class="scm">'+(s.time?esc(t12(s.time)):'—')+(DV=='done'?'<small>'+fsh(s.date)+'</small>':'')+'</b><div class="stc">'+stampH(st)+cpTag(s)+'</div></div><div class="scn">'+esc(s.customer||'Trip')+'</div><div class="scd'+(hasD?'':' no')+'">'+(hasD?esc(s.driver||''):'Driver not assigned')+'</div><i class="scv"></i></div><div class="scb">';
   h+='<div class="tc2">'+esc(s.from||'—')+locSp(locIc(s.pk,'Pickup'))+(s.type=='Round'?' ⇄ ':' → ')+esc(s.to||'—')+locSp(locIc(s.dp,'Drop'))+'</div>'+colHtml(s,1);
   h+='<div class="tc3">'+(isNew(s)&&s.uid&&s.accAt?'<span class="pill g">✓ Accepted '+hm(s.accAt)+'</span>':'')+(DV=='done'?'<span>'+fsh(s.date)+'</span>':'')+(s.company&&s.company!='PERSONAL'?'<span>'+esc(s.company)+'</span>':'')+(s.cat?'<span>'+esc(s.cat)+'</span>':'')+(s.type=='Round'?'<span>Round</span>':s.type=='Others'?'<span>Others</span>':'')+(s.veh?'<span>'+esc(s.veh)+'</span>':'')+(s.startAt?'<span>Started '+hm(s.startAt)+'</span>':'')+(done?'<span>'+(s.cwait?'Copy '+esc(s.cbill||'')+' · waiting original':'Bill '+esc(s.bill||'—'))+'</span>':'')+'</div>';
   h+=noteText(np.text,'tc3');
