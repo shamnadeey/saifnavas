@@ -377,7 +377,7 @@ const stt=s=>{const m=String(s.date||'').split('-'),t=String(s.time||'00:00').sp
 const isNew=s=>!s.status||s.status=='scheduled'||s.status=='accepted';
 const edOk=s=>s.status!='completed'&&s.status!='posted';
 /* copy bill + its original: shown together (copy first, original right below) with a small red link between the two cards */
-function cpGroup(L){const used=new Set(),out=[];L.forEach(s=>{if(used.has(s.id))return;if(s.cpr=='o'&&s.pid&&L.some(x=>x.id==s.pid&&x.cpr=='c'))return;used.add(s.id);const o=s.cpr=='c'&&s.pid?L.find(x=>x.id==s.pid&&x.cpr=='o'&&!used.has(x.id)):null;if(o)used.add(o.id);out.push(scd(s)+(o?'<div class="cplk" title="Copy bill and its original bill"></div>'+scd(o):''))});return out.join('')}
+function cpGroup(L,f){f=f||scd;const used=new Set(),out=[];L.forEach(s=>{if(used.has(s.id))return;if(s.cpr=='o'&&s.pid&&L.some(x=>x.id==s.pid&&x.cpr=='c'))return;used.add(s.id);const o=s.cpr=='c'&&s.pid?L.find(x=>x.id==s.pid&&x.cpr=='o'&&!used.has(x.id)):null;if(o)used.add(o.id);out.push(f(s)+(o?'<div class="cplk" title="Copy bill and its original bill"></div>'+f(o):''))});return out.join('')}
 const isOutS=s=>!s.uid&&!!s.driver;
 const outList=()=>(LK&&LK.outs)||[];
 const allDr=()=>((LK&&LK.drivers)||[]).concat(outList().map(o=>({uid:'out:'+o.name,name:o.name})));
@@ -1135,11 +1135,12 @@ function dispView(){
   if(DV=='today'){const L=SA.filter(s=>s.date==TODAY).sort((p,q)=>stt(p)-stt(q));return seg+add+(L.length?chipsStat(L)+cpGroup(L):EMP('No trips today','Schedule one with the button above.'))}
   if(DV=='up'){const a=act(SA),bd={};let h='';a.forEach(s=>{(bd[s.date]=bd[s.date]||[]).push(s)});Object.keys(bd).forEach(k=>{h+='<h2>'+fdt(k)+'</h2>'+cpGroup(bd[k])});return seg+add+(h||EMP('No upcoming trips scheduled'))}
   if(DV=='done'){const a=don(SN);return seg+(a.length?a.map(s=>scd(s)).join(''):EMP('No completed trips yet'))}
-  if(DV=='out'){const O=SCHA.filter(isOutS).sort((p,q)=>p.date<q.date?1:p.date>q.date?-1:0),P=O.filter(x=>x.status!='completed'&&x.status!='posted'),C=O.filter(x=>x.status=='completed').slice(0,60),
-    row=(x,t)=>'<div>'+scd(x)+(t?'<button class="sm p" data-a="done" data-id="'+x.id+'" style="margin:-6px 0 16px">'+t+'</button>':'')+'</div>';
+  if(DV=='out'){const O=SCHA.filter(isOutS),srt=(a,d)=>a.slice().sort((p,q)=>p.date==q.date?stt(p)-stt(q):(p.date<q.date?-d:d)),P=srt(O.filter(x=>x.status!='completed'&&x.status!='posted'),1),C=srt(O.filter(x=>x.status=='completed'),-1).slice(0,60),
+    row=(x,t)=>'<div>'+scd(x)+(t?'<button class="sm p" data-a="done" data-id="'+x.id+'" style="margin:-6px 0 16px">'+t+'</button>':'')+'</div>',
+    grp=(L,t)=>{const bd={},ks=[];L.forEach(s=>{if(!bd[s.date]){bd[s.date]=[];ks.push(s.date)}bd[s.date].push(s)});return ks.map(k=>'<h2>'+fdt(k)+'</h2>'+cpGroup(bd[k],x=>row(x,t))).join('')};
     return seg+'<div class="note" style="margin:0 0 12px">Trips given to outside drivers also appear in Today, Calendar and Upcoming so their times are not missed. When you are free, enter the bill number, charge and payment to complete each one for the bill check.</div>'+
-      '<h2>Waiting for bill details ('+P.length+')</h2>'+(P.length?P.map(x=>row(x,'Enter bill details')).join(''):EMP('Nothing waiting','No outside driver trips need bill details.'))+
-      (C.length?'<h2>Entered · waiting for bill check ('+C.length+')</h2>'+C.map(x=>row(x,'')).join(''):'')}
+      '<h2>Waiting for bill details ('+P.length+')</h2>'+(P.length?grp(P,'Enter bill details'):EMP('Nothing waiting','No outside driver trips need bill details.'))+
+      (C.length?'<h2>Entered · waiting for bill check ('+C.length+')</h2>'+grp(C,''):'')}
   const y=CM.getFullYear(),m=CM.getMonth(),first=new Date(y,m,1),lead=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),by={};
   SA.forEach(s=>{(by[s.date]=by[s.date]||[]).push(s)});
   let g='<div class="card"><div class="cal-h"><button data-a="mon" data-v="-1">‹</button><b>'+first.toLocaleDateString('en-GB',{month:'long',year:'numeric'})+'</b><button data-a="mon" data-v="1">›</button></div><div class="cal-g">'+['Mo','Tu','We','Th','Fr','Sa','Su'].map(x=>'<span class="dw">'+x+'</span>').join('');
@@ -1591,9 +1592,9 @@ const phWa=p=>telOf(p).replace(/\D/g,'');
 function scd(s){
   const un=isNew(s)&&!!s.uid&&!s.accAt,st=un?{c:'na',t:'Not accepted'}:stat(s),np=noteParts(s.note),dr=((LK&&LK.drivers)||[]).find(x=>x.uid==s.uid),ph=phWa(dr&&dr.ph),done=s.status=='completed'||s.status=='posted';
   const op=TCX.has(s.id),hasD=!!(s.uid||s.driver);
-  let h='<div class="sc'+(op?' open':'')+(s.status=='started'?' on':'')+(isMissed(s)?' miss':'')+' f-'+st.c+'"><div class="sch" data-a="tcx" data-id="'+s.id+'" role="button" tabindex="0" aria-expanded="'+op+'"><div class="sct"><b class="scm">'+(s.time?esc(t12(s.time)):'—')+(DV=='done'?'<small>'+fsh(s.date)+'</small>':'')+'</b><div class="stc">'+stampH(st)+cpTag(s)+'</div></div><div class="scn">'+esc(s.customer||'Trip')+'</div><div class="scd'+(hasD?'':' no')+'">'+(hasD?esc(s.driver||''):'Driver not assigned')+'</div><i class="scv"></i></div><div class="scb">';
+  let h='<div class="sc'+(op?' open':'')+(s.status=='started'?' on':'')+(isMissed(s)?' miss':'')+' f-'+st.c+'"><div class="sch" data-a="tcx" data-id="'+s.id+'" role="button" tabindex="0" aria-expanded="'+op+'"><div class="sct"><b class="scm">'+(s.time?esc(t12(s.time)):'—')+((DV=='done'||DV=='out')?'<small>'+fsh(s.date)+'</small>':'')+'</b><div class="stc">'+stampH(st)+cpTag(s)+'</div></div><div class="scn">'+esc(s.customer||'Trip')+'</div><div class="scd'+(hasD?'':' no')+'">'+(hasD?esc(s.driver||''):'Driver not assigned')+'</div><i class="scv"></i></div><div class="scb">';
   h+='<div class="tc2">'+esc(s.from||'—')+locSp(locIc(s.pk,'Pickup'))+(s.type=='Round'?' ⇄ ':' → ')+esc(s.to||'—')+locSp(locIc(s.dp,'Drop'))+'</div>'+colHtml(s,1);
-  h+='<div class="tc3">'+(isNew(s)&&s.uid&&s.accAt?'<span class="pill g">✓ Accepted '+hm(s.accAt)+'</span>':'')+(DV=='done'?'<span>'+fsh(s.date)+'</span>':'')+(s.company&&s.company!='PERSONAL'?'<span>'+esc(s.company)+'</span>':'')+(s.cat?'<span>'+esc(s.cat)+'</span>':'')+(s.type=='Round'?'<span>Round</span>':s.type=='Others'?'<span>Others</span>':'')+(s.veh?'<span>'+esc(s.veh)+'</span>':'')+(s.startAt?'<span>Started '+hm(s.startAt)+'</span>':'')+(done?'<span>'+(s.cwait?bnTxt(s):'Bill '+bnTxt(s))+'</span>':'')+'</div>';
+  h+='<div class="tc3">'+(isNew(s)&&s.uid&&s.accAt?'<span class="pill g">✓ Accepted '+hm(s.accAt)+'</span>':'')+((DV=='done'||DV=='out')?'<span>'+fsh(s.date)+'</span>':'')+(s.company&&s.company!='PERSONAL'?'<span>'+esc(s.company)+'</span>':'')+(s.cat?'<span>'+esc(s.cat)+'</span>':'')+(s.type=='Round'?'<span>Round</span>':s.type=='Others'?'<span>Others</span>':'')+(s.veh?'<span>'+esc(s.veh)+'</span>':'')+(s.startAt?'<span>Started '+hm(s.startAt)+'</span>':'')+(done?'<span>'+(s.cwait?bnTxt(s):'Bill '+bnTxt(s))+'</span>':'')+'</div>';
   h+=noteText(np.text,'tc3');
   h+=lnkBox(s);
   let a='';
