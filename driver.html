@@ -182,6 +182,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .sc .stamp{transform:none;animation:none;font-size:13px;padding:5px 10px;white-space:normal;text-align:center}
 .scn{font-size:22px;font-weight:700;line-height:1.25;margin-top:8px;overflow-wrap:anywhere}.scd{font-size:18px;font-weight:600;color:var(--mut);margin-top:4px}.scd.no{color:var(--bad)}
 .scv{position:absolute;right:20px;top:50%;width:12px;height:12px;border-right:3px solid #777;border-bottom:3px solid #777;transform:translateY(-70%) rotate(45deg);transition:transform .2s}.sc.open .scv{transform:translateY(-30%) rotate(-135deg)}
+.cplk{width:5px;height:14px;margin:-14px 0 0 34px;background:#e11d2e;border-radius:3px;position:relative;z-index:1}
 .scb{display:none;padding:4px 18px 18px;border-top:1px solid var(--line)}.sc.open .scb{display:block}
 .scb .tc2{font-size:18px;margin-top:12px;line-height:1.45}.scb .tc3{font-size:15px;margin-top:10px;gap:8px}.scb .tca{margin-top:14px;gap:10px}.scb .tca .sm,.scb .tca a.sm{padding:13px 18px;font-size:15px}
 .scr{margin-top:12px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}.sc .wal{display:inline-flex;align-items:center;gap:8px;background:var(--okbg);color:var(--ok);padding:12px 16px;border-radius:12px;font-size:16px;font-weight:700}.sc .scr .asg{width:auto;padding:12px 18px;font-size:15px}.sc .gls{display:flex;gap:8px;flex-wrap:wrap}.sc .gl{width:42px;height:42px;font-size:20px}
@@ -375,6 +376,8 @@ const tin=(id,t,val,r)=>lb(id,t,r)+'<input type="time" id="'+id+'" data-t="1" va
 const stt=s=>{const m=String(s.date||'').split('-'),t=String(s.time||'00:00').split(':');return m.length<3?0:new Date(+m[0],+m[1]-1,+m[2],+t[0]||0,+t[1]||0).getTime()};
 const isNew=s=>!s.status||s.status=='scheduled'||s.status=='accepted';
 const edOk=s=>s.status!='completed'&&s.status!='posted';
+/* copy bill + its original: shown together (copy first, original right below) with a small red link between the two cards */
+function cpGroup(L){const used=new Set(),out=[];L.forEach(s=>{if(used.has(s.id))return;if(s.cpr=='o'&&s.pid&&L.some(x=>x.id==s.pid&&x.cpr=='c'))return;used.add(s.id);const o=s.cpr=='c'&&s.pid?L.find(x=>x.id==s.pid&&x.cpr=='o'&&!used.has(x.id)):null;if(o)used.add(o.id);out.push(scd(s)+(o?'<div class="cplk" title="Copy bill and its original bill"></div>'+scd(o):''))});return out.join('')}
 const isOutS=s=>!s.uid&&!!s.driver;
 const outList=()=>(LK&&LK.outs)||[];
 const allDr=()=>((LK&&LK.drivers)||[]).concat(outList().map(o=>({uid:'out:'+o.name,name:o.name})));
@@ -1129,14 +1132,14 @@ function dispView(){
   const SA=SCHA,SN=SCHA.filter(x=>!isOutS(x));
   const seg='<div class="seg">'+[['today','Today'],['cal','Calendar'],['up','Upcoming'],['done','Completed'],['out','Outside drivers']].map(x=>'<button data-a="seg" data-v="'+x[0]+'" class="'+(DV==x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div>';
   const add=pendAssign()+'<button class="btn" data-a="new" style="margin:0 0 16px">Schedule a trip</button>';
-  if(DV=='today'){const L=SA.filter(s=>s.date==TODAY).sort((p,q)=>stt(p)-stt(q));return seg+add+(L.length?chipsStat(L)+L.map(s=>scd(s)).join(''):EMP('No trips today','Schedule one with the button above.'))}
-  if(DV=='up'){const a=act(SA);let last='',h='';a.forEach(s=>{if(s.date!=last){last=s.date;h+='<h2>'+fdt(s.date)+'</h2>'}h+=scd(s)});return seg+add+(h||EMP('No upcoming trips scheduled'))}
+  if(DV=='today'){const L=SA.filter(s=>s.date==TODAY).sort((p,q)=>stt(p)-stt(q));return seg+add+(L.length?chipsStat(L)+cpGroup(L):EMP('No trips today','Schedule one with the button above.'))}
+  if(DV=='up'){const a=act(SA),bd={};let h='';a.forEach(s=>{(bd[s.date]=bd[s.date]||[]).push(s)});Object.keys(bd).forEach(k=>{h+='<h2>'+fdt(k)+'</h2>'+cpGroup(bd[k])});return seg+add+(h||EMP('No upcoming trips scheduled'))}
   if(DV=='done'){const a=don(SN);return seg+(a.length?a.map(s=>scd(s)).join(''):EMP('No completed trips yet'))}
   if(DV=='out'){const O=SCHA.filter(isOutS).sort((p,q)=>p.date<q.date?1:p.date>q.date?-1:0),P=O.filter(x=>x.status!='completed'&&x.status!='posted'),C=O.filter(x=>x.status=='completed').slice(0,60),
-    row=(x,t)=>'<div>'+scd(x)+'<button class="sm p" data-a="done" data-id="'+x.id+'" style="margin:-6px 0 16px">'+t+'</button></div>';
+    row=(x,t)=>'<div>'+scd(x)+(t?'<button class="sm p" data-a="done" data-id="'+x.id+'" style="margin:-6px 0 16px">'+t+'</button>':'')+'</div>';
     return seg+'<div class="note" style="margin:0 0 12px">Trips given to outside drivers also appear in Today, Calendar and Upcoming so their times are not missed. When you are free, enter the bill number, charge and payment to complete each one for the bill check.</div>'+
       '<h2>Waiting for bill details ('+P.length+')</h2>'+(P.length?P.map(x=>row(x,'Enter bill details')).join(''):EMP('Nothing waiting','No outside driver trips need bill details.'))+
-      (C.length?'<h2>Entered · waiting for bill check ('+C.length+')</h2>'+C.map(x=>row(x,'Edit bill details')).join(''):'')}
+      (C.length?'<h2>Entered · waiting for bill check ('+C.length+')</h2>'+C.map(x=>row(x,'')).join(''):'')}
   const y=CM.getFullYear(),m=CM.getMonth(),first=new Date(y,m,1),lead=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),by={};
   SA.forEach(s=>{(by[s.date]=by[s.date]||[]).push(s)});
   let g='<div class="card"><div class="cal-h"><button data-a="mon" data-v="-1">‹</button><b>'+first.toLocaleDateString('en-GB',{month:'long',year:'numeric'})+'</b><button data-a="mon" data-v="1">›</button></div><div class="cal-g">'+['Mo','Tu','We','Th','Fr','Sa','Su'].map(x=>'<span class="dw">'+x+'</span>').join('');
@@ -1144,7 +1147,7 @@ function dispView(){
   for(let d=1;d<=days;d++){const k=y+'-'+P(m+1)+'-'+P(d),n=(by[k]||[]).length;g+='<button class="d'+(k==SEL?' sel':'')+(k==TODAY?' td':'')+((by[k]||[]).some(isMissed)?' ms':'')+'" data-a="day" data-v="'+k+'">'+d+(n?'<em>'+n+'</em>':'')+'</button>'}
   g+='</div></div>';
   const L=(by[SEL]||[]).sort((p,q)=>stt(p)-stt(q));
-  return seg+add+g+'<h2>'+fdt(SEL)+'</h2>'+(L.length?chipsStat(L)+L.map(s=>scd(s)).join(''):EMP('Nothing scheduled on this day'));
+  return seg+add+g+'<h2>'+fdt(SEL)+'</h2>'+(L.length?chipsStat(L)+cpGroup(L):EMP('Nothing scheduled on this day'));
 }
 /* ---------- dispatcher: schedule form ---------- */
 let FCP=false,FTP='',CDF={f:'',t:''};
@@ -1423,11 +1426,24 @@ async function saveStart(){
 }
 
 /* ---------- driver: complete a trip ---------- */
-const lkOf=s=>s.lk!=null?String(s.lk):(s.status=='completed'||s.status=='posted'?[['c',s.charge],['f',s.fuel],['s',s.salik],['p',s.parking]].filter(x=>+x[1]>0).map(x=>x[0]).join(''):'');
+const lkOf=s=>s.lk!=null?String(s.lk):(s.status=='completed'||s.status=='posted'?[['c',s.charge],['f',s.fuel],['b',s.batha],['s',s.salik],['p',s.parking]].filter(x=>+x[1]>0).map(x=>x[0]).join(''):'');
 const amtLine=s=>{const k=lkOf(s),v=(c,x)=>k.indexOf(c)>=0?fmt(x||0):fmt(0);return (s.copy?'':'Charge '+v('c',s.charge)+' · ')+'Fuel '+v('f',s.fuel)+' · Salik '+v('s',s.salik)+' · Parking '+v('p',s.parking)};
 const flagUi=s=>{const f=s.flag||'';if(f=='req')return '<span class="pill w">Correction requested · waiting for the office</span>';if(f=='ok')return '<button class="btn" style="margin:0" data-a="done" data-id="'+s.id+'">Correction approved · edit amounts</button>';return (lkOf(s)||s.status=='posted')?'<button class="sm" data-a="flag" data-id="'+s.id+'" aria-label="Flag for correction" title="Flag for correction" style="padding:6px 10px;line-height:0"><svg viewBox="0 0 24 24" width="20" height="20" fill="#d92d20" stroke="#d92d20" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5z"/></svg></button>':''};
 const trAct=s=>(s.status=='completed'&&s.flag!='ok'?'<button class="sm" data-a="done" data-id="'+s.id+'">Edit details</button>':'')+flagUi(s);
 function flagTrip(id){const r=prompt('Why does this bill or its amounts need correction? The office must approve before you can edit.');if(r===null)return;if(r.trim().length<3)return alert('Please write a short reason.');const was=SCHD.find(x=>x.id==id);db.collection('schedule').doc(id).update({flag:'req',fnote:r.trim().slice(0,120)}).then(()=>{if(was)dlog('flag',[{id:id,before:was,after:Object.assign({},was,{flag:'req',fnote:r.trim().slice(0,120)})}])}).catch(()=>alert('Could not send. Check your connection, or ask the office to publish the latest Firestore rules.'))}
+/* dispatcher: read-only view of the bill details entered for an outside driver, with Edit while the office has not verified it */
+function openView(id){
+  const s=SCHA.find(x=>x.id==id&&isOutS(x))||SCHD.find(x=>x.id==id);if(!s)return;
+  const co=(s.cat||(s.company=='PERSONAL'?'Personal':'Company'))=='Company',row=(k,v)=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)"><span class="sub" style="margin:0">'+k+'</span><b style="text-align:right">'+v+'</b></div>',
+    amt=n=>'AED '+fmt(n);
+  $('#dt').textContent='Entered details';
+  $('#dgb').innerHTML=tripBox(s)+'<div class="card" style="margin-top:0">'+row('Driver',esc(s.driver||'—'))+row(s.copy?'Copy bill':'Bill number',bnTxt(s))+row('Vehicle',esc(s.vname||s.veh||'—'))+
+    (s.copy&&s.cpr!='o'?'':row('Charge',amt(s.charge)))+row('Parking',amt(s.parking))+row('Salik',amt(s.salik))+row('Batha',amt(s.batha))+
+    row('Payment',co?'Company (credit)':s.paid===true?'Paid · '+esc(s.pm||''):s.paid===false?'Not paid':'—')+(s.doneAt?row('Entered at',esc(fdt(new Date(s.doneAt).toISOString().slice(0,10)))+' '+hm(s.doneAt)):'')+
+    row('Status',s.status=='posted'?'Verified by office':'Waiting for bill check')+'</div>'+
+    (s.status=='completed'?'<button class="btn" data-a="done" data-id="'+s.id+'" style="margin-top:6px">Edit details</button>':'<div class="note">The office has verified this bill, so it can no longer be edited here.</div>');
+  $('#dlg').classList.remove('hide');
+}
 function openDone(id){
   const s=SCHD.find(x=>x.id==id)||SCHA.find(x=>x.id==id&&isOutS(x));if(!s)return;if(blocked()&&isNew(s))return alert(blockMsg);const cat=s.cat||(s.company=='PERSONAL'?'Personal':'Company'),unl=s.flag=='ok',sk=lkOf(s);
   DN={id:id,cat:cat,copy:s.cpr?s.cpr=='c':!!s.copy,paid:s.paid===undefined?null:s.paid,pm:s.pm||'',lk:unl?'':sk,unl:unl};
@@ -1439,9 +1455,9 @@ function openDone(id){
   '<label id="d_bl" style="margin-top:0">Bill number</label><input id="d_b" inputmode="numeric" maxlength="5" placeholder="5 digits" autocomplete="off"'+(ro?' readonly':'')+' value="'+esc((s.copy?s.cbill:s.bill)||'')+'">'+
   '<div class="sub" id="d_cn">Enter only your copy bill number. '+esc(s.pdrv||'The other driver')+' enters the original bill number and the full charge.</div>'+
   (s.cpr=='o'?'<div class="sub">Enter the original bill number and the full charge. It is linked to the copy bill of '+esc(s.pdrv||'')+' automatically.</div>':'')+
-  (isOutS(s)?'<input id="d_v" type="hidden" value=""><label>Outside vehicle name'+REQ+'</label><input id="d_vn" maxlength="40" autocomplete="off" placeholder="Vehicle name" value="'+esc(s.vname||'')+'"'+(ro?' readonly':'')+'>':'<label>Vehicle number'+REQ+'</label>'+selList('d_v',myVs(),s.veh||((D&&D.veh)||{}).v||'','Select vehicle number',ro,ro)+''+'<label>Vehicle name'+REQ+'</label>'+selList('d_vn',myNs(),s.vname||((D&&D.veh)||{}).n||'','Select vehicle name',ro,ro)+'')+
+  (isOutS(s)?'<input id="d_v" type="hidden" value=""><label>Vehicle'+REQ+'</label>'+selList('d_vn',(LK&&LK.ns)||[],s.vname||'','Select vehicle',1,ro)+'':'<label>Vehicle number'+REQ+'</label>'+selList('d_v',myVs(),s.veh||((D&&D.veh)||{}).v||'','Select vehicle number',ro,ro)+''+'<label>Vehicle name'+REQ+'</label>'+selList('d_vn',myNs(),s.vname||((D&&D.veh)||{}).n||'','Select vehicle name',ro,ro)+'')+
   '<div id="d_chw">'+fld('c','d_ch','charge','Charge (AED)'+(s.cpr=='o'?REQ:''))+'</div>'+
-  '<div class="two"><div>'+fld('f','d_fu','fuel','Fuel (AED)')+'</div><div>'+fld('s','d_sl','salik','Salik (AED)')+'</div></div>'+fld('p','d_pk','parking','Parking (AED)')+
+  (isOutS(s)?'<div class="two"><div>'+fld('p','d_pk','parking','Parking (AED)')+'</div><div>'+fld('s','d_sl','salik','Salik (AED)')+'</div></div>'+fld('b','d_bt','batha','Batha (AED)'):'<div class="two"><div>'+fld('f','d_fu','fuel','Fuel (AED)')+'</div><div>'+fld('s','d_sl','salik','Salik (AED)')+'</div></div>'+fld('p','d_pk','parking','Parking (AED)'))+
   '<div class="sub">You can save without amounts and add them later with Edit. Once an amount is saved it is locked; use Flag if it must change.</div>'+
   (unl?'':'<div id="d_pw"><label>Payment'+REQ+'</label><div class="chips" id="d_p"></div><div id="d_m"></div></div>')+'<div class="err" id="d_e"></div><button class="btn" id="d_s" data-a="dsave" style="margin-top:6px">'+(unl?'Save correction':'Mark as completed')+'</button>'+
   '<div class="note">The office checks your trip when the bill is entered in the system. Until then it shows as waiting for bill check.</div></div>';
@@ -1458,12 +1474,12 @@ function drawPay(){
 }
 async function saveDone(){
   const E=m=>{$('#d_e').textContent=m},s=SCHD.find(x=>x.id==DN.id)||SCHA.find(x=>x.id==DN.id&&isOutS(x));E('');if(!s)return;
-  const num=i=>{const e=$('#'+i),t=e?e.value.trim():'';return {v:t===''?0:+t,en:t!==''}},c=num('d_ch'),f=num('d_fu'),sl=num('d_sl'),p=num('d_pk');
-  if([c,f,sl,p].some(x=>isNaN(x.v)||x.v<0))return E('Amounts must be numbers, 0 or more.');
+  const num=i=>{const e=$('#'+i),t=e?e.value.trim():'';return {v:t===''?0:+t,en:t!==''}},c=num('d_ch'),f=num('d_fu'),sl=num('d_sl'),p=num('d_pk'),bh=num('d_bt'),oT=isOutS(s);
+  if([c,f,sl,p,bh].some(x=>isNaN(x.v)||x.v<0))return E('Amounts must be numbers, 0 or more.');
   {const L0=DN.lk||'';if(f.en&&L0.indexOf('f')<0&&f.v>300)return E('Fuel cannot be more than AED 300 per trip. Please check the amount.');if(sl.en&&L0.indexOf('s')<0&&sl.v>150)return E('Salik cannot be more than AED 150 per trip. Please check the amount.');if(p.en&&L0.indexOf('p')<0&&p.v>150)return E('Parking cannot be more than AED 150 per trip. Please check the amount.')}
   const K=DN.lk,keep=(code,key,n)=>K.indexOf(code)>=0?(+s[key]||0):n.v,
-  am={charge:DN.copy?0:keep('c','charge',c),fuel:keep('f','fuel',f),salik:keep('s','salik',sl),parking:keep('p','parking',p)},
-  en=[!DN.copy&&c.en?'c':'',f.en?'f':'',sl.en?'s':'',p.en?'p':''].join(''),lk=[...new Set((lkOf(s)+en).split(''))].join('');
+  am=Object.assign({charge:DN.copy?0:keep('c','charge',c),fuel:oT?0:keep('f','fuel',f),salik:keep('s','salik',sl),parking:keep('p','parking',p)},oT?{batha:keep('b','batha',bh)}:{}),
+  en=[!DN.copy&&c.en?'c':'',f.en?'f':'',sl.en?'s':'',p.en?'p':'',bh.en?'b':''].join(''),lk=[...new Set((lkOf(s)+en).split(''))].join('');
   if(DN.unl){$('#d_s').disabled=true;
     try{await db.collection('schedule').doc(DN.id).update(Object.assign({},am,{lk:lk,flag:'',edAt:Date.now()}));dlog('correct',[{id:s.id,before:s,after:Object.assign({},s,am)}]);$('#dlg').classList.add('hide');paint()}
     catch(e){E(e.code=='permission-denied'?'Not allowed. The correction may no longer be approved.':'Could not save. Check your connection.');$('#d_s').disabled=false}return}
@@ -1472,7 +1488,7 @@ async function saveDone(){
   const prevB=String((DN.copy?s.cbill:s.bill)||''),usedOwn=SCHD.concat(isOutS(s)?SCHA:[]).some(x=>x.id!=DN.id&&(String(x.bill||'')==b||String(x.cbill||'')==b))||((D&&D.done)||[]).some(t=>String(t.bill)==b&&prevB!=b);
   if(usedOwn)return E('Bill '+b+' is already used on another trip. Each bill number can be entered only once.');
   const outT=isOutS(s),vh=outT?'':$('#d_v').value.trim(),vn=$('#d_vn').value.trim();
-  if(outT){if(!vn)return E('Enter the outside driver vehicle name.')}else{if(!vh)return E('Select the vehicle number from the list.');if(!vn)return E('Select the vehicle name from the list.');if(vh!==s.veh&&myVs().indexOf(vh)<0)return E('Select the vehicle number from the list.');if(vn!==s.vname&&myNs().indexOf(vn)<0)return E('Select the vehicle name from the list.')}if(vh.length>40||vn.length>40)return E('Vehicle number or name is too long.');
+  if(outT){if(!vn)return E('Select the vehicle from the list.')}else{if(!vh)return E('Select the vehicle number from the list.');if(!vn)return E('Select the vehicle name from the list.');if(vh!==s.veh&&myVs().indexOf(vh)<0)return E('Select the vehicle number from the list.');if(vn!==s.vname&&myNs().indexOf(vn)<0)return E('Select the vehicle name from the list.')}if(vh.length>40||vn.length>40)return E('Vehicle number or name is too long.');
   if(!co){if(DN.paid===null)return E('Select Paid or Not paid.');if(DN.paid&&!DN.pm)return E('Select Cash or Bank.')}
   const linked=DN.copy&&(s.obill||(s.copy&&s.cwait===false&&s.bill)),u={status:'completed',bill:DN.copy?(linked?String(linked):''):b,cbill:DN.copy?b:'',copy:!!DN.copy,cwait:!!DN.copy&&!linked,veh:vh,vname:vn,lk:lk,paid:co?false:DN.paid,pm:(!co&&DN.paid)?DN.pm:'',doneAt:Date.now()};if(s.wait){u.wait=false;u.wAt=firebase.firestore.FieldValue.delete()}
   $('#d_s').disabled=true;
@@ -1582,8 +1598,9 @@ function scd(s){
   h+=lnkBox(s);
   let a='';
   if(edOk(s)){if(s.uid||s.driver)a+='<button class="sm" data-a="edit" data-id="'+s.id+'">Edit</button>'}
-  else if(s.status=='completed')a+='<button class="sm" data-a="edit" data-id="'+s.id+'">Edit</button>';
+  else if(s.status=='completed'&&!isOutS(s))a+='<button class="sm" data-a="edit" data-id="'+s.id+'">Edit</button>';
   if(canCopy(s))a+='<button class="sm" data-a="cpadd" data-id="'+s.id+'">Copy bill</button>';
+  if(isOutS(s)&&(s.status=='completed'||s.status=='posted'))a+='<button class="sm p" data-a="vdet" data-id="'+s.id+'">View entered details</button>';
   if(isNew(s))a+='<button class="sm d" data-a="del" data-id="'+s.id+'">Cancel</button>';
   /* right column: stamp, driver name, WhatsApp */
   const out=isOutS(s),o=out?outList().find(x=>x.name==s.driver):null,num=out?phWa(o&&o.ph):ph;
@@ -1665,6 +1682,7 @@ document.addEventListener('click',e=>{
   else if(a=='svsave')saveSvc();
   else if(a=='svdel'){if(confirm('Withdraw this service report?'))db.collection('svcdone').doc(id).delete().catch(()=>alert('Could not withdraw. The accountant may already have handled it.'))}
   else if(a=='done')openDone(id);
+  else if(a=='vdet')openView(id);
   else if(a=='flag')flagTrip(id);
   else if(a=='pay'){DN.paid=v=='true';if(!DN.paid)DN.pm='';drawPay()}
   else if(a=='pm'){DN.pm=v;drawPay()}
