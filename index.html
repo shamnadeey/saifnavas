@@ -3686,7 +3686,7 @@ window.depMailSet=function(id,st,m){MAILST[id]={st:st,at:Date.now(),m:m||''};try
 window.depMailTag=function(r){const l=MAILST[r.id],st=(l&&l.st!='wait'?l.st:'')||r.mailSt||'',fresh=Date.now()-Math.max(r.postAt||0,(l&&l.st=='wait'&&l.at)||0)<25000,tg=(c,bg,t)=>'<span class="tag" style="background:'+bg+';color:'+c+'">'+t+'</span>';
  if(st=='sent')return tg('#166534','#dcfce7','✓ Voucher emailed to driver');if(st=='off')return tg('#b91c1c','#fee2e2','✗ Not emailed · email is OFF');if(st=='fail')return tg('#b91c1c','#fee2e2','✗ Email failed');
  if(fresh)return tg('#92400e','#fef3c7','Sending email…');return tg('#b91c1c','#fee2e2','✗ Email not confirmed · download and hand over')};
-window.depVoucherDl=function(id){const r=DEP.find(x=>x.id==id);if(!r)return;try{depVoucher(r,[],null)}catch(e){alert('Could not create the voucher: '+e.message)}};
+window.depVoucherDl=function(id){const r=DEP.find(x=>x.id==id);if(!r)return;try{depVoucherFn(r,[],null)}catch(e){alert('Could not create the voucher: '+e.message)}};
 setInterval(()=>{if(typeof DEP!='undefined'&&DEP.some(r=>r.status=='posted'&&Date.now()-(r.postAt||0)<30000))depCardRefresh()},4000);
 
 /* ===== cash deposit for bills still at accountant check (driver completed, not yet in the Trip Sheet) ===== */
@@ -4460,6 +4460,7 @@ function depVoucher(r,L,used){const no='DEP-'+String(r.id).slice(0,8).toUpperCas
  pdfTable(d,['Particulars','Details'],[['Driver',r.driver],['Amount received (AED)',fmt(+r.rcv)],['Amount in words',aedWords(+r.rcv)],['Date confirmed',date],['Confirmation','Confirmed by the driver with OTP (PIN)'],['Bills',(r.bills||[]).join(', ')||L.map(t=>t.bill).join(', ')||'-']].concat(used!=null?[['Credited against pending bills (AED)',fmt(used)]]:[]),{fs:9,cs:{0:{fontStyle:'bold',cellWidth:60}}});d.y0+=6;if(r.rcvB&&L.length){pdfTable(d,['Bill no.','Trip charge (AED)','Received now (AED)','Pending due (AED)'],L.map(t=>[String(t.bill),fmt(cashT(t)),fmt(+r.rcvB[String(t.bill)]||0),fmt(pendA(t))]).concat([['Total','',fmt(+r.rcv),fmt(sum(L,pendA))]]),{fs:9});d.y0+=6}
  d.autoTable({head:[['Paid by (driver)','Received by (accountant)','Approved by (admin / owner)','Digital stamp / authentication']],body:[[r.driver+'\n(OTP verified)',r.apBy||'','','']],startY:d.y0,margin:{top:d.TOP,bottom:d.BOT+4,left:d.mx,right:d.mx},theme:'grid',styles:{fontSize:8.5,cellPadding:2,lineColor:[150,160,190],lineWidth:.2,textColor:NV,overflow:'linebreak',valign:'bottom',minCellHeight:34},didDrawCell:accSig(d,1),headStyles:{fillColor:NV,textColor:255,fontStyle:'bold',valign:'middle',minCellHeight:10},columnStyles:{3:{cellWidth:40}}});
  pdfSave(d,'Deposit_Receipt_'+r.driver.replace(/[^A-Za-z0-9]+/g,'_')+'_'+no)}
+window.depVoucherFn=depVoucher;
 window.mailDeposit=(r,L,used)=>(depMailSet(r.id,'wait'),receipt(r.driver,'Deposit receipt','Deposit receipt - AED '+fmt(+r.rcv),'We received your deposit of AED '+fmt(+r.rcv)+'.'+(()=>{const P=(L||[]).filter(t=>pendA(t)>0);return P.length?' Pending due after this deposit: AED '+fmt(sum(P,pendA))+' ('+P.map(t=>'Bill '+t.bill+' - AED '+fmt(pendA(t))).join(', ')+').':' No pending due on these bills.'})(),()=>depVoucher(r,L||[],used),(st,m)=>depMailSet(r.id,st,m)));
 /* ---- week closing: one statement per driver ---- */
 const inR=(d,f,t)=>d>=f&&d<=t,msD=ms=>ms?new Date(ms+144e5).toISOString().slice(0,10):'';
