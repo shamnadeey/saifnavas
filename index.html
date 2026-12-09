@@ -3679,6 +3679,36 @@ try{db.collection('depreq').orderBy('at','desc').limit(200).onSnapshot(sn=>{DEP=
 {const _cv=window.cashV;window.cashV=function(){_cv.apply(this,arguments);try{if(role=='corp'||role=='acc'){depListen();$('#view').insertAdjacentHTML('beforeend',depCard())}}catch(e){}}}
 setInterval(depListen,5000);setTimeout(depListen,3500);setInterval(()=>{try{depPostAll()}catch(e){}},15000);
 
+/* ===== Bill numbers: automatic release after a reversal + owner tool to delete a stuck bill-number record (Reversals tab) ===== */
+window.brOrphanSweep=async function(){try{
+ if(window._brSw||!window._schLoaded||(typeof LOADED!='undefined'&&!LOADED)||typeof db=='undefined'||!db||typeof fbAuth=='undefined'||!fbAuth||!fbAuth.currentUser||(role!='corp'&&role!='acc'))return;
+ const used=new Set();(window.SCH||[]).forEach(x=>{[x.bill,x.cbill].forEach(b=>{if(b!=null&&b!=='')used.add(String(b))})});(T||[]).forEach(t=>{if(t.bill!=null&&t.bill!=='')used.add(String(t.bill))});
+ const seen=window._brSeen;if(!seen){window._brSeen=new Set(used);return}
+ if(!used.size)return;
+ const gone=[...seen].filter(b=>!used.has(b)&&/^\d{1,12}$/.test(b)).slice(0,20);used.forEach(b=>seen.add(b));
+ if(!gone.length)return;window._brSw=1;
+ const miss=window._brMiss=window._brMiss||{};
+ for(const b of gone){miss[b]=(miss[b]||0)+1;if(miss[b]<2)continue;
+  try{const d=db.collection('billreg').doc(b),q=await d.get();if(q.exists){const x=q.data();if(!(x.trip&&(window.SCH||[]).some(y=>y.id==x.trip)))await d.delete()}
+   seen.delete(b);delete miss[b];try{const k=JSON.parse(localStorage.getItem('brDone1')||'{}');delete k[b];localStorage.setItem('brDone1',JSON.stringify(k))}catch(e){}}catch(e){console.warn('billreg release',b,e.code||e)}}
+ window._brSw=0}catch(e){window._brSw=0;console.warn(e)}};
+setInterval(()=>{try{brOrphanSweep()}catch(e){}},20000);
+window.bnfCheck=async function(){if(!OWNR())return;const b=(g('bnf_q')||'').trim(),o=document.getElementById('bnf_r');if(!o)return;
+ if(!/^\d{1,12}$/.test(b)){o.innerHTML='<div class="note" style="color:var(--bad)">Enter the bill number (digits only).</div>';return}
+ o.innerHTML='<div class="note">Checking…</div>';
+ try{const q=await db.collection('billreg').doc(b).get(),tr=(T||[]).filter(t=>String(t.bill)==b),sc=(window.SCH||[]).filter(x=>String(x.bill)==b||String(x.cbill)==b);
+  let h='<div style="margin-top:10px"><b>Bill '+esc(b)+'</b></div><ul style="margin:6px 0 10px 18px;line-height:1.7">';
+  h+='<li>Bill-number registry (blocks the driver app): '+(q.exists?'<b style="color:var(--bad)">record exists</b>'+(q.data().src?' · source '+esc(q.data().src):'')+(q.data().at?' · '+esc(tm(q.data().at)):''):'<b style="color:var(--ok)">no record</b>')+'</li>';
+  h+='<li>Trip Sheet entries: '+(tr.length?tr.map(t=>esc((t.date||'')+' · '+(t.cust||t.customer||'')+' · '+(t.driver||''))).join('; '):'<b style="color:var(--ok)">none</b>')+'</li>';
+  h+='<li>Driver scheduled trips: '+(sc.length?sc.map(x=>esc((x.date||'')+' · '+(x.driver||'')+' · '+(x.status||''))).join('; '):'<b style="color:var(--ok)">none</b>')+'</li></ul>';
+  if(q.exists){if(tr.length||sc.length)h+='<div class="note" style="color:var(--bad);margin-bottom:8px">This bill number is still used by a live trip above. Reverse or cancel that trip first, otherwise the record will be created again.</div>';
+   h+='<button class="btn au" onclick="bnfDel(\''+esc(b)+'\')">Delete registry record</button>'}
+  else h+='<div class="note">Nothing to delete. This bill number is free in the registry'+((tr.length||sc.length)?', but it is still used by a live trip above.':'; the driver app and Trip Sheet can use it.')+'</div>';
+  o.innerHTML=h}catch(e){o.innerHTML='<div class="note" style="color:var(--bad)">Could not check: '+esc(e.code||e.message)+'</div>'}};
+window.bnfDel=async function(b){if(!OWNR())return;if(!confirm('Delete the bill-number record for '+b+'? The driver app and Trip Sheet will be able to use this number again.'))return;
+ try{await db.collection('billreg').doc(String(b)).delete();try{const k=JSON.parse(localStorage.getItem('brDone1')||'{}');delete k[b];localStorage.setItem('brDone1',JSON.stringify(k))}catch(e){}if(window._brSeen)window._brSeen.delete(String(b));try{lg('Bill number record deleted','Bill '+b+' registry record removed by owner')}catch(e){}toast('Bill '+b+' is free again');bnfCheck()}catch(e){alert('Could not delete: '+(e.code||e.message))}};
+{const _rv=revV;revV=function(){_rv.apply(this,arguments);try{if(!OWNR())return;const v=document.getElementById('view');if(!v||document.getElementById('bnf_q'))return;v.insertAdjacentHTML('beforeend','<div class="card" style="margin-top:14px"><h3 style="margin-bottom:4px">Bill number fix (owner)</h3><div class="note" style="margin-bottom:10px">Reversing a trip frees its bill number automatically. If a bill number is still refused as "already entered" in the driver app or the Trip Sheet, enter it here to see where it is held and delete the stuck record.</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="bnf_q" inputmode="numeric" placeholder="Bill number" style="max-width:200px" onkeydown="if(event.key==\'Enter\')bnfCheck()"><button class="btn g" onclick="bnfCheck()">Check</button></div><div id="bnf_r"></div></div>')}catch(e){console.warn(e)}}}
+
 /* ===== deposit voucher: download + email status (sent / off / not confirmed) ===== */
 window.MAILST=(()=>{try{return JSON.parse(localStorage.getItem('depmail')||'{}')}catch(e){return{}}})();
 window.depCardRefresh=function(){try{const t=document.getElementById('ttl'),c=document.getElementById('depcard');if(t&&t.textContent=='Cash Ledger'&&c)c.outerHTML=depCard()}catch(e){}};
