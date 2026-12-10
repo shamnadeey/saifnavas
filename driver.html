@@ -204,8 +204,8 @@ html.dk .stx.up{color:#9ca3af}html.dk .stx.na{color:#fb923c}html.dk .stx.u{color
 html.dk .trip.miss,html.dk .sc.miss{background:#8e1b1b;border-color:#ff6b5b}html.dk .cptag{background:#2e2065;color:#c4b5fd}html.dk .cptag.o{background:#1e3a6e;color:#bfdbfe}
 html.dk .sc.miss .scb{background:var(--bg)}html.dk .cal-g .d.ms.sel{box-shadow:0 0 0 3px #f1f1f3}
 
-html .sc.f-up{background:#6b7280;border-color:#4b5563}html .sc.f-na{background:#ea580c;border-color:#9a3412}html .sc.f-u{background:#db2777;border-color:#9d174d}html .sc.f-ns{background:#b45309;border-color:#78350f}html .sc.f-b{background:#1b57c7;border-color:#0f3a8a}html .sc.f-wb{background:#0d9488;border-color:#115e59}html .sc.f-g{background:#05944f;border-color:#065f35}html .sc.f-o{background:#7c3aed;border-color:#5b21b6}html .sc.f-m{background:#c62828;border-color:#8e0000}html .sc.f-ac{background:#6b7280;border-color:#4b5563}html .sc.late{border-color:#e00000;box-shadow:0 0 0 3px #e00000}
-html .sc .stx{font-weight:900;font-size:14px}html .sc[class*=" f-"] .stx.ac,html .sc[class*=" f-"] .stx.na{background:#fff;padding:2px 10px;border-radius:999px}html .sc[class*=" f-"] .stx.ac{color:#047857}html .sc[class*=" f-"] .stx.na{color:#dc2626}
+html .sc.f-up{background:#6b7280;border-color:#4b5563}html .sc.f-na{background:#ea580c;border-color:#9a3412}html .sc.f-u{background:#db2777;border-color:#9d174d}html .sc.f-ns{background:#b45309;border-color:#78350f}html .sc.f-b{background:#1b57c7;border-color:#0f3a8a}html .sc.f-wb{background:#0d9488;border-color:#115e59}html .sc.f-g{background:#05944f;border-color:#065f35}html .sc.f-o{background:#7c3aed;border-color:#5b21b6}html .sc.f-m{background:#c62828;border-color:#8e0000}html .sc.late{border-color:#e00000;box-shadow:0 0 0 3px #e00000}
+html .sc .stx{font-weight:900}html .sc.f-up:not(.miss) .stx.gr{color:#047857}html .sc.f-na:not(.miss) .stx{color:#dc2626}html.dk .sc.f-up:not(.miss) .stx.gr{color:#3ddc84}html.dk .sc.f-na:not(.miss) .stx{color:#f87171}
 .sc .stc{max-width:62%}.sc .stc .scd{font-size:15px;font-weight:700;margin:0;text-align:right;overflow-wrap:anywhere}
 .sc[class*=" f-"] .scn,.sc[class*=" f-"] .scm,.sc[class*=" f-"] .scm small,.sc[class*=" f-"] .scd,.sc[class*=" f-"] .scd.no,.sc[class*=" f-"] .stx{color:#fff}
 .sc[class*=" f-"] .scv{border-color:#fff}
@@ -388,7 +388,7 @@ const pickDr=v=>v.indexOf('out:')==0?{uid:'',name:v.slice(4)}:((LK&&LK.drivers)|
 function drOpts(sel,skip){const o=x=>'<option value="'+esc(x.uid)+'"'+(sel==x.uid?' selected':'')+'>'+esc(x.name)+'</option>',out=outList().map(x=>({uid:'out:'+x.name,name:x.name})).filter(x=>x.uid!=skip);
   if(sel&&sel.indexOf('out:')==0&&!out.some(x=>x.uid==sel))out.push({uid:sel,name:sel.slice(4)});
   return '<option value="">Not assigned yet</option>'+((LK&&LK.drivers)||[]).filter(x=>x.uid!=skip).map(o).join('')+(out.length?'<optgroup label="Outside drivers (schedule only)">'+out.map(o).join('')+'</optgroup>':'')}
-const stampH=st=>'<span class="stx '+(st.c||'')+'">'+esc(st.t)+'</span>';
+const stampH=st=>'<span class="stx '+(st.c||'')+(st.g?' gr':'')+'">'+esc(st.t)+'</span>';
 const missedDay=s=>!!s&&isNew(s)&&!!s.date&&s.date<TODAY&&!isOutS(s);
 const isMissed=s=>missedTrip(s)||missedDay(s);
 const cpTag=s=>s&&s.cpr?'<span class="cptag '+s.cpr+'">'+(s.cpr=='c'?'Copy bill':'Original bill')+'</span>':'';
@@ -1602,7 +1602,7 @@ const lateOpen=s=>!!s&&!!s.uid&&s.status=='started'&&(SCHA||[]).some(x=>x.uid==s
 const isRed=s=>isMissed(s)||lateOpen(s);
 const lateStart=s=>!!s&&isNew(s)&&!isOutS(s)&&!isMissed(s)&&!!s.time&&stt(s)<=Date.now();
 function scd(s){
-  const un=isNew(s)&&!!s.uid&&!s.accAt,st=lateOpen(s)?{c:'m',t:'⚠ Trip not closed'}:un?{c:'na',t:'Not accepted'}:(x=>x.c=='up'?{c:'ac',t:'Accepted'}:x)(stat(s)),np=noteParts(s.note),dr=((LK&&LK.drivers)||[]).find(x=>x.uid==s.uid),ph=phWa(dr&&dr.ph),done=s.status=='completed'||s.status=='posted';
+  const un=isNew(s)&&!!s.uid&&!s.accAt,st=lateOpen(s)?{c:'m',t:'⚠ Trip not closed'}:un?{c:'na',t:'Not accepted'}:(x=>x.c=='up'?{c:'up',t:'Accepted',g:1}:x)(stat(s)),np=noteParts(s.note),dr=((LK&&LK.drivers)||[]).find(x=>x.uid==s.uid),ph=phWa(dr&&dr.ph),done=s.status=='completed'||s.status=='posted';
   const op=TCX.has(s.id),hasD=!!(s.uid||s.driver);
   let h='<div class="sc'+(op?' open':'')+(s.status=='started'?' on':'')+(isRed(s)?' miss':'')+(lateStart(s)?' late':'')+' f-'+st.c+'"><div class="sch" data-a="tcx" data-id="'+s.id+'" role="button" tabindex="0" aria-expanded="'+op+'"><div class="sct"><b class="scm">'+(s.time?esc(t12(s.time)):'—')+((DV=='done'||DV=='out')?'<small>'+fsh(s.date)+'</small>':'')+'</b><div class="stc">'+stampH(st)+(st.c=='u'?'':'<div class="scd'+(hasD?'':' no')+'">'+(hasD?esc(s.driver||''):'Driver not assigned')+'</div>')+cpTag(s)+'</div></div><div class="scn">'+esc(s.customer||'Trip')+'</div><i class="scv"></i></div><div class="scb">';
   h+='<div class="tc2">'+esc(s.from||'—')+locSp(locIc(s.pk,'Pickup'))+(s.type=='Round'?' ⇄ ':' → ')+esc(s.to||'—')+locSp(locIc(s.dp,'Drop'))+'</div>'+colHtml(s,1);
