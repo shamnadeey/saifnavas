@@ -998,7 +998,9 @@ async function pushDriver(s,kind){try{if(!s||!s.uid)return;if(MURL===null){const
 /* ---------- voice announcements (Indian English, simple words, never speaks amounts) ---------- */
 const WOK=()=>'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!='undefined';
 /* office switch (lookup/alarm.speech === false) silences every voice: APK, iOS and web */
-const SPOFF=()=>{try{return !!(ALC&&ALC.speech===false)}catch(e){return false}};
+const SPOFF=()=>{try{if(ALC)return ALC.speech===false;return localStorage.getItem('drvSpOff')=='1'}catch(e){return false}};
+function spKill(){try{VQ.length=0}catch(e){}try{speechSynthesis.cancel()}catch(e){}try{VA.pause();VA.removeAttribute('src')}catch(e){}try{const g=ngd(),r=g&&g.stop&&g.stop();r&&r.catch&&r.catch(()=>{})}catch(e){}}
+function spSync(){try{if(ALC)localStorage.setItem('drvSpOff',ALC.speech===false?'1':'0')}catch(e){}if(SPOFF())spKill()}
 const VOK=()=>!DEV&&!SPOFF()&&(NAT||WOK());
 /* Android app: the WebView has no browser voice, so speak through the phone's own text-to-speech (DriverGuard plugin). Falls back to the browser voice if the plugin is old. */
 let NG=null,NVT=0;
@@ -1030,7 +1032,7 @@ const VA=new Audio();let VAU=false,VBUSY=0;
 // unlock the shared player on the first touch, but never while a voice is playing (that cut the speech in the middle)
 ['pointerdown','touchend','click'].forEach(ev=>addEventListener(ev,()=>{if(VAU)return;VAU=true;if(VBUSY)return;try{VA.volume=0;VA.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';const p=VA.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}},{passive:true,capture:true}));
 function vplay(url){return new Promise((res,rej)=>{let d=0;VBUSY=1;const f=(fn,x)=>{if(d)return;d=1;VBUSY=0;clearTimeout(tm);fn(x)},tm=setTimeout(()=>f(res),30000);VA.onended=()=>f(res);VA.onerror=()=>f(rej,new Error('audio'));try{VA.volume=1;VA.src=url;const p=VA.play();if(p&&p.catch)p.catch(e=>f(rej,new Error('audio blocked: '+((e&&e.name)||'error'))))}catch(e){f(rej,e)}})}
-function vspeakLang(t,l,fb){if(SPOFF())return;const pf=vfetch(t,l);pf.catch(()=>{});VPL=VPL.then(()=>pf.then(vplay)).catch(e=>{window.__vErr=String((e&&e.message)||e).slice(0,160);try{vtoast('Voice problem: '+window.__vErr)}catch(x){}try{fb()}catch(x){}})}
+function vspeakLang(t,l,fb){if(SPOFF())return;const pf=vfetch(t,l);pf.catch(()=>{});VPL=VPL.then(()=>pf.then(u=>SPOFF()?0:vplay(u))).catch(e=>{window.__vErr=String((e&&e.message)||e).slice(0,160);try{vtoast('Voice problem: '+window.__vErr)}catch(x){}try{fb()}catch(x){}})}
 function vtoast(m){const o=document.getElementById('vToast');if(o)o.remove();const d=document.createElement('div');d.id='vToast';d.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:980;background:var(--card);color:var(--bad);border:1px solid var(--bad);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;line-height:1.4';d.textContent=m;document.body.appendChild(d);setTimeout(()=>{try{d.remove()}catch(e){}},12000);try{paint()}catch(e){}}   // one clip at a time; if anything fails the phone's English voice speaks instead
 const VWP=['Trip accepted','Trip completed, thank you','Trip started, drive safely','Your problem is solved','The office approved your bill correction. You can edit it now.','Your cash deposit is approved. Enter the PIN to complete it.','An advance request is waiting for your approval. Please open Approvals.'];let VWL='';
 function vwarm(){const l=vlang();if(!NAT||l=='en'||VWL==l)return;if(!auth.currentUser){setTimeout(vwarm,5000);return}VWL=l;(async()=>{for(const t of VWP){try{await vfetch(t,l)}catch(e){VWL='';setTimeout(vwarm,30000);return}}})()}
@@ -1054,10 +1056,10 @@ function setVLang(v){if(v!='en'&&v!='ml'&&v!='hi')return;try{localStorage.setIte
 function nspeak(t){if(SPOFF())return;const l=vlang();if(NAT&&l!='en'){vspeakLang(t,l,()=>nspeakEn(t));return}nspeakEn(t)}
 function nspeakEn(t){if(SPOFF())return;const g=ngd();if(!g){wspeak(t);return}g.speak({text:t}).then(r=>{if(r&&r.ok===false)wspeak(t)}).catch(()=>wspeak(t))}
 let VDIAG='';
-async function voiceOk(){VDIAG='';if(NAT){const g=ngd();if(g){try{const r=await g.ttsStatus();if(r&&r.ready)return true;VDIAG='engine: '+((r&&r.reason)||'not ready')}catch(e){const m=String((e&&e.message)||e);VDIAG=/not implemented|unimplemented/i.test(m)?'OLD':m.slice(0,120)}}else VDIAG='no native bridge'+(NGE?': '+NGE:'')}return WOK()}
+async function voiceOk(){VDIAG='';if(SPOFF())return true;if(NAT){const g=ngd();if(g){try{const r=await g.ttsStatus();if(r&&r.ready)return true;VDIAG='engine: '+((r&&r.reason)||'not ready')}catch(e){const m=String((e&&e.message)||e);VDIAG=/not implemented|unimplemented/i.test(m)?'OLD':m.slice(0,120)}}else VDIAG='no native bridge'+(NGE?': '+NGE:'')}return WOK()}
 let VUN=false,VQ=[],VSD={},VPV={},VSR=false,VUID='';
 function vpick(){try{const v=speechSynthesis.getVoices();return v.find(x=>/^en[-_]IN$/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}catch(e){return null}}
-function vflush(){if(NAT){while(VQ.length)nspeak(VQ.shift());return}if(!VUN||!VOK())return;try{while(VQ.length){const u=new SpeechSynthesisUtterance(VQ.shift()),v=vpick();u.lang='en-IN';if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u)}}catch(e){}}
+function vflush(){if(SPOFF()){VQ.length=0;return}if(NAT){while(VQ.length)nspeak(VQ.shift());return}if(!VUN||!VOK())return;try{while(VQ.length){const u=new SpeechSynthesisUtterance(VQ.shift()),v=vpick();u.lang='en-IN';if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u)}}catch(e){}}
 function dsay(t,k){if(!VOK()||!U||!CD)return;if(k){if(VSD[k])return;VSD[k]=1}VQ.push(t);vflush()}
 function vsay(t,k,f){if(!VOK()){window.__vErr='skipped: voice not ready';return}if(!U||!CV||ACC||OUT)return;if(k){if(VSD[k])return;VSD[k]=1}if(ALMUTE&&!f){window.__vErr='skipped: phone sound muted';return}VQ.push(t);vflush()}
 ['pointerdown','touchend','keydown','click'].forEach(ev=>addEventListener(ev,()=>{if(VUN)return;VUN=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}vflush()},{passive:true,capture:true}));
@@ -1808,8 +1810,8 @@ const ALK=[['trip','New trip alarm','Rings when a trip is given to you, until yo
  ['ns','Trip not started alarm (office)','A driver has not started a trip.',c=>!!c.nsOn&&c.nsDisp!==false,1],
  ['vi','Vehicle problem alarm','A driver reported a vehicle problem.',c=>!!c.viOn,1]];
 async function almLoad(){if(!U)return;try{const d=await db.collection('almpref').doc(U.uid).get();ALP=d.exists?d.data():{}}catch(e){ALP=ALP||{}}
- try{const c=await db.collection('lookup').doc('alarm').get();ALC=c.exists?c.data():{}}catch(e){ALC=null}
- try{if(window._alU)window._alU();window._alU=db.collection('lookup').doc('alarm').onSnapshot(x=>{ALC=x.exists?x.data():{};if(SPOFF()){try{speechSynthesis.cancel()}catch(e){}}},()=>{})}catch(e){}
+ try{const c=await db.collection('lookup').doc('alarm').get();ALC=c.exists?c.data():{};spSync()}catch(e){ALC=null}
+ try{if(window._alU)window._alU();window._alU=db.collection('lookup').doc('alarm').onSnapshot(x=>{ALC=x.exists?x.data():{};spSync()},()=>{})}catch(e){}
  almPaint()}
 function almPaint(){const x=$('#almx'),b=$('#almb');if(x)x.style.display=ALP&&ALP.all===false?'':'none';if(b)b.style.display=ACC||OUT?'none':''}
 function almHtml(){const c=ALC||{},p=ALP||{},all=p.all!==false,v=(k,d)=>c[k]!==undefined&&c[k]!==''?c[k]:d;
