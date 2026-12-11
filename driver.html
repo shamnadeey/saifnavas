@@ -450,6 +450,7 @@ function live(on,t){const l=$('#lv');l.className='pill '+(on?'g':'w');l.textCont
 /* ---------- vehicle KM (one meter reading per vehicle per day) ---------- */
 const vk=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const kmKey=(d,v)=>d+'_'+vk(v);
+const kmAny=d=>{let b=null;const days=(KM&&KM.days)||{};Object.keys(days).forEach(k=>{const e=days[k]||{};if(k.slice(0,10)==d&&+e.km>0&&(!b||(+e.at||0)>(+b.at||0)))b=e});return b};
 const kmDay=(d,v)=>{const e=((KM&&KM.days)||{})[kmKey(d,v)];return e&&+e.km>0?e:null};
 function kmPrev(v,before){let best=null;const k=vk(v),days=(KM&&KM.days)||{};Object.keys(days).forEach(key=>{const e=days[key]||{},d=key.slice(0,10);if(vk(e.veh)!==k||d>=before||!(+e.km>0))return;if(!best||d>best.d||(d==best.d&&e.km>best.km))best={d:d,km:+e.km}});const pv=((KM&&KM.veh)||{})[k];if(pv&&+pv.km>0&&pv.date<before&&(!best||pv.date>best.d))best={d:pv.date,km:+pv.km};const g=VKC[k];if(g&&+g.km>0&&g.date<before&&(!best||g.date>=best.d))best={d:g.date,km:+g.km};return best}
 const VKC={};
@@ -996,14 +997,16 @@ async function pushDriver(s,kind){try{if(!s||!s.uid)return;if(MURL===null){const
 
 /* ---------- voice announcements (Indian English, simple words, never speaks amounts) ---------- */
 const WOK=()=>'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!='undefined';
-const VOK=()=>!DEV&&(NAT||WOK());
+/* office switch (lookup/alarm.speech === false) silences every voice: APK, iOS and web */
+const SPOFF=()=>{try{return !!(ALC&&ALC.speech===false)}catch(e){return false}};
+const VOK=()=>!DEV&&!SPOFF()&&(NAT||WOK());
 /* Android app: the WebView has no browser voice, so speak through the phone's own text-to-speech (DriverGuard plugin). Falls back to the browser voice if the plugin is old. */
 let NG=null,NVT=0;
 let NGE='';
 function ngd(){if(NG)return NG;try{const C=window.Capacitor;NG=(C&&C.Plugins&&C.Plugins.DriverGuard)||null;
   if(!NG&&C&&typeof C.nativePromise=='function'){NG={};['status','askLocation','askBackground','askNotif','askBattery','openSettings','openNotifSettings','ttsStatus','speak','openTtsSettings'].forEach(m=>{NG[m]=o=>C.nativePromise('DriverGuard',m,o||{})})}
   if(!NG&&C)NG=C.registerPlugin('DriverGuard')}catch(e){NG=null;NGE=String((e&&e.message)||e).slice(0,80)}return NG}
-function wspeak(t){if(!WOK())return;try{const u=new SpeechSynthesisUtterance(t),v=vpick();u.lang='en-IN';if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+function wspeak(t){if(SPOFF()||!WOK())return;try{const u=new SpeechSynthesisUtterance(t),v=vpick();u.lang='en-IN';if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
 /* Voice language (APK only): Malayalam / Hindi voice is made by the office server, so the phone's speech-engine language is never used */
 function vlang(){try{return localStorage.getItem('drvVoiceLang')||'en'}catch(e){return 'en'}}
 const VAUD={};let VPL=Promise.resolve();
@@ -1027,7 +1030,7 @@ const VA=new Audio();let VAU=false,VBUSY=0;
 // unlock the shared player on the first touch, but never while a voice is playing (that cut the speech in the middle)
 ['pointerdown','touchend','click'].forEach(ev=>addEventListener(ev,()=>{if(VAU)return;VAU=true;if(VBUSY)return;try{VA.volume=0;VA.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';const p=VA.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}},{passive:true,capture:true}));
 function vplay(url){return new Promise((res,rej)=>{let d=0;VBUSY=1;const f=(fn,x)=>{if(d)return;d=1;VBUSY=0;clearTimeout(tm);fn(x)},tm=setTimeout(()=>f(res),30000);VA.onended=()=>f(res);VA.onerror=()=>f(rej,new Error('audio'));try{VA.volume=1;VA.src=url;const p=VA.play();if(p&&p.catch)p.catch(e=>f(rej,new Error('audio blocked: '+((e&&e.name)||'error'))))}catch(e){f(rej,e)}})}
-function vspeakLang(t,l,fb){const pf=vfetch(t,l);pf.catch(()=>{});VPL=VPL.then(()=>pf.then(vplay)).catch(e=>{window.__vErr=String((e&&e.message)||e).slice(0,160);try{vtoast('Voice problem: '+window.__vErr)}catch(x){}try{fb()}catch(x){}})}
+function vspeakLang(t,l,fb){if(SPOFF())return;const pf=vfetch(t,l);pf.catch(()=>{});VPL=VPL.then(()=>pf.then(vplay)).catch(e=>{window.__vErr=String((e&&e.message)||e).slice(0,160);try{vtoast('Voice problem: '+window.__vErr)}catch(x){}try{fb()}catch(x){}})}
 function vtoast(m){const o=document.getElementById('vToast');if(o)o.remove();const d=document.createElement('div');d.id='vToast';d.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:980;background:var(--card);color:var(--bad);border:1px solid var(--bad);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;line-height:1.4';d.textContent=m;document.body.appendChild(d);setTimeout(()=>{try{d.remove()}catch(e){}},12000);try{paint()}catch(e){}}   // one clip at a time; if anything fails the phone's English voice speaks instead
 const VWP=['Trip accepted','Trip completed, thank you','Trip started, drive safely','Your problem is solved','The office approved your bill correction. You can edit it now.','Your cash deposit is approved. Enter the PIN to complete it.','An advance request is waiting for your approval. Please open Approvals.'];let VWL='';
 function vwarm(){const l=vlang();if(!NAT||l=='en'||VWL==l)return;if(!auth.currentUser){setTimeout(vwarm,5000);return}VWL=l;(async()=>{for(const t of VWP){try{await vfetch(t,l)}catch(e){VWL='';setTimeout(vwarm,30000);return}}})()}
@@ -1048,8 +1051,8 @@ function setVLang(v){if(v!='en'&&v!='ml'&&v!='hi')return;try{localStorage.setIte
   document.body.appendChild(d);
   d.addEventListener('click',function(e){const b=e.target.closest('[data-vl]');if(!b)return;const v=b.getAttribute('data-vl');d.remove();clearInterval(T);setVLang(v)})
  }catch(e){}},1500)})();
-function nspeak(t){const l=vlang();if(NAT&&l!='en'){vspeakLang(t,l,()=>nspeakEn(t));return}nspeakEn(t)}
-function nspeakEn(t){const g=ngd();if(!g){wspeak(t);return}g.speak({text:t}).then(r=>{if(r&&r.ok===false)wspeak(t)}).catch(()=>wspeak(t))}
+function nspeak(t){if(SPOFF())return;const l=vlang();if(NAT&&l!='en'){vspeakLang(t,l,()=>nspeakEn(t));return}nspeakEn(t)}
+function nspeakEn(t){if(SPOFF())return;const g=ngd();if(!g){wspeak(t);return}g.speak({text:t}).then(r=>{if(r&&r.ok===false)wspeak(t)}).catch(()=>wspeak(t))}
 let VDIAG='';
 async function voiceOk(){VDIAG='';if(NAT){const g=ngd();if(g){try{const r=await g.ttsStatus();if(r&&r.ready)return true;VDIAG='engine: '+((r&&r.reason)||'not ready')}catch(e){const m=String((e&&e.message)||e);VDIAG=/not implemented|unimplemented/i.test(m)?'OLD':m.slice(0,120)}}else VDIAG='no native bridge'+(NGE?': '+NGE:'')}return WOK()}
 let VUN=false,VQ=[],VSD={},VPV={},VSR=false,VUID='';
@@ -1403,8 +1406,8 @@ function drawKm(){
   const v=$('#s_v').value.trim(),box=$('#s_km'),old=($('#s_k')||{}).value||'',btn=$('#s_s');if(!v){box.innerHTML='';if(btn)btn.disabled=false;return}
   const tk=vkTaken(v);if(btn)btn.disabled=!!tk;
   if(tk){box.innerHTML='<div class="rt" style="margin-top:14px"><span class="pill r">Vehicle already used today</span><div class="sub" style="margin-top:6px">'+esc(tk.driver||'Another driver')+' already logged '+esc(tk.veh||v)+' today ('+fmtn(tk.km)+' km at '+hm(tk.at)+'). Only the first driver can log a vehicle each day. Choose another vehicle or contact the office.</div></div>';return}
-  const t=kmDay(TODAY,v);
-  if(t){box.innerHTML='<div class="rt" style="margin-top:14px"><span class="pill g">Today’s reading recorded</span><div class="sub" style="margin-top:6px">'+fmtn(t.km)+' km at '+hm(t.at)+'. You only enter the meter once a day for each vehicle.</div></div>';return}
+  const t=kmDay(TODAY,v)||kmAny(TODAY);
+  if(t){box.innerHTML='<div class="rt" style="margin-top:14px"><span class="pill g">Today’s reading recorded</span><div class="sub" style="margin-top:6px">'+fmtn(t.km)+' km at '+hm(t.at)+'. You only enter the meter once a day, even if a trip is cancelled or you change the vehicle.</div></div>';return}
   const pv=kmPrev(v,TODAY);
   box.innerHTML='<label>Meter reading now (km) *</label><input id="s_k" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="e.g. 128450"><div class="sub">Type the total number shown on the vehicle meter. Do not type the distance driven.</div>'+lastH(v,pv);
   if(old&&$('#s_k'))$('#s_k').value=old;
@@ -1413,7 +1416,7 @@ async function saveStart(){
   const E=m=>{$('#s_e').textContent=m},v=$('#s_v').value.trim(),s=SCHD.find(x=>x.id==(ST&&ST.id));E('');
   if(!s)return;if(blocked())return E(blockMsg);if(running(s.id))return E(runMsg(running(s.id)));if(earlierPend(s))return E(ordMsg(earlierPend(s)));if(!v)return E('Select the vehicle number from the list.');if(myVs().indexOf(v)<0)return E('Select the vehicle number from the list. Typing is not allowed.');
   await loadVk(v);const tk=vkTaken(v);if(tk)return E((tk.driver||'Another driver')+' already logged this vehicle today. Only the first driver can log a vehicle each day.');
-  let km,have=kmDay(TODAY,v);
+  let km,have=kmDay(TODAY,v)||kmAny(TODAY);
   if(have)km=+have.km;
   else{const raw=(($('#s_k')||{}).value||'').trim();if(!/^\d{1,7}$/.test(raw))return E('Enter the meter reading using digits only.');km=+raw;if(km>2000000)return E('That reading looks too high. Check the meter.');
     const pv=kmPrev(v,TODAY);const real=pv||(VKC[vk(v)]&&+VKC[vk(v)].km>0?{km:+VKC[vk(v)].km}:null);
@@ -1805,7 +1808,9 @@ const ALK=[['trip','New trip alarm','Rings when a trip is given to you, until yo
  ['ns','Trip not started alarm (office)','A driver has not started a trip.',c=>!!c.nsOn&&c.nsDisp!==false,1],
  ['vi','Vehicle problem alarm','A driver reported a vehicle problem.',c=>!!c.viOn,1]];
 async function almLoad(){if(!U)return;try{const d=await db.collection('almpref').doc(U.uid).get();ALP=d.exists?d.data():{}}catch(e){ALP=ALP||{}}
- try{const c=await db.collection('lookup').doc('alarm').get();ALC=c.exists?c.data():{}}catch(e){ALC=null}almPaint()}
+ try{const c=await db.collection('lookup').doc('alarm').get();ALC=c.exists?c.data():{}}catch(e){ALC=null}
+ try{if(window._alU)window._alU();window._alU=db.collection('lookup').doc('alarm').onSnapshot(x=>{ALC=x.exists?x.data():{};if(SPOFF()){try{speechSynthesis.cancel()}catch(e){}}},()=>{})}catch(e){}
+ almPaint()}
 function almPaint(){const x=$('#almx'),b=$('#almb');if(x)x.style.display=ALP&&ALP.all===false?'':'none';if(b)b.style.display=ACC||OUT?'none':''}
 function almHtml(){const c=ALC||{},p=ALP||{},all=p.all!==false,v=(k,d)=>c[k]!==undefined&&c[k]!==''?c[k]:d;
  const rows=ALK.filter(x=>x[4]?CD:CV).map(x=>{const off=ALC?!x[3](c):false,on=!off&&all&&p[x[0]]!==false;
