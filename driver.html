@@ -297,6 +297,41 @@ html.dk .colb{background:#3b2d08;border-color:#7a5f1a;color:#ffd98a}
 html.dk .stamp{color:#bdbdc6}html.dk .stamp.g{color:var(--ok)}html.dk .stamp.w{color:var(--warn)}html.dk .stamp.b{color:var(--blue)}html.dk .stamp.r{color:var(--bad)}html.dk .stamp.o{color:#b794ff}
 html.dk .stamp.na{background:#2a0f0d;color:#ff6b5b;border-color:#ff6b5b;box-shadow:inset 0 0 0 1px #ff6b5b}
 html.dk img[data-logo],html.dk .hlg,html.dk .foot img{background:#f1f1f3;border-radius:10px;padding:3px 8px;box-sizing:content-box}
+</style><style>/* ===== Info tab only (.inf): black & white look ===== */
+.inf{--e:0 1px 2px rgba(0,0,0,.05),0 8px 20px -12px rgba(0,0,0,.22);--sf:#fff}
+html.dk .inf{--e:0 8px 20px -12px rgba(0,0,0,.8);--sf:#17171b}
+.inf .ic{position:relative;overflow:hidden;background:var(--sf);border:1px solid var(--line);border-radius:22px;padding:16px 14px;min-height:138px;gap:6px;box-shadow:var(--e);transition:transform .14s,border-color .14s}
+.inf .ic:active{transform:scale(.965);border-color:var(--ink)}
+html .inf .ic svg{box-sizing:content-box;width:22px;height:22px;padding:11px;border-radius:15px;background:var(--ink);stroke:var(--bg);margin-bottom:auto}
+.inf .ic b{font-size:15px;line-height:1.25;margin-top:8px}
+.inf .ic::after{content:"\203A";position:absolute;top:16px;right:14px;width:26px;height:26px;border:1px solid var(--line);border-radius:50%;font:700 18px/23px system-ui,sans-serif;text-align:center;color:var(--ink)}
+.inf .ic.al{background:var(--badbg);border-color:var(--bad)}.inf .ic.al svg{background:var(--bad);stroke:#fff}
+.enter .inf .ic{animation:up .32s cubic-bezier(.2,.7,.2,1) both}
+.enter .inf .ic:nth-child(2){animation-delay:.03s}.enter .inf .ic:nth-child(3){animation-delay:.06s}.enter .inf .ic:nth-child(4){animation-delay:.09s}.enter .inf .ic:nth-child(5){animation-delay:.12s}.enter .inf .ic:nth-child(n+6){animation-delay:.15s}
+.inf .bk{display:inline-flex;align-items:center;gap:4px;background:var(--sf);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:8px 16px 8px 12px;margin:0 0 14px;box-shadow:var(--e);font-weight:800}
+.inf .bk .ar{color:var(--bad);font-size:24px;vertical-align:0;margin-top:-3px}
+.inf h2{font-size:24px;font-weight:900;letter-spacing:-.4px;margin:0 0 16px}
+.inf h2::after{content:"";display:block;width:36px;height:4px;border-radius:4px;background:var(--ink);margin-top:8px}
+.inf .card{background:var(--sf);border:1px solid var(--line);border-radius:20px;box-shadow:var(--e)}
+.inf .card.idt{padding:6px 0}
+.inf .idt .blk{padding:8px 18px}
+.inf .kpi{background:#000;color:#fff;border-color:#000;padding:20px}
+html.dk .inf .kpi{background:#f1f1f3;color:#0e0e10;border-color:#f1f1f3}
+.inf .kpi small,.inf .kpi span{color:inherit;opacity:.7}.inf .kpi b{font-size:42px;color:inherit}
+.inf .blk .sub2,.inf>.sub2{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:900;letter-spacing:.6px;color:var(--ink);margin:20px 0 6px}
+.inf .sub2::before{content:"";flex:none;width:4px;height:14px;border-radius:4px;background:currentColor}
+.inf .blk>.sub2:first-child{margin-top:8px!important}
+.inf .row{padding-top:11px;padding-bottom:11px;border-bottom:1px solid var(--line)}
+.inf .row:last-child{border-bottom:0}
+.inf .row>b{font-weight:800;text-align:right}
+.inf .bar0{height:10px;border-radius:99px}.inf .bar0 i{border-radius:99px}
+.inf .chips button{background:var(--sf);border:1px solid var(--line)}
+.inf .chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.inf .dfl input{border:1px solid var(--line);border-radius:12px;background:var(--sf)}
+.inf .ic svg,html.dk .inf .ic svg{stroke:var(--bg)}html.dk .inf .ic.al svg{stroke:#fff}
+.inf .chips.sc{border:0;background:none;box-shadow:none;padding:0 0 2px}
+.inf .dfl{display:grid;grid-template-columns:auto 1fr}.inf .dfl input{width:100%}.inf .dfl button{grid-column:1/-1}
+.inf [data-a="tsheet"]{width:100%;box-shadow:var(--e)}
 </style></head><body>
 <style id="bootcss">#boot{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;margin:0;width:auto;opacity:1;animation:none;background:var(--bg);color:var(--ink)}
 #boot.hide{display:none}
@@ -320,8 +355,20 @@ html.dk img[data-logo],html.dk .hlg,html.dk .foot img{background:#f1f1f3;border-
 </div></div>
 
 <div id="home" class="hide">
- <div class="top"><div class="hrow"><h1 id="ttl">Trips<small id="upd"></small></h1><img data-logo class="hlg" alt="Saif Navas Transport"><div class="hr"><button class="mb" id="almb" aria-label="Alarm settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.5 2"/><path d="M4 6l3-2.5M20 6l-3-2.5"/><path id="almx" d="M3.5 3.5l17 17" style="display:none;stroke:var(--bad)"/></svg></button><button class="mb" id="bellb" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg><span class="nb hide" id="bellc"></span></button><button class="av" id="avb" aria-label="Profile"><span id="avt"></span><i></i></button></div></div></div>
+ <div class="top"><div class="hrow"><h1 id="ttl">Trips<small id="upd"></small></h1><img data-logo class="hlg" alt="Saif Navas Transport"><button type="button" id="trustb" aria-label="Secure sign-in" onclick="document.getElementById('trustbox').hidden=false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5.2-3.4 9.4-8 11-4.6-1.6-8-5.8-8-11V5z"/><path class="tk" d="M8 12l2.8 2.8L16.2 9.4"/></svg><span>Secure<br>sign-in</span></button><div class="hr"><button class="mb" id="almb" aria-label="Alarm settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.5 2"/><path d="M4 6l3-2.5M20 6l-3-2.5"/><path id="almx" d="M3.5 3.5l17 17" style="display:none;stroke:var(--bad)"/></svg></button><button class="mb" id="bellb" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg><span class="nb hide" id="bellc"></span></button><button class="av" id="avb" aria-label="Profile"><span id="avt"></span><i></i></button></div></div></div>
  <div id="uaesp"></div>
+<style>/* trust stamp */
+#trustb{flex:1 1 0;min-width:0;align-self:center;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;padding:2px 0;color:var(--ink);font:inherit;cursor:pointer;container-type:inline-size}
+#trustb svg,#trustbox svg{width:24px;height:24px;flex:none;fill:#05944f}#trustb path.tk,#trustbox path.tk{fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#trustb span{font-size:8.5px;line-height:1.15;font-weight:800;letter-spacing:.4px;white-space:nowrap}
+@container (max-width:39px){#trustb span{display:none}}
+@media (max-width:359px){.top>.hrow{gap:4px}.top>.hrow .hlg{max-width:40%}.hr{gap:6px}#trustb svg{width:20px;height:20px}}
+#trustbox{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px}#trustbox[hidden]{display:none}
+#trustbox>div{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:22px 20px;max-width:340px;width:100%;box-sizing:border-box;text-align:center}
+#trustbox svg{width:52px;height:52px}#trustbox b{display:block;font-size:19px;font-weight:900;margin:8px 0 6px}
+#trustbox p{margin:0;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.4;text-align:left}#trustbox p:last-of-type{border:0}
+#trustbox button{width:100%;margin-top:14px;border:0;border-radius:14px;padding:14px;background:var(--ink);color:var(--bg);font:inherit;font-weight:800;cursor:pointer}</style>
+<div id="trustbox" hidden onclick="if(event.target==this)this.hidden=true"><div role="dialog" aria-label="Secure sign-in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5.2-3.4 9.4-8 11-4.6-1.6-8-5.8-8-11V5z"/><path class="tk" d="M8 12l2.8 2.8L16.2 9.4"/></svg><b>Secure sign-in</b><p>This app opens with your own login and password.</p><p>Never share your password with anyone.</p><p>If something looks wrong, contact the office.</p><button type="button" onclick="document.getElementById('trustbox').hidden=true">OK</button></div></div>
  <main id="pg"></main>
  <nav class="tabs"><div id="nav"></div></nav>
 </div>
@@ -859,8 +906,8 @@ function infoSum(k){const w=D.work,rw=D.rw||[],f=D.fines,ad=D.adv,de=D.docsExp||
   return {done:wait?wait+' waiting for verification':((D.tc&&D.tc.all)||((D.done||[]).length))+' trips done',doc:(D.docs||[]).some(x=>x.n!=null&&x.n<0)?(D.docs||[]).filter(x=>x.n!=null&&x.n<0).length+' expired · send to office':de.length?de.length+' due soon':((D.docs||[]).length?(D.docs||[]).length+' documents · all valid':'All valid'),va:D.acct?((+D.acct.bal<-0.004?'Company owes you AED '+fmt(-D.acct.bal):'Balance AED '+fmt(D.acct.bal))):'',work:w?w.worked+' of '+w.days+' days this month':'View details',set:NAT?(document.documentElement.classList.contains('dk')?'Dark theme on':'Theme and more'):'App only',fine:f&&f.total>0?'AED '+fmt(f.total)+' deducted':'No deductions',adv:ad&&ad.n?'AED '+fmt(ad.total)+' received':'None on record',km:svcDueN()?svcDueN()+' service due':kd?kd+' reading today':'No reading yet',bill:wait?wait+' waiting':'All confirmed'}[k]}
 function infoHtml(){if(!D)return EMP('Your profile is not ready yet','The office has not published it.');
   if(IV){const m=INF.find(x=>x[0]==IV)||INF[0];let b;if(IV=='done')b=doneHtml();else if(IV=='doc')b=docHtml();else if(IV=='va')b=vaHtml();else if(IV=='set')b=setHtml();else{const q=infoSecs().find(x=>x[0]==INT[IV]);b='<div class="card idt">'+(q?'<div class="blk">'+q[1]+'</div>':'<div class="blk"><div class="sub">Nothing to show yet.</div></div>')+'</div>'}
-    return '<button class="bk" data-a="iback"><span class="ar">‹</span> Info</button><h2 style="margin-top:0">'+m[1]+'</h2>'+b}
-  return '<div class="igrid">'+INF.filter(x=>x[0]!='va'||D.acct).map(x=>'<button class="ic'+(x[0]=='doc'&&(D.docsExp||[]).length?' al':'')+'" data-a="icard" data-v="'+x[0]+'"><svg viewBox="0 0 24 24">'+x[2]+'</svg><b>'+x[1]+'</b><span>'+infoSum(x[0])+'</span></button>').join('')+'</div>'}
+    return '<div class="inf"><button class="bk" data-a="iback"><span class="ar">‹</span> Info</button><h2 style="margin-top:0">'+m[1]+'</h2>'+b+'</div>'}
+  return '<div class="inf"><div class="igrid">'+INF.filter(x=>x[0]!='va'||D.acct).map(x=>'<button class="ic'+(x[0]=='doc'&&(D.docsExp||[]).length?' al':'')+'" data-a="icard" data-v="'+x[0]+'"><svg viewBox="0 0 24 24">'+x[2]+'</svg><b>'+x[1]+'</b><span>'+infoSum(x[0])+'</span></button>').join('')+'</div></div>'}
 
 
 /* ---------- notifications (system generated) ---------- */
