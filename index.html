@@ -2122,8 +2122,8 @@ window.ownerV=async function(){
   const me=OWNER_UID;
   const urows=OCU.map(x=>{const off=!!x.disabled,own=x.id===me,id=jsq(esc(x.id));
     const act=own?'<span class="note">Owner</span>':'<div class="oc-row oc-btns"><button class="btn g" onclick="ocEdit(\''+id+'\')">Edit</button>'+(off?'<button class="btn g" onclick="ocOff(\''+id+'\',false)">Turn on</button>':'<button class="btn au" onclick="ocOff(\''+id+'\',true)">Turn off</button><button class="btn g" onclick="ocKick(\''+id+'\')">Sign out</button>')+'<button class="btn g" onclick="ocReset(\''+id+'\')">Reset password</button><button class="btn g" style="color:var(--bad)" onclick="ocDel(\''+id+'\')">Delete</button></div>';
-    return '<tr><td><b>'+esc(x.name||x.email||x.id.slice(0,8))+'</b>'+'<br><span class="note">'+(x.email?esc(x.email):'ID '+esc(x.id.slice(0,8)))+'</span>'+'</td><td>'+(own?'Owner (admin + accountant)':esc(x.role||'-')+(x.both?' + accountant view':''))+'</td><td>'+(x.lastLogin&&x.lastLogin.t?esc(fdt(x.lastLogin.t))+'<br><span class="note">'+esc(x.lastLogin.device||'')+'</span>':'<span class="note">\u2014</span>')+'</td><td>'+(off?'<span class="tag" style="background:#fee2e2;color:var(--bad)">Access off</span>':'<span class="tag" style="background:#dcfce7;color:var(--ok)">Active</span>')+'</td><td>'+act+'</td></tr>'});
-  const users='<div class="card oc-card"><div class="top" style="margin-bottom:10px"><div><h3>Users and access</h3><div class="note">Add people, change roles, turn access off, sign out or send a password reset.'+(ud?'':' <b>Could not load the list.</b>')+'</div></div><button class="btn au" style="width:auto" onclick="ocEdit(null)">+ Add user</button></div>'+tb(['Name','Role','Last sign-in','Status',''],urows)+'</div>';
+    return '<tr><td><b>'+esc(x.name||x.email||x.id.slice(0,8))+'</b>'+'<br><span class="note">'+(x.email?esc(x.email):'ID '+esc(x.id.slice(0,8)))+'</span>'+'</td><td>'+(own?'Owner (admin + accountant)':esc(x.role||'-')+(x.both?' + accountant view':''))+'</td><td>'+(x.lastLogin&&x.lastLogin.t?esc(fdt(x.lastLogin.t))+'<br><span class="note">'+esc(x.lastLogin.device||'')+'</span>':'<span class="note">\u2014</span>')+'</td><td>'+(window.verCell?verCell(x,OCU):'—')+'</td><td>'+(off?'<span class="tag" style="background:#fee2e2;color:var(--bad)">Access off</span>':'<span class="tag" style="background:#dcfce7;color:var(--ok)">Active</span>')+'</td><td>'+act+'</td></tr>'});
+  const users='<div class="card oc-card"><div class="top" style="margin-bottom:10px"><div><h3>Users and access</h3><div class="note">Add people, change roles, turn access off, sign out or send a password reset.'+(ud?'':' <b>Could not load the list.</b>')+'</div></div><button class="btn au" style="width:auto" onclick="ocEdit(null)">+ Add user</button></div>'+tb(['Name','Role','Last sign-in','App version','Status',''],urows)+'</div>';
   const mm=Math.max(1,new Date().getMonth()),clBtn=CLOSEDTO?'<button class="btn g" style="width:auto" onclick="ocReopen()">Reopen last closed month</button>':'';
   const close='<div class="card oc-card"><h3 style="margin-bottom:4px">Close month</h3><div class="note" style="margin-bottom:12px">Closing a month has moved to its own <b>Close Month</b> tab (with the checks). <b>'+(CLOSEDTO?'Closed up to '+esc(cl)+'.':'No month is closed yet.')+'</b> Tick the tab for an accountant under Page access to let them use it.</div><button class="btn au" style="width:auto" onclick="goName(\'Close Month\')">Open Close Month</button></div>';
   const frows=fails.slice(0,14).map(f=>'<tr><td>'+esc(f.day)+'</td><td class="num">'+esc(f.n||0)+(+f.n>=5?' <span class="tag" style="background:#fee2e2;color:var(--bad)">High</span>':'')+'</td><td>'+(f.t?esc(fdt(f.t)):'\u2014')+'</td><td>'+esc(f.em||'')+'</td></tr>');
@@ -5529,6 +5529,83 @@ var m='<b>Logout is blocked.</b><br><br>'+(p.off?'You are offline. ':'')+(p.n?'S
 var o=E('lg_blk');if(o)o.remove();o=document.createElement('div');o.id='lg_blk';o.style.cssText='position:fixed;inset:0;z-index:2147483500;background:rgba(15,23,42,.55);display:grid;place-items:center;font-family:inherit';o.innerHTML='<div style="background:#fff;color:#0f172a;border-radius:16px;padding:22px 24px;max-width:400px;width:calc(100% - 40px);box-shadow:0 20px 60px rgba(0,0,0,.3);font-size:14px;line-height:1.5">'+m+'<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px"><button id="lg_ok" style="padding:9px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;cursor:pointer">OK</button><button id="lg_on" style="padding:9px 14px;border-radius:10px;border:0;background:#2563eb;color:#fff;cursor:pointer;font-weight:600">Open Online tab</button></div></div>';document.body.appendChild(o);
 E('lg_ok').onclick=function(){o.remove()};E('lg_on').onclick=function(){o.remove();try{window.syncInfo()}catch(e){}};return true}
 var lo=window.logout;window.logout=function(){if(block())return;return lo.apply(this,arguments)};
+})();
+</script>
+<script id="appupdate">
+/* ---- check-for-updates button, progress panel, per-user app version ---- */
+(function(){
+var E=function(i){return document.getElementById(i)},U=navigator.userAgent,D=window.desktopUpdater||null;
+var isDesk=!!D||/Electron\//i.test(U),m=U.match(/like Gecko\) .+?\/(\d+\.\d+\.\d+)\S* Chrome\//);
+var VER=(D&&D.version)||(isDesk&&m?m[1]:''),latest='';
+var cmp=function(a,b){a=String(a||0).split('.');b=String(b||0).split('.');for(var i=0;i<3;i++){var d=(parseInt(a[i])||0)-(parseInt(b[i])||0);if(d)return d>0?1:-1}return 0};
+
+/* owner console cell */
+window.verCell=function(x,all){var top=VER;all.forEach(function(u){var a=u.appDesk||{};[a.v,a.latest].forEach(function(v){if(v&&cmp(v,top)>0)top=v})});
+  var a=x.appDesk,tag=function(t,bg,c){return '<span class="tag" style="background:'+bg+';color:'+c+'">'+t+'</span>'};
+  if(!a||!a.v)return x.appWeb?'<span class="note">Browser only</span>':'<span class="note">Not reported yet</span>';
+  return '<b>'+esc(a.v)+'</b> '+(cmp(a.v,top)<0?tag('Older version','#fee2e2','var(--bad)'):tag('Up to date','#dcfce7','var(--ok)'))+'<br><span class="note">Seen '+esc(ddt(a.at))+'</span>'};
+
+function report(){try{var u=fbAuth.currentUser;if(!u)return;var o={at:Date.now(),page:((E('verft')||{}).textContent||'').replace(/^Version /,'')};
+  if(isDesk){o.v=VER;if(latest)o.latest=latest}
+  db.collection('users').doc(u.uid).set(isDesk?{appDesk:o}:{appWeb:o},{merge:true}).catch(function(e){console.warn('version report failed',e)})}catch(e){}}
+try{fbAuth.onAuthStateChanged(function(u){if(u)setTimeout(report,5000)})}catch(e){}
+
+if(!isDesk)return;
+var st=document.createElement('style');st.textContent=
+'#upb{flex:none;margin:8px 10px 56px;padding:9px 10px;border-radius:12px;border:1px solid #ffffff2b;background:#ffffff10;color:#fff;cursor:pointer;display:flex;gap:10px;align-items:center;justify-content:center;font:inherit;font-size:13px}'+
+'#upb:hover{background:#ffffff22}#upb:focus-visible{outline:2px solid #ff8a4c}#upb svg{width:18px;height:18px;flex:none}#upb small{display:block;opacity:.65;font-size:11px}#upb.new{border-color:#ff8a4c}'+
+'body.rail #upb span{display:none}body.rail #upb{margin-left:8px;margin-right:8px}'+
+'#upo{position:fixed;inset:0;z-index:600;display:none;align-items:center;justify-content:center;background:#0008}'+
+'#upo .c{background:#fff;color:#14203d;border-radius:18px;padding:26px;width:min(360px,92vw);text-align:center}'+
+'#upo .r{width:78px;height:78px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;position:relative;font-size:32px;font-weight:700;color:#e8651f}'+
+'#upo .r:before{content:"";position:absolute;inset:0;border-radius:50%;border:5px solid #e8651f26}'+
+'#upo[data-s=checking] .r:before,#upo[data-s=available] .r:before,#upo[data-s=downloading] .r:before{border-top-color:#e8651f;animation:upspin .9s linear infinite}'+
+'#upo[data-s=checking] .r i{animation:upspin 1.6s linear infinite reverse}#upo[data-s=downloading] .r i,#upo[data-s=available] .r i{animation:updrop 1s ease-in-out infinite}#upo .r i{font-style:normal}'+
+'#upo[data-s=latest] .r,#upo[data-s=downloaded] .r{color:#15803d;animation:uppop .4s ease-out}'+
+'#upo .bar{height:8px;border-radius:8px;background:#e5e7eb;overflow:hidden;margin:14px 0 4px}#upo .bar b{display:block;height:100%;width:0;background:#e8651f;transition:width .3s}'+
+'#upo .btns{display:flex;gap:8px;justify-content:center;margin-top:16px}#upo .btns .btn{width:auto}'+
+'@keyframes upspin{to{transform:rotate(360deg)}}@keyframes updrop{0%{transform:translateY(-8px);opacity:.2}50%{opacity:1}100%{transform:translateY(8px);opacity:.2}}@keyframes uppop{from{transform:scale(.6)}}'+
+'@media(prefers-reduced-motion:reduce){#upo *,#upo .r:before{animation-duration:3s!important}}';
+document.head.appendChild(st);
+var ov=document.createElement('div');ov.id='upo';ov.innerHTML='<div class="c" role="dialog" aria-modal="true" aria-labelledby="upt"><div class="r"><i></i></div><h3 id="upt"></h3><div class="note" id="upm" aria-live="polite"></div><div class="bar" id="upbar"><b></b></div><div class="note" id="uppc"></div><div class="btns"><button class="btn au" id="upi">Restart and install</button><button class="btn au" id="upr" style="display:none">Try again</button><button class="btn g" id="upx">Close</button></div></div>';
+document.body.appendChild(ov);
+var btn=document.createElement('button');btn.type='button';btn.id='upb';btn.title='Check for updates';
+btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg><span>Check for updates<small>'+(VER?'Version '+VER:'')+'</small></span>';
+var sb=E('sb');if(sb)sb.appendChild(btn);
+var timer,state='';
+function show(s,p){p=p||{};state=s;clearTimeout(timer);
+  var T={checking:['↻','Checking for updates','Please wait…'],available:['↓','Update found','Starting the download…'],downloading:['↓','Downloading update','You can close this. The download continues.'],
+    latest:['✓','You are up to date',VER?'Version '+VER+' is the latest.':''],downloaded:['✓','Update ready','Save your entry, then restart to install.'],
+    error:['!','Could not check for updates',p.message||'Check your internet connection and try again.'],manual:['!','One more step needed','This app version cannot update from here yet. Press Alt, then choose Check for updates.']}[s];
+  if(!T)return;ov.dataset.s=s;ov.querySelector('.r i').textContent=T[0];E('upt').textContent=T[1];E('upm').textContent=T[2];
+  var dl=s=='downloading',pc=Math.max(0,Math.min(100,Math.round(p.percent||0)));
+  E('upbar').style.display=dl?'block':'none';E('upbar').firstChild.style.width=pc+'%';E('uppc').textContent=dl?pc+'%':'';
+  E('upi').style.display=s=='downloaded'?'':'none';
+  if(s=='checking')timer=setTimeout(function(){show('error',{message:'No reply from the updater. Please try again.'})},30000)}
+var blocked=false,born=Date.now();
+function lock(on){['login','app'].forEach(function(i){var e=E(i);if(e)e.inert=on})}
+function gate(p){if(!p)return;var app=E('app'),atLogin=!app||app.classList.contains('hide');
+  if(p.latest)latest=p.latest;
+  if(!p.required){if(blocked){blocked=false;lock(false);ov.style.display='none';E('upx').style.display=''}return}
+  btn.classList.add('new');
+  if(!blocked&&!atLogin&&Date.now()-born>20000)return; /* never interrupt work in progress; blocks after logout */
+  blocked=true;lock(true);ov.style.display='flex';E('upx').style.display='none';
+  var s=p.state=='idle'||p.state=='latest'?'available':p.state;show(s,p);
+  E('upt').textContent='Update required';
+  E('upm').textContent=s=='error'?'Version '+p.latest+' must be installed before you can sign in. Check your internet connection and try again.':s=='downloaded'?'Restart to install version '+p.latest+', then sign in.':'Version '+p.latest+' must be installed before you can sign in.';
+  E('upr').style.display=s=='error'?'':'none'}
+var sync=function(){if(D&&D.status)D.status().then(gate)};
+E('upr').onclick=function(){show('checking');E('upr').style.display='none';D.check()};
+E('upx').onclick=function(){ov.style.display='none'};
+E('upi').onclick=function(){try{if(typeof draftFlush=='function')draftFlush()}catch(e){}D.install()};
+btn.onclick=function(){ov.style.display='flex';if(!D)return show('manual');if(state=='downloading'||state=='downloaded')return;show('checking');Promise.resolve(D.check()).catch(function(e){show('error',{message:e&&e.message})})};
+var si=window.signin;if(typeof si=='function')window.signin=function(){if(blocked)return;return si.apply(this,arguments)};
+var ap=E('app');if(ap)new MutationObserver(sync).observe(ap,{attributes:true,attributeFilter:['class']});
+sync();
+if(D&&D.on)D.on(function(p){if(p.required&&(blocked||!ap||ap.classList.contains('hide')||Date.now()-born<=20000))gate(p);else{if(blocked)gate(p);show(p.state,p)}
+  if(p.version&&(p.state=='available'||p.state=='downloaded')){latest=p.version;btn.classList.add('new');report()}
+  if(p.state=='latest'){latest=VER;report()}
+  if(p.state=='downloaded')ov.style.display='flex';if(p.required)btn.classList.add('new')});
 })();
 </script>
 </body></html>
