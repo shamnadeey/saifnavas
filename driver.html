@@ -358,10 +358,10 @@ html.dk .inf .kpi{background:#f1f1f3;color:#0e0e10;border-color:#f1f1f3}
  <div class="top"><div class="hrow"><h1 id="ttl">Trips<small id="upd"></small></h1><img data-logo class="hlg" alt="Saif Navas Transport"><button type="button" id="trustb" aria-label="Secure sign-in" onclick="document.getElementById('trustbox').hidden=false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5.2-3.4 9.4-8 11-4.6-1.6-8-5.8-8-11V5z"/><path class="tk" d="M8 12l2.8 2.8L16.2 9.4"/></svg><span>Secure<br>sign-in</span></button><div class="hr"><button class="mb" id="almb" aria-label="Alarm settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.5 2"/><path d="M4 6l3-2.5M20 6l-3-2.5"/><path id="almx" d="M3.5 3.5l17 17" style="display:none;stroke:var(--bad)"/></svg></button><button class="mb" id="bellb" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg><span class="nb hide" id="bellc"></span></button><button class="av" id="avb" aria-label="Profile"><span id="avt"></span><i></i></button></div></div></div>
  <div id="uaesp"></div>
 <style>/* trust stamp */
-#trustb{flex:1 1 0;min-width:0;align-self:center;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;padding:2px 0;color:var(--ink);font:inherit;cursor:pointer;container-type:inline-size}
+#trustb{flex:0 0 auto;align-self:center;margin-left:-2px;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;padding:2px 0;color:var(--ink);font:inherit;cursor:pointer}
 #trustb svg,#trustbox svg{width:24px;height:24px;flex:none;fill:#05944f}#trustb path.tk,#trustbox path.tk{fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #trustb span{font-size:8.5px;line-height:1.15;font-weight:800;letter-spacing:.4px;white-space:nowrap}
-@container (max-width:39px){#trustb span{display:none}}
+@media (max-width:379px){#trustb span{display:none}}
 @media (max-width:359px){.top>.hrow{gap:4px}.top>.hrow .hlg{max-width:40%}.hr{gap:6px}#trustb svg{width:20px;height:20px}}
 #trustbox{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px}#trustbox[hidden]{display:none}
 #trustbox>div{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:22px 20px;max-width:340px;width:100%;box-sizing:border-box;text-align:center}
@@ -724,7 +724,7 @@ function paint(quiet){
   if(TAB=='appr'){h=advHtml()+h;if(!h)h=EMP('No approvals pending')}
   const fi=$('#dep_in'),fv=fi&&fi.value,ff=fi&&document.activeElement===fi,K=TAB+'|'+DV,pg=$('#pg');
   if(K!==window._pk){window._pk=K;pg.classList.remove('enter');void pg.offsetWidth;pg.classList.add('enter');clearTimeout(window._pt);window._pt=setTimeout(()=>pg.classList.remove('enter'),700)}
-  pg.innerHTML=h+FOOT();
+  const H=h+FOOT();if(!((quiet||window._bg)&&pg._h===H&&pg.firstChild)){pg._h=H;pg.innerHTML=H}
   if(fv){const n=$('#dep_in');if(n){n.value=fv;if(ff)n.focus()}}
 }
 function paintProfile(nm){
@@ -1135,7 +1135,7 @@ function voiceScan(){
   vdaily('svc',()=>{const o=[];svcKeys().forEach(k=>svcState(k).items.forEach(x=>{if(x.set&&x.st=='due')o.push(x.id=='tyre'?'Tyre rotation is due for your vehicle.':x.nm+' service is due for your vehicle.')}));return o});
   vdaily('cash',()=>cashItems().length?['You have cash pending to deposit.']:[]);
 }
-let PQ=0,PQQ=true;function paintS(q){PQQ=PQQ&&!!q;if(PQ)return;PQ=requestAnimationFrame(()=>{PQ=0;try{voiceScan()}catch(e){}const z=PQQ;PQQ=true;paint(z)})}
+let PQ=0,PQQ=true;function paintS(q){PQQ=PQQ&&!!q;if(PQ)return;PQ=requestAnimationFrame(()=>{PQ=0;try{voiceScan()}catch(e){}const z=PQQ;PQQ=true;window._bg=true;try{paint(z)}finally{window._bg=false}})}
 
 /* ---------- documents (all details + Drive link) ---------- */
 function docHtml(){const L=(D.docs||[]).slice().sort((p,q)=>(p.n==null?1e9:p.n)-(q.n==null?1e9:q.n)),ex=L.filter(x=>x.n!=null&&x.n<0);
@@ -1979,4 +1979,26 @@ html:not(.dk) .trip.miss .colb{background:#fff3cd!important;color:#6b3300!import
 html:not(.dk) .trip.miss .colb *{color:#6b3300!important;background:transparent!important}
 html.dk .trip.miss,html.dk .sc.miss{background:#3b1816!important;border-color:#b94a40!important}
 </style>
+<style>/* smooth touch */
+button,a,.ic,.tc,.trip,.sc,[data-a]{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button,.ic{transition:transform .16s cubic-bezier(.2,.7,.2,1),background-color .2s,border-color .2s,color .2s,opacity .2s}
+button:not(:disabled):active{transform:scale(.96)}
+.sheet,.sheet main,#pg{-webkit-overflow-scrolling:touch}
+.enter>*{animation-duration:.34s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
+#trustbox:not([hidden])>div{animation:up .3s cubic-bezier(.16,1,.3,1)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* network symbol */
+#net{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 72px);z-index:200;display:flex;align-items:center;gap:9px;padding:9px 16px 9px 12px;border-radius:99px;background:#000;color:#fff;border:1px solid #444;box-shadow:0 10px 26px -8px rgba(0,0,0,.45);font-size:12.5px;font-weight:800;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transform:translate(-50%,-14px);transition:opacity .3s,transform .3s,visibility .3s}
+#net.show{opacity:1;visibility:visible;transform:translate(-50%,0);animation:hov 2.2s ease-in-out infinite}
+#net.ok{background:#05944f;border-color:#05944f;animation:none}
+#net svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#net .x{stroke:#ff6b5b}#net.ok .x{display:none}
+@keyframes hov{0%,100%{translate:0 0}50%{translate:0 6px}}</style>
+<div id="net" role="status" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9a14 14 0 0 1 19 0M6 13a9 9 0 0 1 12 0M9.5 16.5a4 4 0 0 1 5 0M12 20v.1"/><path class="x" d="M4 3l16 18"/></svg><span></span></div>
+<script>(function(){var el=document.getElementById('net'),tx=el.querySelector('span'),down=false,fails=0,busy=false,t;
+function set(off){if(off==down)return;down=off;clearTimeout(t);if(off){tx.textContent='No network · reconnecting…';el.className='show'}else{tx.textContent='Back online';el.className='show ok';t=setTimeout(function(){el.className='ok'},2500)}}
+function check(){if(navigator.onLine===false){set(true);return}if(busy||document.hidden)return;busy=true;var c=new AbortController(),k=setTimeout(function(){c.abort()},8000);
+fetch('https://www.googleapis.com/generate_204?'+Date.now(),{mode:'no-cors',cache:'no-store',signal:c.signal}).then(function(){fails=0;set(false)},function(){if(++fails>=2)set(true);else setTimeout(check,2000)}).then(function(){clearTimeout(k);busy=false})}
+addEventListener('offline',function(){set(true)});addEventListener('online',function(){fails=0;check()});document.addEventListener('visibilitychange',check);
+setInterval(function(){if(down||++n%4==0)check()},5000);var n=0;check()})();</script>
 </body></html>
