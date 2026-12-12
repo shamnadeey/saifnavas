@@ -722,8 +722,8 @@ function paint(quiet){
       (ci.length?'<h2>Cash trips</h2>'+ci.map(t=>'<div class="card"><div class="it"><div><b>'+esc(t.customer||'Trip')+'</b><div class="sub">Bill '+esc(t.bill)+' · '+fdt(t.date)+'</div></div><div class="r"><b>AED '+fmt(t.pend)+'</b><div class="sub">of '+fmt(t.amt)+'</div></div></div>'+(+t.rcv>0?'<div class="rt"><span class="pill g">Received '+fmt(t.rcv)+'</span></div>':'')+(t.ver?'<div class="rt"><span class="pill w">At accountant check · you can deposit it now</span></div>':'')+'</div>').join('')+'<div class="note">Hand the cash to the office. The accountant updates this list when it is received.</div>':EMP('No cash to deposit'));
   }else h=ap.length?ap.map(a=>'<div class="card"><div class="it"><div><b>'+esc(a.title||'Approval')+'</b><div class="sub">'+esc(a.note||'')+'</div></div><div class="r"><span class="pill w">'+esc(a.status||'Pending')+'</span></div></div></div>').join(''):'';
   if(TAB=='appr'){h=advHtml()+h;if(!h)h=EMP('No approvals pending')}
-  const fi=$('#dep_in'),fv=fi&&fi.value,ff=fi&&document.activeElement===fi,K=TAB+'|'+DV,pg=$('#pg');
-  if(K!==window._pk){window._pk=K;pg.classList.remove('enter');void pg.offsetWidth;pg.classList.add('enter');clearTimeout(window._pt);window._pt=setTimeout(()=>pg.classList.remove('enter'),700)}
+  const fi=$('#dep_in'),fv=fi&&fi.value,ff=fi&&document.activeElement===fi,K=TAB+'|'+DV+'|'+(TAB=='info'?IV||'':''),pg=$('#pg');
+  if(K!==window._pk){const o=String(window._pk||'').split('|'),n=K.split('|'),ix=t=>[...document.querySelectorAll('#nav button')].findIndex(b=>b.dataset.t==t),d=!window._pk?'f':o[0]!=n[0]?(ix(n[0])>ix(o[0])?'r':'l'):o[2]!=n[2]?(n[2]?'r':'l'):'f';window._pk=K;pg.classList.remove('go-r','go-l','go-f');void pg.offsetWidth;pg.classList.add('go-'+d);clearTimeout(window._pt);window._pt=setTimeout(()=>pg.classList.remove('go-r','go-l','go-f'),650)}
   const H=h+FOOT();if(!((quiet||window._bg)&&pg._h===H&&pg.firstChild)){pg._h=H;pg.innerHTML=H}
   if(fv){const n=$('#dep_in');if(n){n.value=fv;if(ff)n.focus()}}
 }
@@ -2001,4 +2001,22 @@ function check(){if(navigator.onLine===false){set(true);return}if(busy||document
 fetch('https://www.googleapis.com/generate_204?'+Date.now(),{mode:'no-cors',cache:'no-store',signal:c.signal}).then(function(){fails=0;set(false)},function(){if(++fails>=2)set(true);else setTimeout(check,2000)}).then(function(){clearTimeout(k);busy=false})}
 addEventListener('offline',function(){set(true)});addEventListener('online',function(){fails=0;check()});document.addEventListener('visibilitychange',check);
 setInterval(function(){if(down||++n%4==0)check()},5000);var n=0;check()})();</script>
+<style>/* iPhone-style motion */
+:root{--ios:cubic-bezier(.32,.72,0,1)}
+#pg.go-r{animation:goR .5s var(--ios) both}#pg.go-l{animation:goL .5s var(--ios) both}#pg.go-f{animation:goF .45s var(--ios) both}
+@keyframes goR{from{opacity:0;transform:translate3d(48px,0,0)}to{opacity:1;transform:none}}
+@keyframes goL{from{opacity:0;transform:translate3d(-48px,0,0)}to{opacity:1;transform:none}}
+@keyframes goF{from{opacity:0;transform:translate3d(0,14px,0) scale(.99)}to{opacity:1;transform:none}}
+.sheet{transition:transform .42s var(--ios),opacity .42s var(--ios),display .42s allow-discrete}
+.sheet.hide{transform:translate3d(0,100%,0);opacity:.6;pointer-events:none}
+.sheet:not(.hide){animation:iosUp .52s var(--ios)}
+@keyframes iosUp{from{transform:translate3d(0,100%,0)}to{transform:none}}
+#nav button{transition:color .3s var(--ios),transform .35s var(--ios)}
+#nav button svg{transition:transform .45s cubic-bezier(.34,1.56,.64,1)}#nav button.on svg{transform:scale(1.1)}
+button,.ic{transition:transform .4s var(--ios),background-color .3s,border-color .3s,color .3s,opacity .3s}
+button:not(:disabled):active{transition-duration:.08s}
+.chips button,.seg button{transition:background-color .35s var(--ios),color .35s var(--ios),transform .4s var(--ios)}
+#trustbox:not([hidden])>div{animation:pop .42s var(--ios)}
+@keyframes pop{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#pg,.sheet,.sheet:not(.hide){animation:none!important;transition:none!important}}</style>
 </body></html>
