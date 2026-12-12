@@ -4913,7 +4913,7 @@ try{if(NAV.corp.indexOf('Flags')<0)NAV.corp.push('Flags');if(NAV.acc.indexOf('Fl
 <script id="desktopfix2">
 (function(){
 var EL=/Electron/i.test(navigator.userAgent)||location.protocol=='app:';
-if(EL){document.documentElement.classList.add('electron');var st=document.createElement('style');st.textContent='html.electron *,html.electron *::before,html.electron *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}'+'html.electron{scroll-behavior:auto!important}html.electron aside,html.electron .tbar{will-change:transform;transform:translateZ(0)}html.electron.scrolling *,html.electron.scrolling *::before,html.electron.scrolling *::after{animation-play-state:paused!important;transition:none!important}';document.head.appendChild(st);var sT,dr=document.documentElement.classList;window.addEventListener('scroll',function(){if(!dr.contains('scrolling'))dr.add('scrolling');clearTimeout(sT);sT=setTimeout(function(){dr.remove('scrolling')},140)},{capture:true,passive:true})}
+if(EL){document.documentElement.classList.add('electron');var st=document.createElement('style');st.textContent='html.electron *,html.electron *::before,html.electron *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}'+'html.electron{scroll-behavior:auto!important}html.electron aside,html.electron .tbar{will-change:transform;transform:translateZ(0)}html.electron.scrolling *,html.electron.scrolling *::before,html.electron.scrolling *::after{animation-play-state:paused!important;transition:none!important}';document.head.appendChild(st);var sT,dr=document.documentElement.classList;/* no class toggling while scrolling: restyling the whole page on each scroll caused jitter */}
 /* ---- remember email (username) on this device ---- */
 var K='sn_lem';
 try{var em=document.getElementById('lem'),pw=document.getElementById('lpw'),sv=localStorage.getItem(K);if(em&&sv&&!em.value){em.value=sv;if(pw)setTimeout(function(){try{pw.focus()}catch(e){}},50)}}catch(e){}
@@ -5605,6 +5605,19 @@ if(D&&D.on)D.on(function(p){if(p.required&&(blocked||!ap||ap.classList.contains(
   if(p.version&&(p.state=='available'||p.state=='downloaded')){latest=p.version;btn.classList.add('new');report()}
   if(p.state=='latest'){latest=VER;report()}
   if(p.state=='downloaded')ov.style.display='flex';if(p.required)btn.classList.add('new')});
+})();
+</script>
+<script id="smoothnav">
+/* ---- soft, direction-aware transition on tab change only (not on data refresh) ---- */
+(function(){
+var st=document.createElement('style');st.textContent='.vin,.pgin{animation:none!important}main{overflow-x:clip}.tw,.nav,#cmdl{overscroll-behavior:contain}';document.head.appendChild(st);
+var _go=window.go;if(typeof _go!='function')return;var last=-1,run=[];
+window.go=function(i,el,instant){var r=_go.apply(this,arguments);
+  try{var from=last;last=+i;if(from<0||from===last||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return r;
+    var x=last>from?28:-28;run.forEach(function(a){a.cancel()});
+    run=[document.querySelector('.pg'),document.getElementById('view')].filter(function(e){return e&&e.animate}).map(function(e){
+      return e.animate([{opacity:0,transform:'translate3d('+x+'px,0,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:460,easing:'cubic-bezier(.32,.72,0,1)'})})}catch(e){}
+  return r};
 })();
 </script>
 </body></html>
