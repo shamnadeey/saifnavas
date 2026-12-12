@@ -26,7 +26,7 @@
     "appId": "app.saifnavas.accounts",
     "productName": "Saif Navas Accounts",
     "directories": { "output": "dist" },
-    "files": ["main.js", "app/**/*"],
+    "files": ["main.js", "preload.js", "app/**/*"],
     "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.png" },
     "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "deleteAppDataOnUninstall": false },
     "publish": [{ "provider": "github", "owner": "shamnadeey", "repo": "saifnavas", "releaseType": "release" }]

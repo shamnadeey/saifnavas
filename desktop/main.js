@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, dialog, shell, protocol, session, nativeImage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, dialog, shell, protocol, session, nativeImage, ipcMain } = require('electron');
 const path = require('path'), fs = require('fs');
 const { autoUpdater } = require('electron-updater');
 
@@ -49,7 +49,7 @@ function createWindow(hidden) {
   win = new BrowserWindow(Object.assign({}, b, {
     minWidth: 1000, minHeight: 640, show: false, backgroundColor: '#ffffff', title: 'Saif Navas Accounts',
     icon: path.join(APP, 'icon.png'), autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, spellcheck: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, spellcheck: false }
   }));
   if (cfg.max) win.maximize();
   win.loadURL('app://local/index.html');
@@ -72,19 +72,34 @@ function createWindow(hidden) {
 }
 const showWin = () => { if (!win || win.isDestroyed()) createWindow(false); if (win.isMinimized()) win.restore(); win.show(); win.focus() };
 
+// Update status shared with the page. cfg.need remembers a newer release so login stays blocked even if the PC goes offline.
+let upd = { state: 'idle' };
+const newer = (a, b) => String(a || '0').localeCompare(String(b || '0'), undefined, { numeric: true }) > 0;
+const updInfo = () => Object.assign({}, upd, { required: app.isPackaged && newer(cfg.need, app.getVersion()), latest: cfg.need || '' });
+function tell(p) { upd = p; if (win && !win.isDestroyed()) win.webContents.send('upd', updInfo()) }
 function checkUpdates(manual) {
-  if (!app.isPackaged) { if (manual) dialog.showMessageBox({ message: 'Updates work in the installed app only.' }); return }
-  autoUpdater.checkForUpdates().then(r => { if (manual && !(r && r.isUpdateAvailable)) dialog.showMessageBox({ type: 'info', title: 'Up to date', message: 'You have the latest version (' + app.getVersion() + ').' }) })
-    .catch(() => { if (manual) dialog.showMessageBox({ type: 'warning', title: 'Update check failed', message: 'Could not reach the update server. Check the internet connection.' }) });
+  if (!app.isPackaged) { tell({ state: 'latest' }); if (manual) dialog.showMessageBox({ message: 'Updates work in the installed app only.' }); return }
+  if (upd.state === 'downloading' || upd.state === 'downloaded') { tell(upd); if (manual) showWin(); return }
+  autoUpdater.checkForUpdates().then(r => { if (!manual) return; if (r && r.isUpdateAvailable) showWin(); else dialog.showMessageBox({ type: 'info', title: 'Up to date', message: 'You have the latest version (' + app.getVersion() + ').' }) })
+    .catch(e => { tell({ state: 'error' }); if (manual) dialog.showMessageBox({ type: 'warning', title: 'Update check failed', message: 'Could not reach the update server. Check the internet connection.' }) });
+}
+async function installUpdate() {
+  if (upd.state !== 'downloaded') return;
+  if (await pendingOk()) { quitting = true; autoUpdater.quitAndInstall() } else dialog.showMessageBox({ type: 'warning', message: 'Some changes have not synced yet. Try again in a minute.' });
 }
 function setupUpdates() {
   autoUpdater.autoDownload = true; autoUpdater.autoInstallOnAppQuit = true;
-  autoUpdater.on('update-downloaded', async info => {
-    const r = await dialog.showMessageBox(win && !win.isDestroyed() ? win : undefined, { type: 'info', buttons: ['Restart now', 'Later'], defaultId: 1, cancelId: 1, title: 'Update ready', message: 'Version ' + info.version + ' is ready to install.', detail: 'Choose Restart now when you are not in the middle of work. "Later" installs it automatically the next time you quit the app.' });
-    if (r.response === 0) { if (await pendingOk()) { quitting = true; autoUpdater.quitAndInstall() } else dialog.showMessageBox({ type: 'warning', message: 'Some changes have not synced yet. Try again in a minute.' }) }
-  });
-  autoUpdater.on('error', e => console.warn('update:', e && e.message));
-  if (app.isPackaged) { setTimeout(() => checkUpdates(false), 5000); setInterval(() => checkUpdates(false), 4 * 3600 * 1000) }
+  autoUpdater.on('checking-for-update', () => tell({ state: 'checking' }));
+  autoUpdater.on('update-available', info => { cfg.need = info.version; saveCfg(); tell({ state: 'available', version: info.version }) });
+  autoUpdater.on('update-not-available', () => { delete cfg.need; saveCfg(); tell({ state: 'latest' }) });
+  autoUpdater.on('download-progress', p => tell({ state: 'downloading', version: cfg.need, percent: p.percent }));
+  autoUpdater.on('update-downloaded', info => tell({ state: 'downloaded', version: info.version }));
+  autoUpdater.on('error', e => { console.warn('update:', e && e.message); tell({ state: 'error' }) });
+  ipcMain.on('upd:version', e => { e.returnValue = app.getVersion() });
+  ipcMain.handle('upd:status', () => updInfo());
+  ipcMain.handle('upd:check', () => checkUpdates(false));
+  ipcMain.handle('upd:install', () => installUpdate());
+  if (app.isPackaged) { setTimeout(() => checkUpdates(false), 1500); setInterval(() => checkUpdates(false), 3600 * 1000) }
 }
 
 const gfxMenu = () => [['stable', 'Stable (no flicker, default)'], ['balanced', 'Balanced (smoother)'], ['fast', 'Fast (smoothest, may flicker)']].map(([k, l]) => ({ label: l, type: 'radio', checked: GFX === k, click: () => { if (GFX === k) return; cfg.gfx = k; saveCfg(); dialog.showMessageBoxSync({ type: 'info', message: 'The app will restart to apply this.' }); quitting = true; app.relaunch(); app.exit(0) } }));
