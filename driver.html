@@ -1966,6 +1966,13 @@ cal();addEventListener('load',cal);addEventListener('resize',cal);addEventListen
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(cal);
 })();
 </script>
+<style id="todaygreen">
+/* Calendar: today is filled in pastel green, also when selected */
+.cal-g .d.td:not(.ms),html.dk .cal-g .d.td:not(.ms){background:#c9efd3;color:#14532d;border-color:#c9efd3}
+.cal-g .d.td.sel:not(.ms),html.dk .cal-g .d.td.sel:not(.ms){background:#c9efd3;color:#14532d;border-color:#15803d}
+.cal-g .d.td.ms,html.dk .cal-g .d.td.ms{border-color:#86d9a0}
+.cal-g .d.td.sel:not(.ms) em,html.dk .cal-g .d.td.sel:not(.ms) em{background:#14532d;color:#fff}
+</style>
 <style id="softmiss">
 /* Missed trip: soft red tint with dark text (Schedule + Trips tabs) */
 html:not(.dk) .trip.miss,html:not(.dk) .sc.miss{background:#fbe7e4!important;border-color:#d9776f!important;color:#3a1f1c!important}
