@@ -1500,14 +1500,14 @@ function openView(id){
   $('#dt').textContent='Entered details';
   $('#dgb').innerHTML=tripBox(s)+'<div class="card" style="margin-top:0">'+row('Driver',esc(s.driver||'—'))+row(s.copy?'Copy bill':'Bill number',bnTxt(s))+row('Vehicle',esc(s.vname||s.veh||'—'))+
     (s.copy&&s.cpr!='o'?'':row('Charge',amt(s.charge)))+row('Parking',amt(s.parking))+row('Salik',amt(s.salik))+row('Batha',amt(s.batha))+
-    row('Payment',co?'Company (credit)':s.paid===true?'Paid · '+esc(s.pm||''):s.paid===false?'Not paid':'—')+(s.doneAt?row('Entered at',esc(fdt(new Date(s.doneAt).toISOString().slice(0,10)))+' '+hm(s.doneAt)):'')+
+    row('Payment',co?'Company (credit)':s.paid===true?'Paid · '+esc(s.pm||''):s.paid===false?'Not paid':'—')+((!co&&s.paid===true&&+s.ra>0)?row('Amount received',amt(s.ra))+row('Due from customer',amt(Math.max(0,Math.round(((+s.charge||0)+(+s.salik||0)+(+s.parking||0)-s.ra)*100)/100))):'')+(s.doneAt?row('Entered at',esc(fdt(new Date(s.doneAt).toISOString().slice(0,10)))+' '+hm(s.doneAt)):'')+
     row('Status',s.status=='posted'?'Verified by office':'Waiting for bill check')+'</div>'+
     (s.status=='completed'?'<button class="btn" data-a="done" data-id="'+s.id+'" style="margin-top:6px">Edit details</button>':'<div class="note">The office has verified this bill, so it can no longer be edited here.</div>');
   $('#dlg').classList.remove('hide');
 }
 function openDone(id){
   const s=SCHD.find(x=>x.id==id)||SCHA.find(x=>x.id==id&&isOutS(x));if(!s)return;if(blocked()&&isNew(s))return alert(blockMsg);const cat=s.cat||(s.company=='PERSONAL'?'Personal':'Company'),unl=s.flag=='ok',sk=lkOf(s);
-  DN={id:id,cat:cat,copy:s.cpr?s.cpr=='c':!!s.copy,paid:s.paid===undefined?null:s.paid,pm:s.pm||'',lk:unl?'':sk,unl:unl};
+  DN={id:id,cat:cat,copy:s.cpr?s.cpr=='c':!!s.copy,paid:s.paid===undefined?null:s.paid,pm:s.pm||'',ra:+s.ra>0?+s.ra:null,raEd:+s.ra>0,lk:unl?'':sk,unl:unl};
   const L=c=>DN.lk.indexOf(c)>=0,ro=unl||s.status=='posted',
   fld=(c,i,k,lab)=>'<label>'+lab+(L(c)?' (locked)':'')+'</label><input id="'+i+'" inputmode="decimal" autocomplete="off" placeholder="0"'+(L(c)?' readonly style="opacity:.55"':'')+' value="'+(sk.indexOf(c)>=0?esc(s[k]||0):'')+'">';
   $('#dt').textContent=unl?'Correct amounts':(s.status=='completed'?'Edit trip':'Complete trip');
@@ -1520,7 +1520,7 @@ function openDone(id){
   '<div id="d_chw">'+fld('c','d_ch','charge','Charge (AED)'+(s.cpr=='o'?REQ:''))+'</div>'+
   (isOutS(s)?'<div class="two"><div>'+fld('p','d_pk','parking','Parking (AED)')+'</div><div>'+fld('s','d_sl','salik','Salik (AED)')+'</div></div>'+fld('b','d_bt','batha','Batha (AED)'):'<div class="two"><div>'+fld('f','d_fu','fuel','Fuel (AED)')+'</div><div>'+fld('s','d_sl','salik','Salik (AED)')+'</div></div>'+fld('p','d_pk','parking','Parking (AED)'))+
   '<div class="sub">You can save without amounts and add them later with Edit. Once an amount is saved it is locked; use Flag if it must change.</div>'+
-  (unl?'':'<div id="d_pw"><label>Payment'+REQ+'</label><div class="chips" id="d_p"></div><div id="d_m"></div></div>')+'<div class="err" id="d_e"></div><button class="btn" id="d_s" data-a="dsave" style="margin-top:6px">'+(unl?'Save correction':'Mark as completed')+'</button>'+
+  (unl?'':'<div id="d_pw"><label>Payment'+REQ+'</label><div class="chips" id="d_p"></div><div id="d_m"></div><div id="d_r"></div></div>')+'<div class="err" id="d_e"></div><button class="btn" id="d_s" data-a="dsave" style="margin-top:6px">'+(unl?'Save correction':'Mark as completed')+'</button>'+
   '<div class="note">The office checks your trip when the bill is entered in the system. Until then it shows as waiting for bill check.</div></div>';
   drawCopy();if(!unl)drawPay();$('#dlg').classList.remove('hide');
 }
@@ -1532,6 +1532,23 @@ function drawPay(){
   if(DN.cat=='Company')return;
   $('#d_p').innerHTML=[[true,'Paid'],[false,'Not paid']].map(x=>'<button type="button" data-a="pay" data-v="'+x[0]+'" class="'+(DN.paid===x[0]?'on':'')+'">'+x[1]+'</button>').join('');
   $('#d_m').innerHTML=DN.paid===true?'<label>Paid by</label><div class="chips">'+['Cash','Bank'].map(m=>'<button type="button" data-a="pm" data-v="'+m+'" class="'+(DN.pm==m?'on':'')+'">'+m+'</button>').join('')+'</div>':'';
+  drawRa();
+}
+/* paid trips: amount received defaults to Charge + Salik + Parking (fuel / batha are never included); a lower amount leaves the balance due from the customer */
+function dnSch(){return SCHD.find(x=>x.id==DN.id)||SCHA.find(x=>x.id==DN.id&&isOutS(x))}
+function dnRx(){const s=dnSch();return !!s&&!DN.unl&&!DN.copy&&!s.copy&&s.cpr!='o'&&DN.cat!='Company'}
+function dnTot(){const s=dnSch();if(!s)return 0;const K=DN.lk||'',n=i=>{const e=$('#'+i),t=e?e.value.trim():'',v=t===''?0:+t;return isNaN(v)||v<0?0:v},k=(c,key,i)=>K.indexOf(c)>=0?(+s[key]||0):n(i);return Math.round((k('c','charge','d_ch')+k('s','salik','d_sl')+k('p','parking','d_pk'))*100)/100}
+function dnRaNote(){const e=$('#d_ra'),n=$('#d_rn');if(!e||!n)return;const T=dnTot(),t=e.value.trim(),v=t===''?T:+t;
+  if(isNaN(v)||v<0){n.innerHTML='Enter a valid amount.';return}
+  n.innerHTML='Charge + Salik + Parking = AED '+fmt(T)+'. Fuel and batha are not included.'+(v>T+0.004?'<br><b style="color:var(--bad)">More than the total AED '+fmt(T)+'.</b>':(v<T-0.004?'<br><b style="color:var(--bad)">Due from customer: AED '+fmt(Math.round((T-v)*100)/100)+'</b>':''))}
+function dnRaSync(){if(typeof DN=='undefined'||!DN)return;const e=$('#d_ra');if(!e)return;if(!DN.raEd){const T=dnTot();e.value=T>0?String(T):''}dnRaNote()}
+function drawRa(){
+  const w=$('#d_r');if(!w)return;
+  if(!(DN.paid===true&&dnRx())){w.innerHTML='';return}
+  if($('#d_ra'))return;
+  const T=dnTot(),v=DN.raEd&&DN.ra!=null?DN.ra:(T>0?T:'');
+  w.innerHTML='<label>Amount received (AED)</label><input id="d_ra" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(v)+'"><div class="sub" id="d_rn"></div><div class="sub">Shown automatically. If the customer paid less, change it to the lower amount. The balance stays due from the customer.</div>';
+  dnRaNote();
 }
 async function saveDone(){
   const E=m=>{$('#d_e').textContent=m},s=SCHD.find(x=>x.id==DN.id)||SCHA.find(x=>x.id==DN.id&&isOutS(x));E('');if(!s)return;
@@ -1551,7 +1568,8 @@ async function saveDone(){
   const outT=isOutS(s),vh=outT?'':$('#d_v').value.trim(),vn=$('#d_vn').value.trim();
   if(outT){if(!vn)return E('Select the vehicle from the list.')}else{if(!vh)return E('Select the vehicle number from the list.');if(!vn)return E('Select the vehicle name from the list.');if(vh!==s.veh&&myVs().indexOf(vh)<0)return E('Select the vehicle number from the list.');if(vn!==s.vname&&myNs().indexOf(vn)<0)return E('Select the vehicle name from the list.')}if(vh.length>40||vn.length>40)return E('Vehicle number or name is too long.');
   if(!co){if(DN.paid===null)return E('Select Paid or Not paid.');if(DN.paid&&!DN.pm)return E('Select Cash or Bank.')}
-  const linked=DN.copy&&(s.obill||(s.copy&&s.cwait===false&&s.bill)),u={status:'completed',bill:DN.copy?(linked?String(linked):''):b,cbill:DN.copy?b:'',copy:!!DN.copy,cwait:!!DN.copy&&!linked,veh:vh,vname:vn,lk:lk,paid:co?false:DN.paid,pm:(!co&&DN.paid)?DN.pm:'',doneAt:Date.now()};if(s.wait){u.wait=false;u.wAt=firebase.firestore.FieldValue.delete()}
+  let ra=null;if(!co&&DN.paid&&dnRx()){const T=Math.round(((+am.charge||0)+(+am.salik||0)+(+am.parking||0))*100)/100,rt=($('#d_ra')||{value:''}).value.trim();if(rt!==''){const v=+rt;if(isNaN(v)||v<=0)return E('Amount received must be more than 0. If nothing was received, choose Not paid.');if(v>T+0.004)return E('Amount received cannot be more than AED '+fmt(T)+' (charge + Salik + parking).');if(v<T-0.004)ra=Math.round(v*100)/100}}
+  const linked=DN.copy&&(s.obill||(s.copy&&s.cwait===false&&s.bill)),u={status:'completed',bill:DN.copy?(linked?String(linked):''):b,cbill:DN.copy?b:'',copy:!!DN.copy,cwait:!!DN.copy&&!linked,veh:vh,vname:vn,lk:lk,paid:co?false:DN.paid,pm:(!co&&DN.paid)?DN.pm:'',doneAt:Date.now()};if(ra!=null)u.ra=ra;else if(+s.ra>0)u.ra=0;if(s.wait){u.wait=false;u.wAt=firebase.firestore.FieldValue.delete()}
   $('#d_s').disabled=true;
   const rg=db.collection('billreg'),bt=db.batch();
   try{const g=await rg.doc(b).get();
@@ -1602,7 +1620,8 @@ async function advDecline(id){
 function acctHtml(){const a=D&&D.acct;if(a&&+a.bal<-0.004)return '<div style="margin:-4px 2px 12px;color:#d92d20;font-size:12.5px;font-weight:700;line-height:1.45">Virtual account: the company owes you AED '+fmt(-a.bal)+'<div style="font-weight:500;font-size:11.5px">Paid back with your salary or by bank transfer. See Info → Virtual account.</div></div>';if(!a||!(+a.bal>0))return '';const n=(a.items||[]).length;return '<div style="margin:-4px 2px 12px;color:#d92d20;font-size:12.5px;font-weight:700;line-height:1.45">Company cash account balance: AED '+fmt(a.bal)+'<div style="font-weight:500;font-size:11.5px">Given AED '+fmt((a.items||[]).reduce((q,x)=>q+(+x.amt||0),0))+(n>1?' in '+n+' accounts':' on '+fdt(a.items[0].date))+'. For Adnoc, Salik and approved expenses only. The accountant updates this live.</div></div>'}
 /* ---------- footer and cash deposit ---------- */
 /* cash of trips still at accountant check (completed here, not yet in the Trip Sheet) joins the Cash tab at once */
-function schCash(){const have=((D&&D.done)||[]).map(t=>String(t.bill));return SCHD.filter(s=>s.status=='completed'&&!s.cwait&&!s.copy&&s.paid===true&&s.pm=='Cash'&&(s.cat||'Company')!='Company'&&(+s.charge||0)>0&&!(+s.pdep>0)&&s.bill&&have.indexOf(String(s.bill))<0).map(s=>({bill:String(s.bill),date:s.date||'',customer:s.customer||'',amt:+s.charge||0,rcv:0,pend:+s.charge||0,ver:1})).sort((a,b)=>a.date<b.date?-1:1)}
+const schAmt=s=>{const c=+s.charge||0,r=+s.ra||0;return r>0?Math.min(c,r):c};
+function schCash(){const have=((D&&D.done)||[]).map(t=>String(t.bill));return SCHD.filter(s=>s.status=='completed'&&!s.cwait&&!s.copy&&s.paid===true&&s.pm=='Cash'&&(s.cat||'Company')!='Company'&&(+s.charge||0)>0&&!(+s.pdep>0)&&s.bill&&have.indexOf(String(s.bill))<0).map(s=>({bill:String(s.bill),date:s.date||'',customer:s.customer||'',amt:schAmt(s),rcv:0,pend:schAmt(s),ver:1})).sort((a,b)=>a.date<b.date?-1:1)}
 function cashItems(){const ci=(((D&&D.cash)||{}).items||[]).filter(t=>(+t.pend||0)>0),h=ci.map(t=>String(t.bill));return ci.concat(schCash().filter(x=>h.indexOf(x.bill)<0))}
 function cashTot(){return Math.round(cashItems().reduce((q,t)=>q+(+t.pend||0),0)*100)/100}
 const FOOT=()=>'<div class="foot"><div class="lg"><img src="'+LOGO+'" alt=""></div>© '+new Date().getFullYear()+' Mohammed Shamnad Cheripurath. All rights reserved.<br>Driver App '+VER+'<div id="uaeclk">'+(window.uaeHtml?uaeHtml():'')+'</div></div>';
@@ -1755,6 +1774,7 @@ document.addEventListener('click',e=>{
   else if(a=='pm'){DN.pm=v;drawPay()}
   else if(a=='dsave')saveDone();
 });
+document.addEventListener('input',e=>{const i=e.target&&e.target.id;if(!i||typeof DN=='undefined'||!DN)return;if(i=='d_ra'){const rv=e.target.value.trim();DN.raEd=rv!=='';DN.ra=rv===''||isNaN(+rv)?null:+rv;dnRaNote()}else if(i=='d_ch'||i=='d_sl'||i=='d_pk')dnRaSync()});
 $('#dx').onclick=()=>{$('#dlg').classList.add('hide');closeNotif()};
 $('#avb').onclick=()=>{$('#prof').classList.remove('hide')};$('#bellb').onclick=openNotif;$('#almb').onclick=openAlm;setInterval(()=>{if(U&&ALP===null)almLoad()},4000);$('#pc').onclick=()=>$('#prof').classList.add('hide');
 let LST=0;
