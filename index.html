@@ -1060,7 +1060,7 @@ const FB_CFG={apiKey:"AIzaSyDjIdRU9ZheXDQYmE-8onjE3Vow_cX7t44",authDomain:"saifn
 let fbAuth=null,db=null;if(FBOK){firebase.initializeApp(FB_CFG);fbAuth=firebase.auth();db=firebase.firestore();try{db.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){}try{fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)}catch(e){}window.LOGLIM=400;window.RM_T={};window.RM=(c,sn)=>{const n=sn.docChanges().length,o=RM_T[c]=RM_T[c]||{server:0,cache:0,cold:0,fs:0};o[sn.metadata.fromCache?'cache':'server']+=n;if(!sn.metadata.fromCache&&!o.fs){o.fs=1;o.cold=sn.size}};document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&(e.key=='M'||e.key=='m')){e.preventDefault();let t=0,c=0,cd=0,l=[];for(const k in RM_T){t+=RM_T[k].server;cd+=RM_T[k].cold||0;c+=RM_T[k].cache;l.push(k+': server '+RM_T[k].server+' / cache '+RM_T[k].cache+' / full-load '+(RM_T[k].cold||0))}alert('Offline cache: '+window.__persist+'\nProtocol: '+location.protocol+'\nDocs in first full load (billed again each time the app was closed 30+ min): '+cd+'\nBilled reads this session: '+t+'\nFree (cache) reads: '+c+'\n\n'+l.join('\n'))}});window.readMeter=()=>{console.table(RM_T);console.log('offline cache:',window.__persist);return RM_T};try{db.enablePersistence({synchronizeTabs:true}).then(()=>{window.__persist='ON'}).catch(e=>{window.__persist='FAILED: '+(e&&e.code);console.warn('Firestore offline cache is NOT active:',e&&e.code)})}catch(e){window.__persist='FAILED'}try{if(localStorage.getItem('sn_maint')==='1')db.disableNetwork().catch(()=>{})}catch(e){}}
 const OWNER_UID='jbpMG80Yh7bjUzS5SxAp9Le47q93';let BOTH=false,USERN='',SYNC={},unsubs=[],pushT=null,LOADED=false,STARTED=false,rfT=null;
 const sj=o=>JSON.stringify(o,(k,v)=>v&&typeof v=='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
-const APR=[],CCK=[],DBI=[],CHQ=[],PTN=[],PWD=[],CDOC={},WAL={adnoc:{base:0,ent:[]},salik:{base:0,ent:[]}};let CLOSEDTO='',CFG_CT=false,PEND=0,LASTSYNC=0;const COLS=()=>({trips:T,cash:CL,bank:BL,expenses:EXP,payments:PAY,loans:LN,loanpay:LP,advances:ADV,fines:FIN,errors:ERR,logs:LOG,approvals:APR,cashchecks:CCK,dblignore:DBI}),NEWF={expenses:1,loanpay:1,errors:1,logs:1,approvals:1,cashchecks:1,dblignore:1};
+const APR=[],CCK=[],DBI=[],CHQ=[],PTN=[],PWD=[],CDOC={},WAL={adnoc:{base:0,ent:[]},salik:{base:0,ent:[]}};let CLOSEDTO='',CFG_CT=false,PEND=0,LASTSYNC=0;const COLS=()=>({trips:T,cash:CL,bank:BL,expenses:EXP,payments:PAY,loans:LN,loanpay:LP,advances:ADV,fines:FIN,errors:ERR,logs:LOG,approvals:APR,cashchecks:CCK,dblignore:DBI,dues:DUE}),NEWF={expenses:1,loanpay:1,errors:1,logs:1,approvals:1,cashchecks:1,dblignore:1,dues:1};
 function cmpDB(a,b){const x=String(a.date||''),y=String(b.date||'');return x<y?-1:x>y?1:(+a.bill||0)-(+b.bill||0)}
 const keyOf=(c,x)=>{if(!x._k){x._k=(c!='trips'&&x.id!=null)?String(x.id):'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);x._ts=x._ts||Date.now()}if(c!='logs'){if(!x._by)x._by=BY();if(!x._at)x._at=x._ts}return x._k};
 const sortC=c=>COLS()[c].sort((a,b)=>NEWF[c]?(b._ts||0)-(a._ts||0):(a._ts||0)-(b._ts||0));
@@ -1075,7 +1075,7 @@ for(let i=0;i<ops.length;i+=200){const part=ops.slice(i,i+200);try{await mkBatch
 if(net)cloudState('err');else{LASTSYNC=Date.now();cloudState('ok')}},150)}
 function applyCfg(d){[['DR',DR],['CO',CO],['VE',VE],['VN',VN],['PL',PL],['ST',ST],['CHQ',CHQ]].forEach(([k,a])=>{if(d[k])a.splice(0,a.length,...d[k])});if(d.DI){Object.keys(DI).forEach(k=>delete DI[k]);Object.assign(DI,d.DI)}if(d.SAL){Object.keys(SAL).forEach(k=>delete SAL[k]);Object.assign(SAL,d.SAL)}if(d.BR)Object.assign(BR,d.BR);if(d.bill)bill=Math.max(bill,+d.bill);if(d.invN)invN=Math.max(invN,+d.invN);if(d.invS)invS=Math.max(invS,+d.invS);if(d.lpN)window.LPN=Math.max(window.LPN||1,+d.lpN);if(d.CF){Object.keys(CF).forEach(k=>delete CF[k]);Object.assign(CF,d.CF)}if(d.PTN)PTN.splice(0,PTN.length,...d.PTN);if(d.PWD)PWD.splice(0,PWD.length,...d.PWD);if(d.DACC){DACC.length=0;DACC.push(...d.DACC)}if(d.WAL)['adnoc','salik'].forEach(k=>{if(d.WAL[k])WAL[k]={base:+d.WAL[k].base||0,ent:d.WAL[k].ent||[]}});if(d.CDOC){Object.keys(CDOC).forEach(k=>delete CDOC[k]);Object.assign(CDOC,d.CDOC)}window.CMC=d.cm||{};CFG_CT=d.closedTo!==undefined;if(CFG_CT)CLOSEDTO=d.closedTo||'';SYNC._cfg=sj(cfgObj())}
 const SOFT=['Dashboard','Statements','Companies & Drivers','Audit Log','Cash Ledger','Approvals'];
-function liveBills(t){try{if(t=='Collections'){const a=document.activeElement,typing=a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&$('#view')&&$('#view').contains(a);if(typing||RX.inv||RX.bill){dtDraw();toast('Collections updated with new bills')}else duesV()}else if(t=='Filter Bills'&&$('#fbr')&&$('#fbr').innerHTML.trim()){fbDraw()}if(typeof IE!='undefined'&&IE&&$('#iebn'))$('#iebn').outerHTML=ieBanner()}catch(e){console.error(e)}}
+function liveBills(t){try{if(t=='Collections'){const a=document.activeElement,typing=a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&$('#view')&&$('#view').contains(a);if(typing||RX.inv||RX.bill){dtDraw();toast('Collections updated with new bills')}else duesV()}else if(t=='Payment Dues'){const a=document.activeElement,typing=a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&$('#view')&&$('#view').contains(a);if(!typing&&!($('#m')&&$('#m').style.display=='grid'))window.pdDraw&&pdDraw()}else if(t=='Filter Bills'&&$('#fbr')&&$('#fbr').innerHTML.trim()){fbDraw()}if(typeof IE!='undefined'&&IE&&$('#iebn'))$('#iebn').outerHTML=ieBanner()}catch(e){console.error(e)}}
 function afterRemote(){try{migVeh()}catch(e){console.error(e)}T.forEach(t=>{if(+t.bill>=bill)bill=+t.bill+1});try{updBadges()}catch(e){}if(!LOADED)return;clearTimeout(rfT);rfT=setTimeout(function rf(){if(Date.now()-(window.__scAt||0)<900){rfT=setTimeout(rf,500);return}const t=$('#ttl')&&$('#ttl').textContent;if(!$('#app').classList.contains('hide')&&!($('#m')&&$('#m').style.display=='grid')){const y0=scrollY;if(SOFT.includes(t))refresh();else liveBills(t);if(scrollY!==y0)scrollTo(0,y0)}try{window.billChkSoon&&window.billChkSoon()}catch(e){}},400)}
 function listen(){const C=COLS(),ps=[];Object.keys(C).forEach(c=>ps.push(new Promise(res=>{let first=true;unsubs.push((c=='logs'?db.collection(c).orderBy('_ts','desc').limit(LOGLIM):db.collection(c)).onSnapshot({includeMetadataChanges:true},sn=>{try{RM(c,sn)}catch(e){}try{(window.PWK=window.PWK||{})[c]=sn.docs.filter(d=>d.metadata.hasPendingWrites).map(d=>d.id)}catch(e){}if(!sn.metadata.fromCache)LASTSYNC=Date.now();let ch=0;const S=SYNC[c]=SYNC[c]||{};sn.docChanges().forEach(dc=>{const k=dc.doc.id,arr=C[c];if(dc.type=='removed'){const i=arr.findIndex(x=>x._k==k);if(i>=0){arr.splice(i,1);ch=1}delete S[k];return}const v=dc.doc.data(),j=sj(v);if(S[k]===j)return;S[k]=j;const i=arr.findIndex(x=>x._k==k);i>=0?arr[i]=v:arr.push(v);ch=1});if(ch){sortC(c);afterRemote()}if(first){first=false;res()}},e=>{console.error(e);if(!e||e.code!='permission-denied')cloudState('err');if(first){first=false;res()}}))})));
 ps.push(new Promise(res=>{let first=true;unsubs.push(db.collection('meta').doc('config').onSnapshot(s=>{if(s.exists){applyCfg(s.data());afterRemote()}if(first){first=false;res()}},()=>{if(first){first=false;res()}}))}));
@@ -1117,14 +1117,14 @@ const tbl=(h,r)=>`<div class="tw"><table><tr>${h.map((x,i)=>`<th class="${i>3?'n
 let role='corp',user='',GT;
 
 
-const NAV={corp:['Dashboard','Statements','Companies & Drivers','Drivers','Driver Rewards','Outside Drivers','Salary','Deductions','Collections','Scheduled Trips','Mail','Live Map','Location Monitoring','Cash Ledger','Bank','Expenses','Virtual Accounts','EMI','Error Corrections','Double Entry Check','Masters','Letterhead','Letterpad','Company Documents','Team Access','Audit Log','Drive'],acc:['Trip Sheet','Invoice','Letterpad','Filter Bills','Scheduled Trips','Mail','Collections','Driver Rewards','Cash Ledger','Expenses','Virtual Accounts','EMI','Bank','Double Entry Check','Drive']};
-const VIEWS=()=>({'Live Map':window.mapV,'Location Monitoring':window.locMonV,'Dashboard':dash,'Statements':stmt,'Companies & Drivers':comp,'Drivers':window.drvPV,'Driver Rewards':window.rewardsV,'Trip Sheet':sheet,'Outside Drivers':outV,'Invoice':inv,'Letterpad':window.lpV,'Filter Bills':fbV,'Collections':duesV,'Cash Ledger':cashV,'Bank':bankV,'Expenses':expV,'EMI':emiV,'Salary':salaryV,'Deductions':finV,'Error Corrections':errV,'Masters':mastV,'Audit Log':auditV,'Letterhead':lhV,'Drive':drvV,'Team Access':teamV,'Approvals':window.aprV,'Daily Summary':window.sumV,'Deleted Items':window.trashV,'Owner Console':window.ownerV,'Reversals':window.revV,'Flags':window.flagV,'Partners Share':window.psV,'Company Documents':window.cdV,'Virtual Accounts':window.vaV,'Adnoc':window.adV,'Salik':window.slV,'Scheduled Trips':window.schV,'Double Entry Check':window.dblV,'Close Month':window.cmV,'Mail':window.mailV});
+const NAV={corp:['Dashboard','Statements','Companies & Drivers','Drivers','Driver Rewards','Outside Drivers','Salary','Deductions','Collections','Scheduled Trips','Mail','Live Map','Location Monitoring','Cash Ledger','Bank','Payment Dues','Expenses','Virtual Accounts','EMI','Error Corrections','Double Entry Check','Masters','Letterhead','Letterpad','Company Documents','Team Access','Audit Log','Drive'],acc:['Trip Sheet','Invoice','Letterpad','Filter Bills','Scheduled Trips','Mail','Collections','Driver Rewards','Cash Ledger','Expenses','Virtual Accounts','EMI','Bank','Payment Dues','Double Entry Check','Drive']};
+const VIEWS=()=>({'Live Map':window.mapV,'Location Monitoring':window.locMonV,'Dashboard':dash,'Statements':stmt,'Companies & Drivers':comp,'Drivers':window.drvPV,'Driver Rewards':window.rewardsV,'Trip Sheet':sheet,'Outside Drivers':outV,'Invoice':inv,'Letterpad':window.lpV,'Filter Bills':fbV,'Collections':duesV,'Cash Ledger':cashV,'Bank':bankV,'Payment Dues':window.pdV,'Expenses':expV,'EMI':emiV,'Salary':salaryV,'Deductions':finV,'Error Corrections':errV,'Masters':mastV,'Audit Log':auditV,'Letterhead':lhV,'Drive':drvV,'Team Access':teamV,'Approvals':window.aprV,'Daily Summary':window.sumV,'Deleted Items':window.trashV,'Owner Console':window.ownerV,'Reversals':window.revV,'Flags':window.flagV,'Partners Share':window.psV,'Company Documents':window.cdV,'Virtual Accounts':window.vaV,'Adnoc':window.adV,'Salik':window.slV,'Scheduled Trips':window.schV,'Double Entry Check':window.dblV,'Close Month':window.cmV,'Mail':window.mailV});
 const NGL=['Overview','Operations','Billing','Finance','Control'],
 HUBS=[{l:'Dashboard',g:0,m:['Dashboard','Daily Summary']},{l:'Approvals',g:0,m:['Approvals']},{l:'Owner Console',g:0,m:['Owner Console']},
 {l:'Trip Sheet',g:1,m:['Trip Sheet']},{l:'Scheduled Trips',g:1,m:['Scheduled Trips']},{l:'Drivers & Fleet',g:1,m:['Drivers','Driver Rewards','Outside Drivers','Companies & Drivers']},{l:'Tracking',g:1,m:['Live Map','Location Monitoring']},
 {l:'Mail',g:2,m:['Mail']},
 {l:'Billing',g:2,m:['Invoice','Filter Bills','Statements','Collections']},{l:'Documents',g:2,m:['Letterpad','Letterhead','Company Documents','Drive']},
-{l:'Accounts',g:3,m:['Cash Ledger','Bank','Expenses','Virtual Accounts','EMI']},{l:'Fuel & Tolls',g:3,m:['Adnoc','Salik']},{l:'Payroll',g:3,m:['Salary','Deductions','Partners Share']},
+{l:'Accounts',g:3,m:['Cash Ledger','Bank','Payment Dues','Expenses','Virtual Accounts','EMI']},{l:'Fuel & Tolls',g:3,m:['Adnoc','Salik']},{l:'Payroll',g:3,m:['Salary','Deductions','Partners Share']},
 {l:'Corrections',g:4,m:['Flags','Error Corrections','Double Entry Check','Reversals','Deleted Items']},{l:'Close Month',g:4,m:['Close Month']},{l:'Administration',g:4,m:['Masters','Team Access','Audit Log']}],
 hubOf=n=>HUBS.find(h=>h.m.includes(n)),gIdx=n=>{const h=hubOf(n);return h?h.g:NGL.length-1},navGrp=n=>NGL[gIdx(n)];
 function swView(){role=role=='corp'?'acc':'corp';UNL=false;enter()}
@@ -1269,7 +1269,7 @@ const MODES=['Bank Transfer','WPS','Cash','Cheque','Mobile Wallet'],AR={DR,CO,VE
 const today=()=>UAE.date(),DAY=864e5;
 const CL=[];
 const BL=[];
-const EXP=[],LP=[],LN=[],PAY=[],DACC=[];
+const EXP=[],LP=[],LN=[],PAY=[],DACC=[],DUE=[];
 const bal=L=>L.reduce((s,x)=>x.pc?s:s+(x.k=='in'?x.amt:-x.amt),0);
 const ent=(L,o)=>L.push(Object.assign({id:eid++,ts:Date.now(),date:today(),by:BY(),ref:'',note:'',rf:(window.entRf?entRf(o):'')},o));
 const txnUsed=r=>BL.some(x=>x.ref&&String(x.ref).toLowerCase()==String(r).trim().toLowerCase());
@@ -1431,7 +1431,7 @@ function bkOpen(d){return OWNR()||!(typeof CLOSEDTO=='string'&&d<=CLOSEDTO)}
 function bkClean(){BL.forEach(x=>{if((x.pc||x.scr!==undefined||x.stm!==undefined)&&bkOpen(x.date)){x.pc=0;delete x.scr;delete x.stm;if(x.ref=='Awaiting UTR')x.ref=''}})}
 function bkPost(){bkOld().filter(t=>bkOpen(t.date)&&!PAY.some(p=>(p.al||[]).some(a=>a.bill==t.bill))).forEach(t=>ent(BL,{k:'in',amt:cashT(t),src:'Trip bank payment',ref:'',note:`Bill ${t.bill} · ${t.driver} · ${t.customer}`,date:t.date,lk:'T'+t.bill}))}
 let BKF={t:'All',s:'All',q:'',m:today().slice(0,7)};
-const bkKind=x=>x.src=='Bank charge'?'Charges':x.src=='Opening balance'?'Opening':(x.xf||String(x.lk||'').startsWith('VT'))?'Transfers':({T:'Bills',P:'Invoices',E:'Expenses'})[String(x.lk||'')[0]]||'Other';
+const bkKind=x=>x.src=='Bank charge'?'Charges':x.src=='Opening balance'?'Opening':(x.xf||String(x.lk||'').startsWith('VT'))?'Transfers':({T:'Bills',P:'Invoices',M:'Invoices',E:'Expenses'})[String(x.lk||'')[0]]||'Other';
 const BKC={Bills:['#dcfce7','#15803d'],Invoices:['#dbeafe','#1d4ed8'],Expenses:['#ffedd5','#c2410c'],Charges:['#fee2e2','#b91c1c'],Transfers:['#ede9fe','#6d28d9'],Opening:['#e5e7eb','#374151'],Other:['#f3f4f6','#4b5563']};
 const bkIc={Bills:'',Invoices:'',Expenses:'',Charges:'',Transfers:'',Opening:'',Other:''};
 function bankV(){const n=BL.length,p=BL.filter(x=>x.pc).length;bkPost();bkClean();if(n!=BL.length||p!=BL.filter(x=>x.pc).length)save();
@@ -1618,12 +1618,12 @@ function rxPick(inv,bill){RX={inv:String(inv||''),bill:String(bill||'')};const a
 function rxSave(mode){if(window.cfmOpen&&cfmOpen())return;const x=rxTarget();if(!x)return alert('Enter an invoice number or a bill number');if(x.err)return alert(x.err);const a=r2c(g('rx_amt')),dt=g('rx_date'),note=g('rx_note').trim();if(!(a>0))return alert('Enter the amount received');if(a>x.due+1e-9)return alert('More than the balance AED '+fmt(x.due));if(!dt)return alert('Select the date');if(window.lockOk&&!lockOk(dt,'Recording a payment'))return;
 const o={type:'pay',key:x.key,inv:x.I?x.I.no:'',party:x.party,amt:a,mode,tx:'',date:dt,note};if(x.t)o.bill=x.t.bill;
 if(window.getAPL&&a>getAPL()){if(APR.some(p=>p.status=='pending'&&p.type=='pay'&&p.key==o.key&&p.inv==o.inv&&p.bill==o.bill))return alert('A payment for this is already waiting for admin approval');return askApproval(o)}
-const left=r2c(x.due-a);cfmBox({title:'Confirm payment received',line:x.party+' · AED '+fmt(a)+' · '+(mode=='Bank'?'bank (waits for statement)':'cash'),sub:[x.label,left>0?'AED '+fmt(left)+' stays as due.':'This clears the balance.'],big:a>=5000,go:()=>rxPost(o)})}
+const left=r2c(x.due-a);cfmBox({title:'Confirm payment received',line:x.party+' · AED '+fmt(a)+' · '+(mode=='Bank'?'bank':'cash'),sub:[x.label,left>0?'AED '+fmt(left)+' stays as due.':'This clears the balance.'],big:a>=5000,go:()=>rxPost(o)})}
 function rxPost(o){const I=o.inv?ciGet(o.inv):null,L=I?ciBills(I):dueL(o.key).filter(t=>t.bill==o.bill),due=I?ciBal(I):sum(L,bdue);if(!(due>0)||o.amt>due+1e-9)return alert('The balance has changed. Check it and try again.');
 let left=o.amt;const al=[];L.forEach(t=>{if(left<=0)return;const p=r2c(Math.min(left,bdue(t)));if(!(p>0))return;t.rp=r2c((+t.rp||0)+p);if(t.rp>=amt(t)-1e-9)t.paid=1;al.push({bill:t.bill,amt:p});left=r2c(left-p)});
 const id=eid++,bl=al.map(x=>x.bill).join(', ')||(I?(I.ob?'opening due':I.bills.join(', ')):o.bill),ref=I?I.no:'Bill '+o.bill,rec={id,ts:Date.now(),key:o.key,party:o.party,inv:o.inv,date:o.date,amt:o.amt,mode:o.mode,tx:'',note:o.note,al,by:BY()};if(o.bill!=null)rec.bill=o.bill;PAY.push(rec);
-ent(o.mode=='Cash'?CL:BL,{k:'in',amt:o.amt,src:'Dues collected · '+ref,ref:o.mode=='Cash'?ref:'',pc:o.mode=='Bank'?1:0,note:o.party+' · '+ref+' · bills '+bl,date:o.date,lk:'P'+id});
-lg('Payment collected',`${o.party} · ${ref} · AED ${o.amt} via ${o.mode} · bills ${bl}`,o.note);save();toast('Payment recorded · '+(o.mode=='Cash'?'cash ledger':'bank, waiting for statement'));RX={inv:'',bill:''};duesV();rvAsk(id)}
+ent(o.mode=='Cash'?CL:BL,{k:'in',amt:o.amt,src:'Dues collected · '+ref,ref:o.mode=='Cash'?ref:'',pc:0,note:o.party+' · '+ref+' · bills '+bl,date:o.date,lk:'P'+id});
+lg('Payment collected',`${o.party} · ${ref} · AED ${o.amt} via ${o.mode} · bills ${bl}`,o.note);save();toast('Payment recorded · '+(o.mode=='Cash'?'cash ledger':'bank balance'));RX={inv:'',bill:''};duesV();rvAsk(id)}
 /* ----- owner only: opening dues (invoices issued before the software started) ----- */
 function obRefresh(){const n=$('#ttl').textContent;try{n=='Invoice'?inv():duesV()}catch(e){console.error(e)}}
 function obT(){const c=g('ob_t')=='C';$('#ob_cw').style.display=c?'':'none';$('#ob_uw').style.display=c?'none':''}
@@ -1659,7 +1659,7 @@ const I=DQ.inv&&ciGet(DQ.inv);if(I&&I.key==k&&ciBal(I)>0){const b=ciBal(I);h+=`<
 function payRec(){const k=DQ.k,I=ciGet(DQ.inv);if(!I||I.key!=k)return alert('Payments can be recorded only against an invoice that was sent for collection');const L=ciBills(I),due=ciBal(I),a=+g('pa_a'),m=g('pa_m'),tx=g('pa_t').trim(),dt=g('pa_d');if(!(due>0))return alert('This invoice is already fully paid');if(!(a>0))return alert('Enter the amount received');if(a>due+1e-9)return alert('More than the invoice balance AED '+fmt(due));if(!dt)return alert('Select the date');
 let left=a;const al=[],nm=I.party;L.forEach(t=>{if(left<=0)return;const p=Math.min(left,bdue(t));if(!(p>0))return;t.rp=(+t.rp||0)+p;if(t.rp>=amt(t)-1e-9)t.paid=1;al.push({bill:t.bill,amt:p});left-=p});
 const id=eid++,bl=al.map(x=>x.bill).join(', ')||(I.ob?'opening due':I.bills.join(', '));PAY.push({id,ts:Date.now(),key:k,party:nm,inv:I.no,date:dt,amt:a,mode:m,tx:m=='Bank'?tx:'',note:g('pa_n').trim(),al,by:BY()});
-ent(m=='Cash'?CL:BL,{k:'in',amt:a,src:'Dues collected \u00b7 '+I.no,ref:m=='Cash'?I.no:'',pc:m=='Bank'?1:0,note:nm+' \u00b7 '+I.no+' \u00b7 bills '+bl,date:dt,lk:'P'+id});
+ent(m=='Cash'?CL:BL,{k:'in',amt:a,src:'Dues collected \u00b7 '+I.no,ref:m=='Cash'?I.no:'',pc:0,note:nm+' \u00b7 '+I.no+' \u00b7 bills '+bl,date:dt,lk:'P'+id});
 lg('Payment collected',`${nm} \u00b7 ${I.no} \u00b7 AED ${a} via ${m}${m=='Bank'?' ('+tx+')':''} \u00b7 bills ${bl}`,g('pa_n'));save();toast('Payment recorded against '+I.no+' \u00b7 '+(m=='Cash'?'credited to cash ledger':'credited to bank (awaiting admin UTR confirmation)'));DQ.inv='';duesV();rvAsk(id)}
 function rvAsk(id){const p=PAY.find(x=>x.id==id&&!x.ci);if(!p)return;sfBar('rvask','Payment of AED '+fmt(p.amt)+' recorded against '+(p.inv||'Bill '+p.bill)+'. Download the received voucher?','Yes, download voucher','No',()=>rcvVoucher(id))}
 function rcvVoucher(id){try{if(!window.jspdf)return toast('PDF engine not loaded');const p=PAY.find(x=>x.id==id&&!x.ci);if(!p)return;const I=ciGet(p.inv),bal=I?Math.max(0,Math.round((I.amt-sum(PAY.filter(q=>!q.ci&&q.inv==I.no&&q.ts<=p.ts),q=>+q.amt||0))*100)/100):0;
@@ -1667,7 +1667,7 @@ const d=pdfBase('Payment received voucher',['Voucher no: RV-'+p.id+'    Date: '+
 pdfTable(d,['Particulars','Details'],[['Received from',p.party],[p.inv||p.bill==null?'Against invoice no':'Against bill no',p.inv||p.bill||'-'],['Amount received (AED)',fmt(+p.amt)],['Amount in words',aedWords(p.amt)],['Date received',dmy(p.date)],['Received via',p.mode+(p.tx?'  \u00b7  UTR / Txn ID '+p.tx:p.mode=='Bank'?'  \u00b7  UTR pending admin confirmation':'  \u00b7  Cash ledger ref '+(p.inv||'RCPT-'+p.id))],['Bills settled',(p.al||[]).map(x=>x.bill+' (AED '+fmt(x.amt)+')').join(', ')||'-'],['Invoice balance after this payment (AED)',fmt(bal)],['Note',p.note||'-']],{fs:9,cs:{0:{fontStyle:'bold',cellWidth:60}}});d.y0+=6;
 d.autoTable({head:[['Received by (accountant)','Paid by (customer / company)','Approved by (admin / owner)','Digital stamp / authentication']],body:[[p.by||'','','','']],startY:d.y0,margin:{top:d.TOP,bottom:d.BOT+4,left:d.mx,right:d.mx},theme:'grid',styles:{fontSize:8.5,cellPadding:2,lineColor:[150,160,190],lineWidth:.2,textColor:NV,overflow:'linebreak',valign:'bottom',minCellHeight:34},didDrawCell:accSig(d,0),headStyles:{fillColor:NV,textColor:255,fontStyle:'bold',valign:'middle',minCellHeight:10},columnStyles:{3:{cellWidth:40}}});
 pdfSave(d,'Received_Voucher_'+String(p.inv||p.id).replace(/[^A-Za-z0-9-]+/g,'_')+'_'+p.id)}catch(e){console.error(e);alert('Could not create voucher')}}
-function delPay(id){need(()=>{const i=PAY.findIndex(x=>x.id==id);if(i<0)return;const p=PAY.splice(i,1)[0];p.al.forEach(x=>{const t=T.find(b=>b.bill==x.bill);if(t){t.rp=Math.max(0,(+t.rp||0)-x.amt);if(t.rp<amt(t)-1e-9)t.paid=0}});unlink('P'+id);lg('Payment reversed',`${p.party} · AED ${p.amt} · ${p.mode}${p.tx?' ('+p.tx+')':''}`);save();duesV()})}
+function delPay(id){need(()=>{const i=PAY.findIndex(x=>x.id==id);if(i<0)return;const p=PAY.splice(i,1)[0];try{window.pdUndoAdv&&pdUndoAdv(p)}catch(e){}p.al.forEach(x=>{const t=T.find(b=>b.bill==x.bill);if(t){t.rp=Math.max(0,(+t.rp||0)-x.amt);if(t.rp<amt(t)-1e-9)t.paid=0}});unlink('P'+id);lg('Payment reversed',`${p.party} · AED ${p.amt} · ${p.mode}${p.tx?' ('+p.tx+')':''}`);save();duesV()})}
 function pdfPStmt(){try{if(!window.jspdf)return toast('PDF engine not loaded');const k=DQ.k,f=g('ps_f'),to=g('ps_t'),B=T.filter(t=>pk(t)==k),pays=PAY.filter(p=>!p.ci&&p.key==k),nm=B[0]?pn(B[0]):(pays[0]||{}).party||k.slice(2),h={halign:'right'},ev=[];
 B.filter(t=>!t.pm).forEach(t=>{ev.push({d:t.date,r:'Bill '+t.bill,n:route(t),dr:amt(t),cr:0});const al=sum(pays.flatMap(p=>p.al.filter(x=>x.bill==t.bill)),x=>x.amt);if(t.paid&&amt(t)-al>.005)ev.push({d:t.cdt||t.date,r:'Bill '+t.bill,n:'Settled',dr:0,cr:amt(t)-al})});
 pays.forEach(p=>ev.push({d:p.date,r:p.mode=='Bank'?'UTR '+p.tx:'Cash receipt',n:'Payment for bills '+p.al.map(x=>x.bill).join(', '),dr:0,cr:p.amt}));
@@ -1822,7 +1822,7 @@ const pay=nt.pm=='Bank'?'bank':(nt.paid||nt.ra!=null)?(nt.cs=='Received'?'cash':
 lsSet(dKey(),JSON.stringify({t:Date.now(),v:{fb:String(bn),fd:nt.date,fc:pers?'':nt.company,fpers:pers,fcu:nt.customer=='-'?'':nt.customer,fdr:nt.driver,ff:nt.from,ft:nt.to,fv:VE.includes(nt.vehicle)?nt.vehicle:'__v',fvo:VE.includes(nt.vehicle)?'':nt.vehicle,fvn:VN.includes(nt.vname)?nt.vname:'__n',fvn2:VN.includes(nt.vname)?'':(nt.vname||''),ftm:nt.cat||'Company',fty:nt.type,ff2:nt.from2||'',ft2:nt.to2||'',fdp:nt.dept||'',fpm:pay,fra:nt.ra!=null?String(nt.ra):'',fcid:nt.cid||'',c1:String(nt.charge),c2:String(nt.parking),c3:String(nt.salik),e1:String(nt.fuel),e3:String(nt.batha),e4:String(nt.other),wb:String(nt.wb||0),wbn:nt.wbn||'',wbx:!!(+nt.wb||nt.wbn),ftn:String(nt.tn||''),fut:nt.tx||''}}));
 save();toast('Trip undone \u2014 the entry is reopened in Trip Sheet so you can correct it');try{refresh()}catch(e){}}
 function undoAdv(id){const i=ADV.findIndex(x=>x.id==id);if(i<0)return toast('That advance was already removed');const x=ADV[i];if(advMonths(x).some(q=>SAL[x.driver+'|'+q]&&SAL[x.driver+'|'+q].status))return alert('Salary for that month is already released, so this advance cannot be undone here.');ADV.splice(i,1);unlink('A'+x.id);lg('Advance undone',x.driver+' \u00b7 AED '+x.amt+' \u00b7 '+(x.mode||'Cash')+' entry reversed','Undo after save');save();toast('Advance undone');try{refresh()}catch(e){}}
-function undoPay(id){const i=PAY.findIndex(x=>x.id==id);if(i<0)return toast('That payment was already reversed');const p=PAY.splice(i,1)[0];p.al.forEach(x=>{const t=T.find(b=>b.bill==x.bill);if(t){t.rp=Math.max(0,(+t.rp||0)-x.amt);if(t.rp<amt(t)-1e-9)t.paid=0}});unlink('P'+id);lg('Payment undone',p.party+' \u00b7 AED '+p.amt+' \u00b7 '+p.mode,'Undo after save');save();toast('Payment undone');try{refresh()}catch(e){}}
+function undoPay(id){const i=PAY.findIndex(x=>x.id==id);if(i<0)return toast('That payment was already reversed');const p=PAY.splice(i,1)[0];try{window.pdUndoAdv&&pdUndoAdv(p)}catch(e){}p.al.forEach(x=>{const t=T.find(b=>b.bill==x.bill);if(t){t.rp=Math.max(0,(+t.rp||0)-x.amt);if(t.rp<amt(t)-1e-9)t.paid=0}});unlink('P'+id);lg('Payment undone',p.party+' \u00b7 AED '+p.amt+' \u00b7 '+p.mode,'Undo after save');save();toast('Payment undone');try{refresh()}catch(e){}}
 window.onLg=function(a){if(a=='Trip added'){draftClear();const t=T[T.length-1];if(t)showUndo('Trip saved \u00b7 Bill '+t.bill,()=>undoTrip(t.bill))}else if(a=='Advance paid'){const x=ADV[ADV.length-1];if(x)showUndo('Advance saved \u00b7 '+x.driver+' \u00b7 AED '+fmt(x.amt),()=>undoAdv(x.id))}else if(a=='Payment collected'){const p=PAY[PAY.length-1];if(p)showUndo('Payment saved \u00b7 '+p.party+' \u00b7 AED '+fmt(p.amt),()=>undoPay(p.id))}};
 /* ===================== v2: accountability, money safety, clarity ===================== */
 (function(){
@@ -2010,7 +2010,7 @@ function applyPay(a){
   L.forEach(t=>{if(left<=0)return;const p=Math.min(left,bdue(t));if(!(p>0))return;t.rp=(+t.rp||0)+p;if(t.rp>=amt(t)-1e-9)t.paid=1;al.push({bill:t.bill,amt:p});left-=p});
   const id=eid++,bl=al.map(x=>x.bill).join(', ');
   PAY.push({id,ts:Date.now(),key:a.key,inv:a.inv||'',...(a.bill!=null?{bill:a.bill}:{}),party:nm,date:a.date,amt:a.amt,mode:a.mode,tx:a.mode=='Bank'?a.tx:'',note:a.note||'',al,by:a.by,_by:a.by,appr:BY()});
-  ent(a.mode=='Cash'?CL:BL,{k:'in',amt:a.amt,src:'Dues collected'+(I?' · '+I.no:''),ref:a.mode=='Cash'?(I?I.no:'RCPT-'+id):(a.tx||''),pc:a.mode=='Bank'&&!a.tx?1:0,note:nm+(I?' · '+I.no:'')+' · bills '+bl,date:a.date,lk:'P'+id,by:a.by,_by:a.by,appr:BY()});
+  ent(a.mode=='Cash'?CL:BL,{k:'in',amt:a.amt,src:'Dues collected'+(I?' · '+I.no:''),ref:a.mode=='Cash'?(I?I.no:'RCPT-'+id):(a.tx||''),pc:0,note:nm+(I?' · '+I.no:'')+' · bills '+bl,date:a.date,lk:'P'+id,by:a.by,_by:a.by,appr:BY()});
   lg('Payment collected',`${nm} · AED ${a.amt} via ${a.mode}${a.mode=='Bank'?' ('+a.tx+')':''} · bills ${bl}`,'Approved · requested by '+a.by);
   return null}
 function applyAdv(a){
@@ -3228,7 +3228,8 @@ if(r.src=='bank'&&String(lk).startsWith('VT')){const er=bkVaGuard(e,null,0);if(e
 const pre=lk[0];
 if(pre=='A'){const x=ADV.find(a=>a.id==id);if(x){if(advMonths(x).some(q=>revSalLocked(x.driver,q)))return 'Salary for a month in this advance is already released \u2014 reverse that salary first.';ADV.splice(ADV.indexOf(x),1);unlink(lk);return true}}
 else if(pre=='E'){const i=EXP.findIndex(x=>x.id==id);if(i>=0){EXP.splice(i,1);unlink(lk);return true}}
-else if(pre=='P'){const i=PAY.findIndex(x=>x.id==id);if(i>=0){const p=PAY.splice(i,1)[0];p.al.forEach(x=>{const t=T.find(b=>b.bill==x.bill);if(t){t.rp=Math.max(0,(+t.rp||0)-x.amt);if(t.rp<amt(t)-1e-9)t.paid=0}});ciClr(p);unlink(lk);return true}}
+else if(pre=='P'){const i=PAY.findIndex(x=>x.id==id);if(i>=0){const p=PAY.splice(i,1)[0];try{window.pdUndoAdv&&pdUndoAdv(p)}catch(e){}p.al.forEach(x=>{const t=T.find(b=>b.bill==x.bill);if(t){t.rp=Math.max(0,(+t.rp||0)-x.amt);if(t.rp<amt(t)-1e-9)t.paid=0}});ciClr(p);unlink(lk);return true}}
+else if(pre=='M'){const er=window.pdRevLk&&pdRevLk(lk);if(er!==undefined)return er}
 else if(pre=='L'){const i=LP.findIndex(x=>x.id==id);if(i>=0){const p=LP.splice(i,1)[0],l=LN.find(x=>x.id==p.loan);if(l)l.paid=Math.max(0,(+l.paid||0)-1);unlink(lk);return true}}
 else if(pre=='T'){const b=parseInt(lk.slice(1)),t=T.find(x=>x.bill==b);L.splice(L.indexOf(e),1);if(t){t.rcv=Math.max(0,(+t.rcv||0)-e.amt);if(t.rcv<cashT(t)-1e-9){t.cs='Pending';delete t.cdt}}return true}
 if(r.src=='bank'&&e.src=='Salary (WPS)'){Object.keys(SAL).filter(k=>SAL[k]&&SAL[k].bid==e.id).forEach(k=>{const s=SAL[k];salUnpay(s);s.status='Initiated'});if(BL.includes(e))BL.splice(BL.indexOf(e),1);return true}
@@ -4932,6 +4933,321 @@ window.daView=id=>{const A=byId(id);if(!A)return;let b=0;const R0=[];if(+A.amt>0
 (A.ent||[]).forEach(x=>{const a=+x.amt||0;b=rs(b-a);R0.push('<tr><td>'+esc(x.date)+'</td><td>'+esc(x.note||'')+'</td><td class="num">'+(a>0?fmt(a):'')+'</td><td class="num">'+(a<0?fmt(-a):'')+'</td><td class="num"'+col(b)+'>'+fmt(b)+'</td><td>'+(x.so&&OWNR()?'<button class="btn g" onclick="daRevSO('+A.id+','+x.id+')">Reverse</button>':'')+'</td></tr>')});
 modal('<h3>'+esc(A.drv)+' · Virtual account</h3><p class="note" style="margin:4px 0 10px">Balance AED <b'+col(daBal(A))+'>'+fmt(daBal(A))+'</b>'+(A.neg?' · can go below 0':'')+'</p>'+tb(['Date','Details','Debit','Credit','Balance',''],R0,[2,3,4])+'<div style="margin-top:12px"><button class="btn g" onclick="cm()">Close</button></div>')};
 window.daRet=async id=>{const A=byId(id);if(!A)return;const b=daBal(A);if(!(b>0))return;if(!(await snAsk('Driver returned AED '+fmt(b)+' unspent cash? It will be added to the cash ledger.')))return;needAcc(()=>{ent(CL,{date:today(),k:'in',amt:b,src:'Returned by driver account',note:A.drv,xf:1});(A.ent=A.ent||[]).push({id:rid(),date:today(),amt:b,note:'Returned to cash ledger',lk:'',by:BY()});lg('Virtual account balance returned',A.drv+' · AED '+fmt(b)+' returned to cash');save();sync();toast('Balance returned to cash ledger');rr()})};
+})();
+</script>
+<script id="paydues">
+/* ===== Payment Dues tab (Accounts): customers and companies, manual dues, advances, auto-adjust ===== */
+(function(){
+'use strict';
+try{IC['Payment Dues']='<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>'}catch(e){}
+if(!document.getElementById('sch-css')){const st=document.createElement('style');st.id='sch-css';st.textContent='.sxk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}.sxkt{border:1px solid rgba(128,128,128,.28);border-radius:14px;padding:10px 12px;cursor:pointer;background:transparent;color:inherit;font:inherit;text-align:left}.sxkt small{display:block;font-size:12px;opacity:.7}.sxkt b{font-size:24px;line-height:1.25}.sxkt.on{border-color:var(--ink,#111);box-shadow:0 0 0 1px var(--ink,#111) inset}.sxtool{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.sxtool input{flex:1 1 240px;min-width:0}.sxd0{font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase;opacity:.65;margin:18px 0 8px}.sxr{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:1px solid rgba(128,128,128,.25);border-left:5px solid;border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer}.sxr:hover{background:rgba(128,128,128,.07)}.sxr.open{margin-bottom:0;border-radius:14px 14px 0 0}.sxt{width:62px;text-align:center;line-height:1.15}.sxt b{font-size:18px}.sxt small{display:block;font-size:11px;opacity:.7}.sxm{flex:2 1 220px;min-width:0}.sxc{font-weight:700;font-size:15px}.sxc small{font-weight:500;opacity:.65;margin-left:6px}.sxrt{font-size:13px;opacity:.75;margin-top:2px}.sxd{flex:1 1 150px;display:flex;align-items:center;gap:8px;min-width:0}.sxd small{opacity:.6}.sxav{width:28px;height:28px;border-radius:50%;background:#1b57c7;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:none}.sxs{flex:1 1 170px}.sxp{display:inline-block;padding:3px 11px;border-radius:99px;font-weight:800;font-size:12px}.sxsub{font-size:12px;margin-top:3px;opacity:.85}.sxb{display:inline-block;font-size:11px;font-weight:800;margin-left:6px}.sxch{opacity:.5;font-size:12px}.sxx{border:1px solid rgba(128,128,128,.25);border-top:0;border-radius:0 0 14px 14px;margin:0 0 8px;padding:14px;background:rgba(128,128,128,.05)}.sxg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 18px}.sxg small{display:block;font-size:11px;font-weight:700;opacity:.6;text-transform:uppercase;letter-spacing:.04em}.sxbt{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}.sxcal{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}';document.head.appendChild(st)}
+const r2=x=>Math.round((+x||0)*100)/100;
+const V=id=>{const e=document.getElementById(id);return e?String(e.value):''};
+const S=window._pdS=window._pdS||{f:'all',q:'',open:''};
+const dueDocs=()=>DUE.filter(d=>d.type==='due'),advDocs=()=>DUE.filter(d=>d.type==='adv');
+const dBal=d=>Math.max(0,r2((+d.amt||0)-(+d.rcv||0))),aBal=d=>Math.max(0,r2((+d.amt||0)-(+d.used||0)));
+const PKY=(pt,n)=>pt==='P'?'P|'+String(n||'').trim().toLowerCase():'C|'+coN(n);
+const onView=()=>{const t=document.getElementById('ttl');return !!t&&t.textContent==='Payment Dues'};
+const bad=m=>{const e=document.getElementById('pd_err');if(e){e.textContent=m;e.style.display='block'}else toast(m);return false};
+
+/* ---------- data: one row per company / customer ---------- */
+function pdParties(){
+  const m={};
+  const get=(k,n,pt)=>m[k]||(m[k]={k,n,pt,bills:0,bAmt:0,man:0,adv:0,old:'',dues:[],advs:[]});
+  PTL().forEach(x=>{const o=get(x.k,x.n,x.p?'P':'C');o.bills=x.c;o.bAmt=r2(x.d);o.old=x.old});
+  dueDocs().forEach(d=>{const o=get(d.key,d.party,d.pt);o.dues.push(d);const b=dBal(d);if(b>0){o.man=r2(o.man+b);if(!o.old||(d.date&&d.date<o.old))o.old=d.date}});
+  advDocs().forEach(d=>{const o=get(d.key,d.party,d.pt);o.advs.push(d);o.adv=r2(o.adv+aBal(d))});
+  return Object.values(m).map(o=>{o.due=r2(o.bAmt+o.man);o.net=r2(o.due-o.adv);return o}).filter(o=>o.due>0||o.adv>0).sort((a,b)=>b.net-a.net||a.n.localeCompare(b.n));
+}
+function pdName(pt,raw){
+  const n=coN(raw);if(!n)return '';
+  if(pt==='C'){const h=CO.find(c=>c!=='PERSONAL'&&coN(c).toLowerCase()===n.toLowerCase());return h?coN(h):n}
+  const l=n.toLowerCase();let hit=null;
+  try{hit=T.find(t=>isP(t)&&String(t.customer||'').trim().toLowerCase()===l)}catch(e){}
+  if(hit)return String(hit.customer).trim().replace(/\s+/g,' ');
+  const d=DUE.find(x=>x.pt==='P'&&String(x.party).trim().toLowerCase()===l);return d?d.party:n;
+}
+
+/* ---------- advance adjustment (advance is spent on the oldest dues first) ---------- */
+function pdTargets(key){
+  const out=[];
+  dueDocs().filter(d=>d.key===key&&dBal(d)>0).forEach(d=>out.push({kind:'due',d,date:d.date||'',due:dBal(d),lab:'Manual due '+(d.date||'')+(d.note?' · '+d.note:'')}));
+  ciAll(key).filter(I=>ciBal(I)>0).forEach(I=>out.push({kind:'inv',I,date:I.date||'',due:ciBal(I),lab:'Invoice '+I.no}));
+  if(key[0]==='P')looseL(key).forEach(t=>{const b=r2(bdue(t));if(b>0)out.push({kind:'bill',t,date:t.date||'',due:b,lab:'Bill '+t.bill})});
+  return out.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+}
+function pdApply(a,tg,p){
+  const now=Date.now(),by=BY();a.uses=a.uses||[];
+  if(tg.kind==='due'){
+    const d=tg.d,pid=eid++;d.pays=d.pays||[];
+    d.pays.push({id:pid,ts:now,date:today(),amt:p,mode:'Advance',ref:'Advance of '+a.date,adv:a.id,by});
+    d.rcv=r2((+d.rcv||0)+p);a.uses.push({id:pid,ts:now,date:today(),amt:p,to:tg.lab});
+  }else{
+    const I=tg.I||null,L=I?ciBills(I):[tg.t];let left=p;const al=[];
+    L.forEach(t=>{if(left<=0)return;const q=r2(Math.min(left,bdue(t)));if(!(q>0))return;t.rp=r2((+t.rp||0)+q);if(t.rp>=amt(t)-1e-9)t.paid=1;al.push({bill:t.bill,amt:q});left=r2(left-q)});
+    const id=eid++,rec={id,ts:now,key:a.key,party:a.party,inv:I?I.no:'',date:today(),amt:p,mode:'Advance',tx:'',note:'Adjusted from advance of '+a.date,al,by,adv:a.id};
+    if(!I)rec.bill=tg.t.bill;
+    PAY.push(rec);a.uses.push({id,ts:now,date:today(),amt:p,to:tg.lab});
+  }
+  a.used=r2((+a.used||0)+p);
+}
+/* returns the amount adjusted. all=false: only dues dated on or after the advance */
+function pdAdjust(key,all){
+  let done=0;
+  advDocs().filter(a=>a.key===key&&aBal(a)>0).sort((x,y)=>String(x.date).localeCompare(String(y.date))||(x.ts||0)-(y.ts||0)).forEach(a=>{
+    pdTargets(key).forEach(tg=>{
+      const left=aBal(a);if(!(left>0))return;
+      if(!all&&String(tg.date)<String(a.date))return;
+      const p=r2(Math.min(left,tg.due));if(!(p>0))return;
+      pdApply(a,tg,p);done=r2(done+p);
+    });
+  });
+  if(done>0){try{lg('Advance adjusted',(DUE.find(a=>a.key===key)||{}).party+' \u00b7 AED '+fmt(done)+' adjusted from advance')}catch(e){}}
+  return done;
+}
+function pdAutoAll(){
+  let tot=0;
+  [...new Set(advDocs().filter(a=>aBal(a)>0).map(a=>a.key))].forEach(k=>{try{tot=r2(tot+pdAdjust(k,false))}catch(e){console.error(e)}});
+  if(tot>0){save();toast('Advances adjusted against later dues: AED '+fmt(tot))}
+}
+/* called when a payment that used an advance is reversed elsewhere (Collections / Reversals) */
+window.pdUndoAdv=function(p){
+  if(!p||p.adv==null)return;
+  const a=DUE.find(d=>d.type==='adv'&&String(d.id)===String(p.adv));if(!a)return;
+  a.used=Math.max(0,r2((+a.used||0)-(+p.amt||0)));a.uses=(a.uses||[]).filter(u=>String(u.id)!==String(p.id));
+};
+/* Reversals tab: ledger entries made by this tab (lk MD... = due receipt, MA... = advance) */
+window.pdRevLk=function(lk){
+  lk=String(lk||'');const id=lk.slice(2);
+  if(lk.startsWith('MD')){
+    const d=DUE.find(x=>x.type==='due'&&(x.pays||[]).some(p=>String(p.id)===id));if(!d)return;
+    const i=d.pays.findIndex(p=>String(p.id)===id),p=d.pays.splice(i,1)[0];
+    d.rcv=Math.max(0,r2((+d.rcv||0)-(+p.amt||0)));unlink(lk);return true;
+  }
+  if(lk.startsWith('MA')){
+    const a=DUE.find(x=>x.type==='adv'&&String(x.id)===id);if(!a)return;
+    if((+a.used||0)>0)return 'This advance has already been adjusted against dues \u2014 reverse those adjustments first.';
+    DUE.splice(DUE.indexOf(a),1);unlink(lk);return true;
+  }
+};
+
+/* ---------- screen ---------- */
+function pdMatch(p,q){
+  if(!q)return true;
+  if(p.n.toLowerCase().includes(q))return true;
+  if(p.dues.some(d=>String(d.note||'').toLowerCase().includes(q)))return true;
+  try{return dueL(p.k).some(t=>String(t.bill).includes(q)||String(t.customer||'').toLowerCase().includes(q))}catch(e){return false}
+}
+const g1=(l,v)=>'<div><small>'+l+'</small>'+v+'</div>';
+function pdRow(p){
+  const op=S.open===p.k,col=p.net>0?'#c62828':p.adv>0?'#05744a':'#4b5563',cu=p.pt==='P';
+  const sub=[p.bills?p.bills+' bill'+(p.bills>1?'s':'')+' AED '+fmt(p.bAmt):'',p.man>0?'manual dues AED '+fmt(p.man):'',p.old&&p.due>0?'oldest '+esc(p.old):''].filter(Boolean).join(' · ');
+  const pill=p.net>0?'<span class="sxp" style="color:#c62828;background:#c628281f">To collect AED '+fmt(p.net)+'</span>':p.net<0?'<span class="sxp" style="color:#05744a;background:#05744a1f">Advance left AED '+fmt(-p.net)+'</span>':'<span class="sxp" style="color:#4b5563;background:#4b55631f">Settled</span>';
+  const sub2=p.adv>0&&p.due>0?'<div class="sxsub" style="color:#05744a">Advance AED '+fmt(p.adv)+' held</div>':'';
+  return '<div class="sxr'+(op?' open':'')+'" style="border-left-color:'+col+'" data-k="'+esc(p.k)+'" onclick="pdTog(this.dataset.k)"><div class="sxm"><div class="sxc"><span class="sxav" style="background:'+(cu?'#b45309':'#1b57c7')+';margin-right:8px">'+esc(p.n.charAt(0).toUpperCase()||'?')+'</span>'+esc(p.n)+'<small>'+(cu?'Customer':'Company')+'</small></div><div class="sxrt">'+(sub||'No pending bills')+'</div></div><div class="sxs" style="text-align:right">'+pill+sub2+'</div><span class="sxch">'+(op?'\u25b4':'\u25be')+'</span></div>'+(op?pdDetail(p):'');
+}
+function pdDetail(p){
+  const k=p.k,adm=role==='corp',bl=dueL(k),inv=ciAll(k).filter(I=>ciBal(I)>0);
+  const b=(c,t,f)=>'<button class="btn '+c+'" data-k="'+esc(k)+'" onclick="'+f+'">'+t+'</button>';
+  let h='<div class="sxx"><div class="sxg">'+g1('Bills &amp; invoices pending','AED '+fmt(p.bAmt))+g1('Manual dues','AED '+fmt(p.man))+g1('Advance held','AED '+fmt(p.adv))+g1('Net to collect','<b>AED '+fmt(Math.max(0,p.net))+'</b>')+'</div><div class="sxbt">'
+    +b('au','+ Manual due','pdDueForm(\'\',this.dataset.k)')+b('au','+ Advance received','pdAdvForm(\'\',this.dataset.k)')
+    +((bl.length||inv.length)?b('g','Collect bills in Collections','pdColl(this.dataset.k)'):'')
+    +(p.adv>0&&p.due>0?b('g','Adjust advance now','pdAdjNow(this.dataset.k)'):'')+'</div>';
+  if(p.dues.length){
+    h+='<h4 style="margin:16px 0 6px">Manual dues</h4>'+tb(['Date','Details','Amount','Received','Balance',''],p.dues.slice().sort((x,y)=>String(y.date).localeCompare(String(x.date))||(y.ts||0)-(x.ts||0)).map(d=>{
+      const bal=dBal(d),pays=(d.pays||[]).map(q=>'<div class="note">'+esc(q.date)+' \u00b7 AED '+fmt(q.amt)+' \u00b7 '+esc(q.mode)+(q.ref?' \u00b7 '+esc(q.ref):'')+(adm?' <button class="btn g" style="padding:1px 8px" onclick="pdPayRev('+d.id+','+q.id+')">Reverse</button>':'')+'</div>').join('');
+      return '<tr><td>'+esc(d.date||'')+'</td><td>'+(esc(d.note||'')||'<span class="note">\u2014</span>')+pays+'</td><td class="num">'+fmt(d.amt)+'</td><td class="num">'+fmt(d.rcv||0)+'</td><td class="num">'+(bal>0?'<b>'+fmt(bal)+'</b>':'<span style="color:var(--ok)">Settled</span>')+'</td><td style="white-space:nowrap">'+(bal>0?'<button class="btn au" onclick="pdPayForm('+d.id+')">Receive</button> ':'')+'<button class="btn g" onclick="pdDueForm('+d.id+')">Edit</button> <button class="btn g" onclick="pdDueDel('+d.id+')">Delete</button></td></tr>'}),[2,3,4]);
+  }
+  if(p.advs.length){
+    h+='<h4 style="margin:16px 0 6px">Advances</h4>'+tb(['Date','Details','Amount','Adjusted','Balance',''],p.advs.slice().sort((x,y)=>String(y.date).localeCompare(String(x.date))||(y.ts||0)-(x.ts||0)).map(a=>{
+      const uses=(a.uses||[]).map(u=>'<div class="note">Adjusted AED '+fmt(u.amt)+' on '+esc(u.date||'')+' \u2192 '+esc(u.to||'')+'</div>').join('');
+      return '<tr><td>'+esc(a.date||'')+'</td><td>'+esc(a.mode||'')+(a.ref?' \u00b7 '+esc(a.ref):'')+(a.note?' \u00b7 '+esc(a.note):'')+uses+'</td><td class="num">'+fmt(a.amt)+'</td><td class="num">'+fmt(a.used||0)+'</td><td class="num"><b>'+fmt(aBal(a))+'</b></td><td style="white-space:nowrap">'+(adm?'<button class="btn g" onclick="pdAdvEdit('+a.id+')">Edit</button> <button class="btn g" onclick="pdAdvDel('+a.id+')">Delete</button>':'')+'</td></tr>'}),[2,3,4]);
+  }
+  if(bl.length||inv.length){
+    h+='<h4 style="margin:16px 0 6px">Pending from bills &amp; invoices</h4>'+tb(['Bill / invoice','Date','Details','Pending'],inv.map(I=>'<tr><td><b>Invoice '+esc(I.no)+'</b></td><td>'+esc(I.date||'')+'</td><td>'+(I.ob?'Opening due':'Sent for collection')+'</td><td class="num">'+fmt(ciBal(I))+'</td></tr>').concat(bl.slice(0,40).map(t=>'<tr><td>Bill '+esc(t.bill)+'</td><td>'+esc(t.date||'')+'</td><td>'+esc(t.customer||'')+' \u00b7 '+route(t)+(openInvOf(t.bill)?' <span class="note">(on invoice '+esc(openInvOf(t.bill).no)+')</span>':'')+'</td><td class="num">'+fmt(bdue(t))+'</td></tr>')),[3])+(bl.length>40?'<div class="note">Showing the oldest 40 of '+bl.length+' bills. Open Collections for the full list.</div>':'');
+  }
+  return h+'</div>';
+}
+function pdList(){
+  const el=document.getElementById('pd_list');if(!el)return;
+  const q=S.q.trim().toLowerCase(),P=pdParties();
+  const R=P.filter(p=>(S.f==='all'||(S.f==='co'&&p.pt==='C')||(S.f==='cu'&&p.pt==='P')||(S.f==='adv'&&p.adv>0))&&pdMatch(p,q));
+  el.innerHTML=R.length?R.map(pdRow).join(''):'<div class="note" style="padding:26px;text-align:center">'+(P.length?'Nothing matches this filter':'No pending collections. Add a manual due or an advance with the buttons above.')+'</div>';
+}
+function pdUtrCard(){
+  const L=BL.filter(x=>x.pc&&x.k==='in').sort((a,b)=>(a.ts||0)-(b.ts||0));if(!L.length)return '';
+  return '<div class="card" style="border:1px solid #f59e0b"><h3 style="margin-bottom:4px">Bank receipts without a UTR ('+L.length+')</h3><div class="note" style="margin-bottom:10px">These bank credits were saved without a transaction ID. Type the UTR / reference to complete each one.</div>'
+    +tb(['Date','Details','Amount','UTR / reference',''],L.map(x=>'<tr><td>'+esc(x.date||'')+'</td><td>'+esc(x.src||'')+'<div class="note">'+esc(x.note||'')+'</div></td><td class="num">'+fmt(x.amt)+'</td><td><input id="pdu_'+x.id+'" placeholder="UTR / txn ID" style="min-width:150px"></td><td><button class="btn au" onclick="pdUtr('+x.id+')">Save</button></td></tr>'),[2])+'</div>';
+}
+function pdDraw(){
+  const v=document.getElementById('view');if(!v)return;
+  const P=pdParties(),co=P.filter(p=>p.pt==='C'),cu=P.filter(p=>p.pt==='P'),ad=P.filter(p=>p.adv>0);
+  const tile=(f,l,n,sub)=>'<button class="sxkt'+(S.f===f?' on':'')+'" onclick="pdF(\''+f+'\')"><small>'+l+'</small><b>'+n+'</b><small>'+sub+'</small></button>';
+  v.innerHTML='<div class="kp">'+K('Bills &amp; invoices pending',sum(P,p=>p.bAmt),'#2563eb','AED ')+K('Manual dues',sum(P,p=>p.man),'#b45309','AED ')+K('Advances held',sum(P,p=>p.adv),'var(--ok)','AED ')+K('Net to collect',sum(P,p=>Math.max(0,p.net)),'var(--bad)','AED ')+'</div>'
+    +'<div class="sxk">'+tile('all','All parties',P.length,'AED '+fmt(sum(P,p=>p.due))+' due')+tile('co','Companies',co.length,'AED '+fmt(sum(co,p=>p.due))+' due')+tile('cu','Customers',cu.length,'AED '+fmt(sum(cu,p=>p.due))+' due')+tile('adv','With advance',ad.length,'AED '+fmt(sum(ad,p=>p.adv))+' held')+'</div>'
+    +'<div class="sxtool"><input id="pd_q" placeholder="Search name, bill number or note\u2026" value="'+esc(S.q)+'" oninput="pdQ(this.value)"><button class="btn au" onclick="pdDueForm(\'\',\'\')">+ Manual due</button><button class="btn au" onclick="pdAdvForm(\'\',\'\')">+ Advance received</button></div>'
+    +'<div id="pd_list"></div>'+pdUtrCard();
+  pdList();
+}
+window.pdV=function(){try{pdAutoAll()}catch(e){console.error(e)}pdDraw()};
+window.pdDraw=pdDraw;
+window.pdF=f=>{S.f=f;pdDraw()};
+window.pdQ=q=>{S.q=q;pdList()};
+window.pdTog=k=>{S.open=S.open===k?'':k;pdList()};
+window.pdColl=k=>{if(NAV[role].indexOf('Collections')<0)return toast('You do not have the Collections tab');DQ.k=k;goName('Collections')};
+window.pdAdjNow=k=>{const n=pdAdjust(k,true);if(n>0){save();toast('Adjusted AED '+fmt(n)+' from the advance')}else toast('Nothing to adjust. Company bills need an invoice first.');pdDraw()};
+
+/* ---------- forms ---------- */
+const fld=(l,h)=>'<div><label>'+l+'</label>'+h+'</div>';
+function pdLists(){
+  const cs=CO.filter(c=>c!=='PERSONAL').map(coN),ps=new Set();
+  try{T.forEach(t=>{if(isP(t)&&t.customer&&ps.size<1500)ps.add(String(t.customer).trim())})}catch(e){}
+  DUE.forEach(d=>{if(d.pt==='P')ps.add(d.party)});
+  return '<datalist id="pd_dlC">'+cs.map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist><datalist id="pd_dlP">'+[...ps].sort().map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist>';
+}
+function pdPartyRow(pt,name,lock){
+  return '<div class="row">'+fld('Type','<select id="pd_t" onchange="pdT()"'+(lock?' disabled':'')+'><option value="C"'+(pt==='C'?' selected':'')+'>Company</option><option value="P"'+(pt==='P'?' selected':'')+'>Personal customer</option></select>')
+    +fld('Name','<input id="pd_n" list="'+(pt==='P'?'pd_dlP':'pd_dlC')+'" value="'+esc(name||'')+'" autocomplete="off"'+(lock?' disabled':'')+'>')+'</div>'+pdLists();
+}
+window.pdT=()=>{const n=document.getElementById('pd_n');if(n)n.setAttribute('list',V('pd_t')==='P'?'pd_dlP':'pd_dlC')};
+const foot=(save,label)=>'<div id="pd_err" class="note" style="display:none;color:var(--bad);margin-top:10px"></div><div style="margin-top:14px;display:flex;gap:8px"><button class="btn" onclick="'+save+'">'+label+'</button><button class="btn g" onclick="cm()">Cancel</button></div>';
+const partyOf=k=>{if(!k)return{pt:'C',name:''};const p=pdParties().find(x=>x.k===k);return p?{pt:p.pt,name:p.n}:{pt:k[0]==='P'?'P':'C',name:k.slice(2)}};
+
+window.pdDueForm=function(id,k){
+  const ex=id?DUE.find(d=>d.type==='due'&&String(d.id)===String(id)):null;
+  if(id&&!ex)return toast('This due no longer exists');
+  const o=ex?{pt:ex.pt,name:ex.party}:partyOf(k),lock=!!(ex&&(ex.pays||[]).length);
+  modal('<h3>'+(ex?'Edit manual due':'Add manual due')+'</h3><p class="note" style="margin:6px 0 12px">Money to receive from a company or customer. No bill is needed.</p>'
+    +pdPartyRow(o.pt,o.name,lock)
+    +'<div class="row" style="margin-top:10px">'+fld('Amount (AED)','<input id="pd_a" type="number" step="0.01" min="0" value="'+(ex?ex.amt:'')+'">')+fld('Date','<input id="pd_d" type="date" value="'+esc(ex?ex.date:today())+'">')+'</div>'
+    +'<div style="margin-top:10px">'+fld('Details','<input id="pd_o" maxlength="120" placeholder="What is this due for?" value="'+esc(ex?ex.note||'':'')+'">')+'</div>'
+    +(lock?'<div class="note" style="margin-top:8px">Payments are already recorded on this due, so the name cannot change.</div>':'')
+    +foot('pdDueSave('+(ex?ex.id:'\'\'')+')','Save'));
+};
+window.pdDueSave=function(id){
+  const ex=id?DUE.find(d=>d.type==='due'&&String(d.id)===String(id)):null;
+  if(id&&!ex)return bad('This due no longer exists');
+  const lock=!!(ex&&(ex.pays||[]).length),pt=lock?ex.pt:V('pd_t'),name=lock?ex.party:pdName(pt,V('pd_n')),a=r2(V('pd_a')),dt=V('pd_d'),note=V('pd_o').trim();
+  if(!name)return bad('Enter the company or customer name');
+  if(name.toLowerCase()==='personal')return bad('Enter the customer\u2019s name');
+  if(!(a>0))return bad('Enter the amount');
+  if(!dt)return bad('Select the date');
+  if(ex&&a<r2(ex.rcv)-1e-9)return bad('The amount cannot be less than AED '+fmt(ex.rcv)+' already received');
+  const key=PKY(pt,name);let n=0;
+  if(ex){
+    const old='AED '+fmt(ex.amt)+' \u00b7 '+ex.party;
+    Object.assign(ex,{key,party:name,pt,amt:a,date:dt,note,edBy:BY(),edAt:Date.now()});
+    n=pdAdjust(key,false);lg('Manual due edited',old+' \u2192 '+name+' \u00b7 AED '+fmt(a)+(note?' \u00b7 '+note:''));
+  }else{
+    DUE.push({id:eid++,type:'due',key,party:name,pt,amt:a,date:dt,note,rcv:0,pays:[],by:BY(),ts:Date.now()});
+    n=pdAdjust(key,false);lg('Manual due added',name+' \u00b7 AED '+fmt(a)+(note?' \u00b7 '+note:''));
+  }
+  save();cm();S.open=key;S.f='all';S.q='';toast('Saved'+(n>0?' \u00b7 AED '+fmt(n)+' adjusted from advance':''));pdDraw();
+};
+window.pdDueDel=function(id){
+  const d=DUE.find(x=>x.type==='due'&&String(x.id)===String(id));if(!d)return;
+  const run=()=>{
+    d.pays=d.pays||[];
+    snAsk('Delete this manual due?\n\n'+d.party+' \u00b7 AED '+fmt(d.amt)+(d.note?' \u00b7 '+d.note:'')+(d.pays.length?'\n\nPayments recorded on it will be reversed.':'')).then(ok=>{
+      if(!ok)return;
+      if(d.pays.some(q=>q.mode!=='Advance'&&!bkOpenLed(q.date))&&role!=='corp')return alert('A payment on this due is in a closed month. Ask the admin.');
+      d.pays.forEach(q=>{if(q.mode==='Advance')pdUndoAdv({adv:q.adv,id:q.id,amt:q.amt});else unlink('MD'+q.id)});
+      const i=DUE.indexOf(d);if(i>=0)DUE.splice(i,1);
+      lg('Manual due deleted',d.party+' \u00b7 AED '+fmt(d.amt)+(d.note?' \u00b7 '+d.note:''));save();toast('Deleted');pdDraw();
+    });
+  };
+  (d.pays||[]).length?need(run):run();
+};
+const bkOpenLed=dt=>!(typeof CLOSEDTO==='string'&&CLOSEDTO&&dt<=CLOSEDTO);
+
+window.pdPayForm=function(id){
+  const d=DUE.find(x=>x.type==='due'&&String(x.id)===String(id));if(!d)return;
+  modal('<h3>Receive payment</h3><p class="note" style="margin:6px 0 12px"><b>'+esc(d.party)+'</b> \u00b7 balance AED '+fmt(dBal(d))+'</p>'
+    +'<div class="row">'+fld('Amount received (AED)','<input id="pd_a" type="number" step="0.01" min="0" value="'+dBal(d)+'">')+fld('Date','<input id="pd_d" type="date" value="'+today()+'">')+'</div>'
+    +'<div class="row" style="margin-top:10px">'+fld('Received in','<select id="pd_m"><option value="Cash">Cash (cash in hand)</option><option value="Bank">Bank (bank balance)</option></select>')+fld('UTR / reference (bank)','<input id="pd_r" maxlength="60" placeholder="optional">')+'</div>'
+    +'<div style="margin-top:10px">'+fld('Note','<input id="pd_o" maxlength="120">')+'</div>'
+    +foot('pdPaySave('+d.id+')','Record payment'));
+};
+window.pdPaySave=function(id){
+  const d=DUE.find(x=>x.type==='due'&&String(x.id)===String(id));if(!d)return bad('This due no longer exists');
+  const a=r2(V('pd_a')),dt=V('pd_d'),m=V('pd_m')==='Bank'?'Bank':'Cash',ref=V('pd_r').trim(),note=V('pd_o').trim();
+  if(!(a>0))return bad('Enter the amount received');
+  if(a>dBal(d)+1e-9)return bad('More than the balance AED '+fmt(dBal(d)));
+  if(!dt)return bad('Select the date');
+  if(m==='Bank'&&ref&&txnUsed(ref))return bad('This bank transaction ID is already recorded');
+  if(window.lockOk&&!lockOk(dt,'Recording a payment'))return;
+  const pid=eid++;d.pays=d.pays||[];d.pays.push({id:pid,ts:Date.now(),date:dt,amt:a,mode:m,ref,note,by:BY()});d.rcv=r2((+d.rcv||0)+a);
+  ent(m==='Cash'?CL:BL,{k:'in',amt:a,src:'Dues collected \u00b7 '+d.party,ref:m==='Cash'?'':ref,pc:0,note:d.party+' \u00b7 manual due'+(d.note?' \u00b7 '+d.note:'')+(note?' \u00b7 '+note:''),date:dt,lk:'MD'+pid});
+  lg('Payment collected',d.party+' \u00b7 manual due \u00b7 AED '+fmt(a)+' via '+m+(ref?' ('+ref+')':''),note);
+  save();cm();S.open=d.key;toast('Payment recorded \u00b7 '+(m==='Cash'?'cash ledger':'bank'));pdDraw();
+};
+window.pdPayRev=function(did,pid){
+  need(()=>{
+    const d=DUE.find(x=>x.type==='due'&&String(x.id)===String(did)),q=d&&(d.pays||[]).find(z=>String(z.id)===String(pid));if(!q)return;
+    if(q.mode!=='Advance'&&window.lockOk&&!lockOk(q.date,'Reversing a payment'))return;
+    snAsk('Reverse this payment?\n\n'+d.party+' \u00b7 AED '+fmt(q.amt)+' \u00b7 '+q.mode+' \u00b7 '+q.date).then(ok=>{
+      if(!ok)return;
+      if(q.mode==='Advance')pdUndoAdv({adv:q.adv,id:q.id,amt:q.amt});else unlink('MD'+q.id);
+      d.pays.splice(d.pays.indexOf(q),1);d.rcv=Math.max(0,r2((+d.rcv||0)-q.amt));
+      lg('Payment reversed',d.party+' \u00b7 manual due \u00b7 AED '+fmt(q.amt)+' \u00b7 '+q.mode);save();toast('Payment reversed');pdDraw();
+    });
+  });
+};
+
+window.pdAdvForm=function(id,k){
+  const ex=id?DUE.find(d=>d.type==='adv'&&String(d.id)===String(id)):null;
+  if(id&&!ex)return toast('This advance no longer exists');
+  const o=ex?{pt:ex.pt,name:ex.party}:partyOf(k),lock=!!ex;
+  modal('<h3>'+(ex?'Edit advance':'Advance received')+'</h3><p class="note" style="margin:6px 0 12px">Money received before any bill. It is taken from later bills and dues of this party automatically.</p>'
+    +pdPartyRow(o.pt,o.name,lock)
+    +'<div class="row" style="margin-top:10px">'+fld('Amount (AED)','<input id="pd_a" type="number" step="0.01" min="0" value="'+(ex?ex.amt:'')+'">')+fld('Date','<input id="pd_d" type="date" value="'+esc(ex?ex.date:today())+'">')+'</div>'
+    +'<div class="row" style="margin-top:10px">'+fld('Received in','<select id="pd_m"'+(ex?' disabled':'')+'><option value="Cash"'+(ex&&ex.mode==='Cash'?' selected':'')+'>Cash (cash in hand)</option><option value="Bank"'+(ex&&ex.mode==='Bank'?' selected':'')+'>Bank (bank balance)</option></select>')+fld('UTR / reference (bank)','<input id="pd_r" maxlength="60" placeholder="optional" value="'+esc(ex?ex.ref||'':'')+'">')+'</div>'
+    +'<div style="margin-top:10px">'+fld('Note','<input id="pd_o" maxlength="120" value="'+esc(ex?ex.note||'':'')+'">')+'</div>'
+    +foot('pdAdvSave('+(ex?ex.id:'\'\'')+')',ex?'Save':'Record advance'));
+};
+window.pdAdvEdit=id=>need(()=>pdAdvForm(id,''));
+window.pdAdvSave=function(id){
+  const ex=id?DUE.find(d=>d.type==='adv'&&String(d.id)===String(id)):null;
+  if(id&&!ex)return bad('This advance no longer exists');
+  const pt=ex?ex.pt:V('pd_t'),name=ex?ex.party:pdName(pt,V('pd_n')),a=r2(V('pd_a')),dt=V('pd_d'),m=ex?ex.mode:(V('pd_m')==='Bank'?'Bank':'Cash'),ref=V('pd_r').trim(),note=V('pd_o').trim();
+  if(!name)return bad('Enter the company or customer name');
+  if(name.toLowerCase()==='personal')return bad('Enter the customer\u2019s name');
+  if(!(a>0))return bad('Enter the amount');
+  if(!dt)return bad('Select the date');
+  if(ex&&a<r2(ex.used)-1e-9)return bad('The amount cannot be less than AED '+fmt(ex.used)+' already adjusted');
+  if(m==='Bank'&&ref&&(!ex||String(ex.ref||'').toLowerCase()!==ref.toLowerCase())&&txnUsed(ref))return bad('This bank transaction ID is already recorded');
+  if(window.lockOk&&!lockOk(dt,ex?'Editing an advance':'Recording an advance'))return;
+  const key=PKY(pt,name);let n=0;
+  if(ex){
+    Object.assign(ex,{amt:a,date:dt,ref,note,edBy:BY(),edAt:Date.now()});
+    [CL,BL].forEach(L=>L.forEach(e=>{if(e.lk==='MA'+ex.id){e.amt=a;e.date=dt;e.ref=m==='Cash'?'':ref;e.note=name+' \u00b7 advance'+(note?' \u00b7 '+note:'')}}));
+    n=pdAdjust(key,false);lg('Advance edited',name+' \u00b7 AED '+fmt(a));
+  }else{
+    const aid=eid++;DUE.push({id:aid,type:'adv',key,party:name,pt,amt:a,date:dt,mode:m,ref,note,used:0,uses:[],by:BY(),ts:Date.now()});
+    ent(m==='Cash'?CL:BL,{k:'in',amt:a,src:'Advance received \u00b7 '+name,ref:m==='Cash'?'':ref,pc:0,note:name+' \u00b7 advance'+(note?' \u00b7 '+note:''),date:dt,lk:'MA'+aid});
+    n=pdAdjust(key,false);lg('Advance received',name+' \u00b7 AED '+fmt(a)+' via '+m+(ref?' ('+ref+')':''),note);
+  }
+  save();cm();S.open=key;S.f='all';S.q='';toast('Saved'+(n>0?' \u00b7 AED '+fmt(n)+' adjusted against dues':''));pdDraw();
+};
+window.pdAdvDel=function(id){
+  need(()=>{
+    const a=DUE.find(x=>x.type==='adv'&&String(x.id)===String(id));if(!a)return;
+    if((+a.used||0)>0)return alert('This advance has already been adjusted against dues. Reverse those adjustments first (Collections payment reversal, or the manual due payment).');
+    if(window.lockOk&&!lockOk(a.date,'Deleting an advance'))return;
+    snAsk('Delete this advance?\n\n'+a.party+' \u00b7 AED '+fmt(a.amt)+'\n\nThe cash / bank entry is removed too.').then(ok=>{
+      if(!ok)return;unlink('MA'+a.id);DUE.splice(DUE.indexOf(a),1);lg('Advance deleted',a.party+' \u00b7 AED '+fmt(a.amt));save();toast('Deleted');pdDraw();
+    });
+  });
+};
+window.pdUtr=function(id){
+  const x=BL.find(e=>e.id==id&&e.pc);if(!x)return;
+  const r=V('pdu_'+id).trim();
+  if(!r)return toast('Enter the UTR / reference');
+  if(txnUsed(r))return toast('This bank transaction ID is already recorded');
+  if(typeof bkOpen==='function'&&!bkOpen(x.date))return alert('This entry is in a closed month. Ask the admin.');
+  x.ref=r;x.pc=0;try{bankTx(x.lk,r)}catch(e){}
+  lg('Bank entry confirmed',x.src+' \u00b7 AED '+fmt(x.amt)+' \u00b7 '+r);save();toast('Saved');pdDraw();
+};
 })();
 </script>
 <script id="refbill">
