@@ -1117,14 +1117,14 @@ const tbl=(h,r)=>`<div class="tw"><table><tr>${h.map((x,i)=>`<th class="${i>3?'n
 let role='corp',user='',GT;
 
 
-const NAV={corp:['Dashboard','Statements','Companies & Drivers','Drivers','Driver Rewards','Outside Drivers','Salary','Deductions','Collections','Scheduled Trips','Mail','Live Map','Location Monitoring','Cash Ledger','Bank','Payment Dues','Expenses','Virtual Accounts','EMI','Error Corrections','Double Entry Check','Masters','Letterhead','Letterpad','Company Documents','Team Access','Audit Log','Drive'],acc:['Trip Sheet','Invoice','Letterpad','Filter Bills','Scheduled Trips','Mail','Collections','Driver Rewards','Cash Ledger','Expenses','Virtual Accounts','EMI','Bank','Payment Dues','Double Entry Check','Drive']};
-const VIEWS=()=>({'Live Map':window.mapV,'Location Monitoring':window.locMonV,'Dashboard':dash,'Statements':stmt,'Companies & Drivers':comp,'Drivers':window.drvPV,'Driver Rewards':window.rewardsV,'Trip Sheet':sheet,'Outside Drivers':outV,'Invoice':inv,'Letterpad':window.lpV,'Filter Bills':fbV,'Collections':duesV,'Cash Ledger':cashV,'Bank':bankV,'Payment Dues':window.pdV,'Expenses':expV,'EMI':emiV,'Salary':salaryV,'Deductions':finV,'Error Corrections':errV,'Masters':mastV,'Audit Log':auditV,'Letterhead':lhV,'Drive':drvV,'Team Access':teamV,'Approvals':window.aprV,'Daily Summary':window.sumV,'Deleted Items':window.trashV,'Owner Console':window.ownerV,'Reversals':window.revV,'Flags':window.flagV,'Partners Share':window.psV,'Company Documents':window.cdV,'Virtual Accounts':window.vaV,'Adnoc':window.adV,'Salik':window.slV,'Scheduled Trips':window.schV,'Double Entry Check':window.dblV,'Close Month':window.cmV,'Mail':window.mailV});
+const NAV={corp:['Dashboard','Statements','Companies & Drivers','Drivers','Driver Rewards','Outside Drivers','Salary','Deductions','Collections','Scheduled Trips','Mail','Live Map','Location Monitoring','Cash Ledger','Bank','Payment Dues','Expenses','Vehicle Kilometre','Virtual Accounts','EMI','Error Corrections','Double Entry Check','Masters','Letterhead','Letterpad','Company Documents','Team Access','Audit Log','Drive'],acc:['Trip Sheet','Invoice','Letterpad','Filter Bills','Scheduled Trips','Mail','Collections','Driver Rewards','Cash Ledger','Expenses','Virtual Accounts','EMI','Bank','Payment Dues','Vehicle Kilometre','Double Entry Check','Drive']};
+const VIEWS=()=>({'Live Map':window.mapV,'Location Monitoring':window.locMonV,'Dashboard':dash,'Statements':stmt,'Companies & Drivers':comp,'Drivers':window.drvPV,'Driver Rewards':window.rewardsV,'Trip Sheet':sheet,'Outside Drivers':outV,'Invoice':inv,'Letterpad':window.lpV,'Filter Bills':fbV,'Collections':duesV,'Cash Ledger':cashV,'Bank':bankV,'Payment Dues':window.pdV,'Vehicle Kilometre':window.vkmV,'Expenses':expV,'EMI':emiV,'Salary':salaryV,'Deductions':finV,'Error Corrections':errV,'Masters':mastV,'Audit Log':auditV,'Letterhead':lhV,'Drive':drvV,'Team Access':teamV,'Approvals':window.aprV,'Daily Summary':window.sumV,'Deleted Items':window.trashV,'Owner Console':window.ownerV,'Reversals':window.revV,'Flags':window.flagV,'Partners Share':window.psV,'Company Documents':window.cdV,'Virtual Accounts':window.vaV,'Adnoc':window.adV,'Salik':window.slV,'Scheduled Trips':window.schV,'Double Entry Check':window.dblV,'Close Month':window.cmV,'Mail':window.mailV});
 const NGL=['Overview','Operations','Billing','Finance','Control'],
 HUBS=[{l:'Dashboard',g:0,m:['Dashboard','Daily Summary']},{l:'Approvals',g:0,m:['Approvals']},{l:'Owner Console',g:0,m:['Owner Console']},
 {l:'Trip Sheet',g:1,m:['Trip Sheet']},{l:'Scheduled Trips',g:1,m:['Scheduled Trips']},{l:'Drivers & Fleet',g:1,m:['Drivers','Driver Rewards','Outside Drivers','Companies & Drivers']},{l:'Tracking',g:1,m:['Live Map','Location Monitoring']},
 {l:'Mail',g:2,m:['Mail']},
 {l:'Billing',g:2,m:['Invoice','Filter Bills','Statements','Collections']},{l:'Documents',g:2,m:['Letterpad','Letterhead','Company Documents','Drive']},
-{l:'Accounts',g:3,m:['Cash Ledger','Bank','Payment Dues','Expenses','Virtual Accounts','EMI']},{l:'Fuel & Tolls',g:3,m:['Adnoc','Salik']},{l:'Payroll',g:3,m:['Salary','Deductions','Partners Share']},
+{l:'Accounts',g:3,m:['Cash Ledger','Bank','Payment Dues','Expenses','Vehicle Kilometre','Virtual Accounts','EMI']},{l:'Fuel & Tolls',g:3,m:['Adnoc','Salik']},{l:'Payroll',g:3,m:['Salary','Deductions','Partners Share']},
 {l:'Corrections',g:4,m:['Flags','Error Corrections','Double Entry Check','Reversals','Deleted Items']},{l:'Close Month',g:4,m:['Close Month']},{l:'Administration',g:4,m:['Masters','Team Access','Audit Log']}],
 hubOf=n=>HUBS.find(h=>h.m.includes(n)),gIdx=n=>{const h=hubOf(n);return h?h.g:NGL.length-1},navGrp=n=>NGL[gIdx(n)];
 function swView(){role=role=='corp'?'acc':'corp';UNL=false;enter()}
@@ -5486,7 +5486,7 @@ document.addEventListener('keydown',function(e){var el=e.target;if(!el||el.tagNa
 })();
 </script>
 <script id="svckm">
-/* ===== Vehicle KM service tracking (Expenses tab): engine oil 10,000 km, gear oil 80,000 km, tyre rotation 10,000 km ===== */
+/* ===== Vehicle KM service tracking (Accounts > Vehicle Kilometre tab): engine oil 10,000 km, gear oil 80,000 km, tyre rotation 10,000 km ===== */
 (function(){
 var vk=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'')};
 var SVT=[{k:'oil',n:'Engine oil',iv:10000},{k:'gear',n:'Gear oil',iv:80000},{k:'tyre',n:'Tyre rotation',iv:10000}];
@@ -5525,7 +5525,6 @@ window.svcVerify=async function(id){var q=SDP[id];if(!q)return;var t=SVT.find(fu
   try{a.scrollIntoView({block:'center'})}catch(e){}},300)};
 window.svcReject=async function(id){var q=SDP[id];if(!q)return;var r=(await snPrompt('Why is this service report rejected? The driver will see the reason.'));if(r===null)return;if(r.trim().length<3)return alert('Please write a short reason.');
  try{await db.collection('svcdone').doc(id).update({status:'rejected',postAt:Date.now(),postBy:(typeof BY=='function'?BY():''),rnote:r.trim().slice(0,120)});delete SDP[id];changed();toast('Report rejected')}catch(e){alert('Could not reject: '+(e.code||e.message))}};
-var _wp=window.warnPanel;window.warnPanel=function(){var h='';try{h=svcCard()}catch(e){console.error(e)}return h+(_wp?_wp.apply(this,arguments):'')};
 window.svcMark=function(k,tk){var r=rows().find(function(x){return x.k==k}),t=SVT.find(function(x){return x.k==tk});if(!r||!t)return;
  modal('<h3>'+esc(t.n)+' · '+esc(r.name)+'</h3><p class="note" style="margin:4px 0 10px">Enter the meter reading at which this service was done. The next one falls due '+nf(t.iv)+' km after it.</p><div class="row"><div><label>Done at (km) *</label><input id="sv_km" type="number" min="0" max="2000000" value="'+(r.cur==null?'':Math.round(r.cur))+'"></div><div><label>Date</label><input id="sv_d" type="date" value="'+today()+'"></div></div><div class="row"><div><label>Note (workshop, bill no.)</label><input id="sv_n" maxlength="80"></div></div><div style="margin-top:14px;display:flex;gap:8px"><button class="btn au" onclick="svcSave(\''+k+'\',\''+tk+'\')">Save</button><button class="btn g" onclick="cm()">Cancel</button></div>')};
 window.svcSave=async function(k,tk){var r=rows().find(function(x){return x.k==k}),t=SVT.find(function(x){return x.k==tk});if(!r||!t)return;var km=+g('sv_km'),dt=g('sv_d'),n=(g('sv_n')||'').trim().slice(0,80);
@@ -5534,9 +5533,37 @@ window.svcSave=async function(k,tk){var r=rows().find(function(x){return x.k==k}
   try{lg('Vehicle service recorded',r.name+' · '+t.n+' at '+nf(km)+' km')}catch(e){}cm();toast(t.n+' recorded for '+r.name)}catch(e){alert('Could not save: '+(e.code||e.message))}};
 window.svcHist=function(k){var s=SV[k]||{},h=(s.hist||[]).slice().reverse(),r=rows().find(function(x){return x.k==k});
  modal('<h3>Service history · '+esc(r?r.name:k)+'</h3>'+(h.length?'<div class="tw"><table><tr><th>Date</th><th>Service</th><th class="num">At km</th><th>By</th><th>Note</th></tr>'+h.map(function(x){var t=SVT.find(function(q){return q.k==x.k});return '<tr><td>'+esc(x.date||'')+'</td><td>'+esc(t?t.n:x.k)+'</td><td class="num">'+nf(x.km)+'</td><td>'+esc(x.by||'')+'</td><td>'+esc(x.n||'')+'</td></tr>'}).join('')+'</table></div>':'<div class="note">No service recorded yet.</div>')+'<div style="margin-top:14px"><button class="btn g" onclick="cm()">Close</button></div>')};
+/* ---- Vehicle Kilometre tab (Accounts): moved here from the Expenses tab ---- */
+var VS={f:'all',q:'',open:''};
+function vkWorst(r){var w='ok',any=false;r.sv.forEach(function(x){if(x.set){any=true;if(x.st=='due')w='due';else if(x.st=='soon'&&w!='due')w='soon'}});return any?w:'none'}
+function vkStale(r){var td=(typeof today=='function')?today():'';return !r.g||!r.g.date||r.g.date<td}
+var VC={due:'#c62828',soon:'#d97706',ok:'#05744a',none:'#6b7280'};
+function vkBadge(x){var n=x.t.n.replace('Engine oil','Oil').replace('Gear oil','Gear').replace('Tyre rotation','Tyres'),c,tx;
+ if(!x.set){c='#6b7280';tx=n+': not set'}else if(x.st=='due'){c=VC.due;tx=n+': due'}else if(x.st=='soon'){c=VC.soon;tx=n+': '+nf(x.rem)+' km left'}else{c=VC.ok;tx=n+': '+(x.rem==null?'OK':nf(x.rem)+' km left')}
+ return '<span class="sxp" style="color:'+c+';background:'+c+'1f;margin:2px 4px 2px 0">'+esc(tx)+'</span>'}
+function vkRow(r){var w=vkWorst(r),op=VS.open===r.k,g=r.g,st=vkStale(r);
+ var h='<div class="sxr'+(op?' open':'')+'" style="border-left-color:'+VC[w]+'" data-k="'+esc(r.k)+'" onclick="vkTog(this.dataset.k)"><div class="sxm"><div class="sxc">'+esc(r.name)+'<small>'+(r.cur==null?'no reading yet':nf(r.cur)+' km')+'</small></div><div class="sxrt">'+(g?'Last reading by '+esc(g.driver||'')+' \u00b7 '+esc(g.date||''):'No meter reading yet')+(g&&st?' <b style="color:#c62828">\u00b7 not entered today</b>':'')+'</div></div><div class="sxs" style="flex:2 1 300px">'+r.sv.map(vkBadge).join('')+'</div><span class="sxch">'+(op?'\u25b4':'\u25be')+'</span></div>';
+ if(op)h+='<div class="sxx"><div class="sxg">'+r.sv.map(function(x){return '<div><small>'+esc(x.t.n)+' \u00b7 every '+nf(x.t.iv)+' km</small>'+cell(r,x)+'</div>'}).join('')+'</div><div class="sxbt"><button class="btn g" onclick="svcHist(\''+r.k+'\')">Service history</button></div></div>';
+ return h}
+function vkList(){var el=document.getElementById('vk_list');if(!el)return;var q=VS.q.trim().toLowerCase(),R=rows().filter(function(r){var w=vkWorst(r);
+  if(VS.f=='due'&&w!='due')return false;if(VS.f=='soon'&&w!='soon')return false;if(VS.f=='stale'&&!vkStale(r))return false;
+  return !q||String(r.name).toLowerCase().indexOf(q)>=0||String((r.g&&r.g.driver)||'').toLowerCase().indexOf(q)>=0});
+ el.innerHTML=R.length?R.map(vkRow).join(''):'<div class="note" style="padding:26px;text-align:center">'+(rows().length?'No vehicle matches this filter':'No vehicle has a meter reading yet. Drivers enter it in their app when they start the first trip of the day.')+'</div>'}
+function vkDraw(){var v=document.getElementById('view');if(!v)return;var R=rows(),D=dueList(),n=function(f){return R.filter(f).length};
+ var tile=function(f,l,c,s){return '<button class="sxkt'+(VS.f==f?' on':'')+'" onclick="vkF(\''+f+'\')"><small>'+l+'</small><b style="color:'+s+'">'+c+'</b></button>'};
+ v.innerHTML='<div class="sxk">'+tile('all','All vehicles',R.length,'inherit')+tile('due','Service due',n(function(r){return vkWorst(r)=='due'}),VC.due)+tile('soon','Due soon',n(function(r){return vkWorst(r)=='soon'}),VC.soon)+tile('stale','No reading today',n(vkStale),'inherit')+'</div>'
+  +pendHtml()+(D.length?'<div style="background:#fee2e2;color:#991b1b;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-weight:700">'+D.length+' service'+(D.length==1?' is':'s are')+' due: '+D.map(function(d){return esc(d.r.name)+' \u2013 '+d.x.t.n}).join(' \u00b7 ')+'</div>':'')
+  +'<div class="sxtool"><input id="vk_q" placeholder="Search vehicle or driver\u2026" value="'+esc(VS.q)+'" oninput="vkQ(this.value)"></div><div id="vk_list"></div>'
+  +'<div class="note" style="margin-top:12px">Drivers enter the meter once a day per vehicle in their app. Engine oil is due every 10,000 km, gear oil every 80,000 km and tyre rotation every 10,000 km. When a service falls due, the driver of that vehicle gets an instant email (copy to the admin) and it shows here. After the work is done press <b>Done now</b>, and log the cost under Expenses (category Engine oil change, Gear oil change or Tyre rotation). When a driver reports a completed service from the app it appears above for your verification.</div>';
+ vkList()}
+window.vkmV=vkDraw;window.vkF=function(f){VS.f=f;vkDraw()};window.vkQ=function(q){VS.q=q;vkList()};window.vkTog=function(k){VS.open=VS.open===k?'':k;vkList()};
+function vkLive(){var t=document.getElementById('ttl');if(!t||t.textContent!='Vehicle Kilometre')return;var a=document.activeElement,m=document.getElementById('m');
+ if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return;if(m&&m.style.display=='grid')return;vkDraw()}
+try{IC['Vehicle Kilometre']='<path d="M12 14l4-4"/><path d="M3.3 17a9 9 0 1117.4 0"/><circle cx="12" cy="14" r="1"/>'}catch(e){}
+
 /* ---- instant notification ---- */
 function bell(){var D=dueList(),b=document.getElementById('svc_bell');if(!D.length){if(b)b.remove();return}
- if(!b){b=document.createElement('button');b.id='svc_bell';b.type='button';b.style.cssText='position:fixed;left:14px;bottom:14px;z-index:9000;background:#b91c1c;color:#fff;border:0;border-radius:999px;padding:9px 16px;font:700 13px inherit;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer';b.onclick=function(){try{goName('Expenses')}catch(e){}};document.body.appendChild(b)}
+ if(!b){b=document.createElement('button');b.id='svc_bell';b.type='button';b.style.cssText='position:fixed;left:14px;bottom:14px;z-index:9000;background:#b91c1c;color:#fff;border:0;border-radius:999px;padding:9px 16px;font:700 13px inherit;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer';b.onclick=function(){try{goName('Vehicle Kilometre')}catch(e){}};document.body.appendChild(b)}
  b.textContent='🔧 '+D.length+' vehicle service'+(D.length==1?'':'s')+' due'}
 var cfgC=null,cfgAt=0;
 async function mailCfg(){if(cfgC&&Date.now()-cfgAt<60000)return cfgC;try{var x=await db.collection('lookup').doc('mailcfg').get();cfgC=(x.exists&&x.data().cfg)||{}}catch(e){cfgC={}}cfgAt=Date.now();return cfgC}
@@ -5550,7 +5577,7 @@ async function notify(r,x){var g=r.g||{},uid=g.uid,subj='Service due: '+r.name+'
 async function check(){if(!window.fbAuth&&typeof fbAuth=='undefined')return;var D=dueList();for(var i=0;i<D.length;i++){var r=D[i].r,x=D[i].x,id=r.k+'|'+x.t.k+'|'+x.last;if(tried[id])continue;if(((r.s.sent||{})[x.t.k])===x.last){tried[id]=1;continue}tried[id]=1;
   try{if(!(await claim(r.k,x.t.k,x.last,true)))continue}catch(e){console.warn('svc claim',e.code||e);continue}
   try{await notify(r,x)}catch(e){var m=String(e&&e.message||e);if(/switched (OFF|off)/.test(m))toast('Service due email not sent: emails are switched off');else{toast('Service due email to the driver failed: '+m);try{await claim(r.k,x.t.k,x.last,false)}catch(z){}}}}}
-function changed(){try{bell()}catch(e){}try{var c=document.getElementById('svc_card');if(c&&document.getElementById('ttl')&&document.getElementById('ttl').textContent=='Expenses'){var h=document.createElement('div');h.innerHTML=svcCard();c.replaceWith(h.firstChild)}}catch(e){}try{check()}catch(e){}}
+function changed(){try{bell()}catch(e){}try{vkLive()}catch(e){}try{check()}catch(e){}}
 function start(){if(started)return;try{if(!fbAuth||!fbAuth.currentUser||!LOADED||(role!='corp'&&role!='acc'))return}catch(e){return}started=1;
  try{db.collection('vehkm').onSnapshot(function(sn){sn.docChanges().forEach(function(c){if(c.type=='removed')delete KMV[c.doc.id];else KMV[c.doc.id]=c.doc.data()});changed()},function(e){console.warn('vehkm',e.code);started=0});
   db.collection('vehsvc').onSnapshot(function(sn){sn.docChanges().forEach(function(c){if(c.type=='removed')delete SV[c.doc.id];else SV[c.doc.id]=c.doc.data()});changed()},function(e){console.warn('vehsvc',e.code)});db.collection('svcdone').where('status','==','pending').onSnapshot(function(sn){sn.docChanges().forEach(function(c){if(c.type=='removed')delete SDP[c.doc.id];else SDP[c.doc.id]=c.doc.data()});changed()},function(e){console.warn('svcdone',e.code)})}catch(e){started=0}}
