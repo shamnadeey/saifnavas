@@ -1697,7 +1697,7 @@ const E=id=>document.getElementById(id);
 const IDLE_MIN=30,WARN_S=120,BIG=5000;
 const U=s=>String(s==null?'':s);
 const fdt=t=>ddt(t);
-function devLabel(){const u=navigator.userAgent;const os=/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac OS X|Macintosh/.test(u)?(navigator.maxTouchPoints>1?'iPad':'Mac'):/Linux/.test(u)?'Linux':'unknown device';const br=/Edg\//.test(u)?'Edge':/OPR\/|Opera/.test(u)?'Opera':/Firefox|FxiOS/.test(u)?'Firefox':/CriOS|Chrome/.test(u)?'Chrome':/Safari/.test(u)?'Safari':'Browser';return br+' on '+os}
+function devLabel(){const u=navigator.userAgent,dk=!!window.desktopUpdater||/Electron\//i.test(u);const os=/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac OS X|Macintosh/.test(u)?(navigator.maxTouchPoints>1?'iPad':'Mac'):/Linux/.test(u)?'Linux':'unknown device';const br=/Edg\//.test(u)?'Edge':/OPR\/|Opera/.test(u)?'Opera':/Firefox|FxiOS/.test(u)?'Firefox':/CriOS|Chrome/.test(u)?'Chrome':/Safari/.test(u)?'Safari':'Browser';return (dk?'Desktop app':br)+' on '+os}
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
 const findLast=(a,f)=>{for(let i=a.length-1;i>=0;i--)if(f(a[i]))return a[i]};
 
@@ -1857,7 +1857,7 @@ let prevSince=0,lastHeal=0;
 function chkPrev(){if(typeof db=='undefined'||!db||!db.waitForPendingWrites)return;let done=false;db.waitForPendingWrites().then(()=>{done=true;if(PREV){PREV=false;prevSince=0;window.sbar()}}).catch(()=>{});setTimeout(()=>{if(!done){PREV=true;if(!prevSince)prevSince=Date.now();window.sbar()}},12000)}
 function heal(){if(typeof db=='undefined'||!db||!navigator.onLine)return Promise.resolve();lastHeal=Date.now();return db.disableNetwork().then(()=>db.enableNetwork()).then(()=>{try{cloudPush()}catch(e){}setTimeout(chkPrev,4000)}).catch(()=>{})}
 setInterval(()=>{if(PREV){chkPrev();if(prevSince&&Date.now()-prevSince>90000&&Date.now()-lastHeal>300000)heal()}},20000);
-function devName(){const ua=navigator.userAgent||'';return (/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':'Device')+' \u00b7 '+(/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':'Browser')+' \u00b7 '+screen.width+'x'+screen.height+(navigator.maxTouchPoints>0?' \u00b7 touch':'')}
+function devName(){const ua=navigator.userAgent||'';return (/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iOS':'Device')+' \u00b7 '+((window.desktopUpdater||/Electron\//i.test(ua))?'Desktop app':/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':'Browser')+' \u00b7 '+screen.width+'x'+screen.height+(navigator.maxTouchPoints>0?' \u00b7 touch':'')}
 function beat(){try{if(typeof db=='undefined'||!db||!fbAuth||!fbAuth.currentUser||(role!='corp'&&role!='acc'))return;db.collection('syncstat').doc(DEVID).set({id:DEVID,dev:devName(),user:BY(),role:role,at:Date.now(),last:LASTSYNC||0,pend:PEND,prev:!!PREV,keys:pendKeys().slice(0,25),online:navigator.onLine,ver:APP_VER}).catch(()=>{})}catch(e){}}
 setInterval(beat,60000);setTimeout(beat,8000);
 const ago=t=>{if(!t)return 'never';const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h ago':Math.floor(m/1440)+' d ago'};
