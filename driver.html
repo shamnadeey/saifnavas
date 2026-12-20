@@ -1674,8 +1674,8 @@ function accTrip(id,b){const s=SCHD.find(x=>x.id==id);if(!s||s.accAt)return;if(b
   const was=SCHD.find(x=>x.id==id),at=Date.now();db.collection('schedule').doc(id).update({accAt:at}).then(()=>{if(was)dlog('accept',[{id:id,before:was,after:Object.assign({},was,{accAt:at})}]);almStop(id);vsay('Trip accepted',0,1);ptoast('Trip accepted · the dispatcher can see it');if(NOP)openNotif();paint()},()=>{if(b)b.disabled=false;alert('Could not accept the trip. Check your connection, or ask the office to publish the latest Firestore rules.')})}
 /* ---------- dispatcher: compact trip card with accepted / not accepted ---------- */
 const phWa=p=>telOf(p).replace(/\D/g,'');
-/* red marks: a started trip not closed (no bill) once the same driver's next trip time has arrived; and a trip whose time passed but is not started (border only) */
-const lateOpen=s=>!!s&&!!s.uid&&s.status=='started'&&(SCHA||[]).some(x=>x.uid==s.uid&&x.id!=s.id&&x.status!='completed'&&x.status!='posted'&&stt(x)>stt(s)&&stt(x)<=Date.now());
+/* red marks: a started trip not closed (no bill) once 24 hours have passed since its time, or once the same driver's next trip time has arrived; and a trip whose time passed but is not started (border only) */
+const lateOpen=s=>!!s&&!!s.uid&&s.status=='started'&&(stt(s)+864e5<=Date.now()||(SCHA||[]).some(x=>x.uid==s.uid&&x.id!=s.id&&x.status!='completed'&&x.status!='posted'&&stt(x)>stt(s)&&stt(x)<=Date.now()));
 const isRed=s=>isMissed(s)||lateOpen(s);
 const lateStart=s=>!!s&&isNew(s)&&!isOutS(s)&&!isMissed(s)&&!!s.time&&stt(s)<=Date.now();
 function scd(s){
