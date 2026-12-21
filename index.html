@@ -3529,12 +3529,14 @@ window.stPayAll=function(){ST.forEach((n,i)=>{const s=SAL[n+'|'+sm];if(s&&s.stat
 window.stRev=function(i){const n=ST[i],s=SAL[n+'|'+sm];if(!s||!s.status)return;salUnpay(s);delete s.status;delete s.amt;lg('Salary reversed',n+' · '+MY(sm));save();salaryV()};
 {const _sv=salaryV;salaryV=function(){_sv.apply(this,arguments);try{const c=stSalCard();if(c)$('#view').insertAdjacentHTML('beforeend',c)}catch(e){console.error(e)}}}
 
+window.DOCT=DOCT;
 })();
 
 /* ===================== EXPENSES: bill upload to Drive (optional), details mandatory, warranty expiry ===================== */
 (function(){
 window.EXW=['Car maintenance','Tyres & service'];
 const dd=s=>{const p=String(s||'').slice(0,10).split('-');return p.length==3?p[2]+'/'+p[1]+'/'+p[0]:''},daysTo=s=>s?Math.round((Date.parse(s)-Date.parse(today()))/864e5):null;
+window.dd=dd;window.daysTo=daysTo;
 window.expDocUp=async function(f,cat,dt,veh,amt){if(!dvC().url)throw new Error('Google Drive is not set up yet. The owner must add the Drive link under Letterhead → Google Drive. An expense cannot be saved without its bill.');if(f.size>10485760)throw new Error('The bill must be under 10 MB.');
  const ext=(f.name.match(/\.[A-Za-z0-9]+$/)||[(f.type||'').indexOf('pdf')>=0?'.pdf':'.jpg'])[0],y=dt.slice(0,4),mi=+dt.slice(5,7)-1,
  nm=('EXP_'+dt+'_'+cat+'_'+(veh&&veh!='General'?veh+'_':'')+Math.round(amt)+'_'+Date.now().toString(36)).replace(/[^A-Za-z0-9_\-]+/g,'_')+ext;
