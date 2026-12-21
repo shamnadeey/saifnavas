@@ -10,7 +10,8 @@
     "prepare-app": "node scripts/prepare.js",
     "start": "npm run prepare-app && electron .",
     "dist": "npm run prepare-app && electron-builder --win --publish never",
-    "release": "npm run prepare-app && electron-builder --win --publish always"
+    "release": "npm run prepare-app && electron-builder --win --publish always",
+    "release-scanned": "electron-builder --win --prepackaged dist/win-unpacked --publish always"
   },
   "dependencies": {
     "electron-updater": "^6.3.9"
@@ -26,7 +27,7 @@
     "appId": "app.saifnavas.accounts",
     "productName": "Saif Navas Accounts",
     "directories": { "output": "dist" },
-    "files": ["main.js", "preload.js", "app/**/*"],
+    "files": ["main.js", "preload.js", "defender-badge.js", "defender.svg", "app/**/*"],
     "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.png" },
     "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "deleteAppDataOnUninstall": false },
     "publish": [{ "provider": "github", "owner": "shamnadeey", "repo": "saifnavas", "releaseType": "release" }]

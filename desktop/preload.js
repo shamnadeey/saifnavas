@@ -7,3 +7,5 @@ contextBridge.exposeInMainWorld('desktopUpdater', {
   install: () => ipcRenderer.invoke('upd:install'),
   on: cb => ipcRenderer.on('upd', (_e, p) => cb(p))
 });
+
+contextBridge.exposeInMainWorld('desktopDefender', { scan: () => ipcRenderer.invoke('def:scan') });

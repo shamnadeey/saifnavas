@@ -54,6 +54,7 @@ function createWindow(hidden) {
   if (cfg.max) win.maximize();
   win.loadURL('app://local/index.html');
   win.webContents.on('did-finish-load', () => { if (!closeAfterLogout) return; const a = closeAfterLogout; closeAfterLogout = null; setTimeout(async () => { if (await signedIn()) return; if (a === 'quit') { quitting = true; app.quit() } else if (win && !win.isDestroyed()) win.hide() }, 1200) });
+  win.webContents.on('did-finish-load', injectBadge);
   win.once('ready-to-show', () => { if (!hidden) win.show() });
   win.on('resize', saveBounds); win.on('move', saveBounds);
   win.on('close', e => { // X: blocked with a warning while signed in; after logout it hides to the tray
@@ -71,6 +72,39 @@ function createWindow(hidden) {
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://')) { e.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url) } });
 }
 const showWin = () => { if (!win || win.isDestroyed()) createWindow(false); if (win.isMinimized()) win.restore(); win.show(); win.focus() };
+
+// ---- Microsoft Defender: a REAL scan of this app's files, done by the Defender already on the PC ----
+const { execFile } = require('child_process');
+let def = { state: 'idle' }, defBusy = false, badgeSrc = null;
+function mpCmd() {
+  const base = path.join(process.env.ProgramData || 'C:\\ProgramData', 'Microsoft', 'Windows Defender', 'Platform');
+  try { const v = fs.readdirSync(base).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).pop(); const p = path.join(base, v, 'MpCmdRun.exe'); if (fs.existsSync(p)) return p } catch (e) {}
+  const p2 = path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Windows Defender', 'MpCmdRun.exe');
+  return fs.existsSync(p2) ? p2 : null;
+}
+const defStatus = () => new Promise(res => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "Get-MpComputerStatus | Select-Object AMServiceEnabled,RealTimeProtectionEnabled,AMProductVersion,@{n='sig';e={$_.AntivirusSignatureLastUpdated.ToString('o')}} | ConvertTo-Json -Compress"], { windowsHide: true, timeout: 20000 }, (e, out) => { try { res(JSON.parse(out)) } catch (x) { res(null) } }));
+const pushDef = () => { if (win && !win.isDestroyed()) win.webContents.executeJavaScript('window.__snDef&&window.__snDef(' + JSON.stringify(def) + ')').catch(() => {}) };
+function injectBadge() {
+  if (!win || win.isDestroyed() || process.platform !== 'win32') return;
+  try { if (!badgeSrc) badgeSrc = fs.readFileSync(path.join(__dirname, 'defender-badge.js'), 'utf8').replace('__DEF_LOGO__', 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(__dirname, 'defender.svg')).toString('base64')) } catch (e) { return }
+  win.webContents.executeJavaScript(badgeSrc).then(pushDef).catch(() => {});
+}
+async function defScan() {
+  if (defBusy || process.platform !== 'win32') return;
+  const exe = mpCmd();
+  if (!exe) { def = { state: 'unavailable', at: Date.now() }; pushDef(); return }
+  defBusy = true; const t0 = Date.now();
+  def = { state: 'scanning', start: t0 }; pushDef();
+  const stat = await defStatus(), target = app.isPackaged ? process.resourcesPath : APP;
+  execFile(exe, ['-Scan', '-ScanType', '3', '-File', target, '-DisableRemediation'], { windowsHide: true, timeout: 10 * 60 * 1000 }, err => {
+    defBusy = false;
+    const code = err ? (typeof err.code === 'number' ? err.code : -1) : 0;
+    const state = code === 0 ? 'clean' : code === 2 ? 'threat' : (!stat || stat.AMServiceEnabled === false) ? 'unavailable' : 'error';
+    def = { state, at: Date.now(), ms: Date.now() - t0, target: app.isPackaged ? 'Installed app files' : 'App files (test)', ver: stat && stat.AMProductVersion, sig: stat && stat.sig, rtp: stat ? !!stat.RealTimeProtectionEnabled : null };
+    pushDef();
+  });
+}
+ipcMain.handle('def:scan', () => defScan());
 
 // Update status shared with the page. cfg.need remembers a newer release so login stays blocked even if the PC goes offline.
 let upd = { state: 'idle' };
@@ -121,7 +155,7 @@ function setupMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'App', submenu: [{ label: 'Reload', accelerator: 'CmdOrCtrl+R', click: () => win && win.reload() }, { label: 'Check for updates', click: () => checkUpdates(true) }, { type: 'separator' }] .concat([{ label: 'Settings', submenu: [{ label: 'Graphics (change if the screen flickers or feels slow)', submenu: gfxMenu() }, autoStartItem()] }, { type: 'separator' }, { label: 'Quit', click: safeQuit }]) },
     { label: 'View', submenu: [{ role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'resetZoom' }, { role: 'togglefullscreen' }] },
-    { label: 'Help', submenu: [{ label: 'Version ' + app.getVersion(), enabled: false }, { label: 'Developer tools', accelerator: 'CmdOrCtrl+Shift+I', click: () => win && win.webContents.toggleDevTools() }] }
+    { label: 'Help', submenu: [{ label: 'Version ' + app.getVersion(), enabled: false }].concat(!app.isPackaged || process.argv.includes('--devtools') ? [{ label: 'Developer tools', accelerator: 'CmdOrCtrl+Shift+I', click: () => win && win.webContents.toggleDevTools() }] : []) }
   ]));
 }
 
@@ -143,6 +177,7 @@ if (!app.requestSingleInstanceLock()) { app.quit() } else {
     if (app.isPackaged && cfg.autoStart === undefined) { cfg.autoStart = true; saveCfg(); app.setLoginItemSettings({ openAtLogin: true, args: ['--hidden'] }) }
     setupMenu(); setupTray(); setupUpdates();
     createWindow(process.argv.includes('--hidden'));
+    setTimeout(defScan, 2500); setInterval(defScan, 6 * 3600 * 1000);
   });
   app.on('window-all-closed', () => {}); // keep running in the tray
 }
