@@ -75,7 +75,7 @@ const showWin = () => { if (!win || win.isDestroyed()) createWindow(false); if (
 
 // ---- Microsoft Defender: a REAL scan of this app's files, done by the Defender already on the PC ----
 const { execFile } = require('child_process');
-let def = { state: 'idle' }, defBusy = false, badgeSrc = null;
+let def = { state: 'idle' }, live = { first: true, n: 0 }, defBusy = false, badgeSrc = null;
 function mpCmd() {
   const base = path.join(process.env.ProgramData || 'C:\\ProgramData', 'Microsoft', 'Windows Defender', 'Platform');
   try { const v = fs.readdirSync(base).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).pop(); const p = path.join(base, v, 'MpCmdRun.exe'); if (fs.existsSync(p)) return p } catch (e) {}
@@ -83,7 +83,7 @@ function mpCmd() {
   return fs.existsSync(p2) ? p2 : null;
 }
 const defStatus = () => new Promise(res => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "Get-MpComputerStatus | Select-Object AMServiceEnabled,RealTimeProtectionEnabled,AMProductVersion,@{n='sig';e={$_.AntivirusSignatureLastUpdated.ToString('o')}} | ConvertTo-Json -Compress"], { windowsHide: true, timeout: 20000 }, (e, out) => { try { res(JSON.parse(out)) } catch (x) { res(null) } }));
-const pushDef = () => { if (win && !win.isDestroyed()) win.webContents.executeJavaScript('window.__snDef&&window.__snDef(' + JSON.stringify(def) + ')').catch(() => {}) };
+const pushDef = () => { if (win && !win.isDestroyed()) win.webContents.executeJavaScript('window.__snDef&&window.__snDef(' + JSON.stringify(Object.assign({}, def, live)) + ')').catch(() => {}) };
 function injectBadge() {
   if (!win || win.isDestroyed() || process.platform !== 'win32') return;
   try { if (!badgeSrc) badgeSrc = fs.readFileSync(path.join(__dirname, 'defender-badge.js'), 'utf8').replace('__DEF_LOGO__', 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(__dirname, 'defender.svg')).toString('base64')) } catch (e) { return }
@@ -92,7 +92,7 @@ function injectBadge() {
 async function defScan() {
   if (defBusy || process.platform !== 'win32') return;
   const exe = mpCmd();
-  if (!exe) { def = { state: 'unavailable', at: Date.now() }; pushDef(); return }
+  if (!exe) { def = { state: 'unavailable', at: Date.now() }; live.first = false; pushDef(); return }
   defBusy = true; const t0 = Date.now();
   def = { state: 'scanning', start: t0 }; pushDef();
   const stat = await defStatus(), target = app.isPackaged ? process.resourcesPath : APP;
@@ -101,6 +101,7 @@ async function defScan() {
     const code = err ? (typeof err.code === 'number' ? err.code : -1) : 0;
     const state = code === 0 ? 'clean' : code === 2 ? 'threat' : (!stat || stat.AMServiceEnabled === false) ? 'unavailable' : 'error';
     def = { state, at: Date.now(), ms: Date.now() - t0, target: app.isPackaged ? 'Installed app files' : 'App files (test)', ver: stat && stat.AMProductVersion, sig: stat && stat.sig, rtp: stat ? !!stat.RealTimeProtectionEnabled : null };
+    live.first = false; live.n++; live.next = Date.now() + 6 * 3600 * 1000; if (stat) { live.rtp = !!stat.RealTimeProtectionEnabled; live.sig = stat.sig; live.ver = stat.AMProductVersion }
     pushDef();
   });
 }
@@ -178,6 +179,7 @@ if (!app.requestSingleInstanceLock()) { app.quit() } else {
     setupMenu(); setupTray(); setupUpdates();
     createWindow(process.argv.includes('--hidden'));
     setTimeout(defScan, 2500); setInterval(defScan, 6 * 3600 * 1000);
+    const poll = async () => { const s = await defStatus(); if (s) { live.rtp = !!s.RealTimeProtectionEnabled; live.sig = s.sig; live.ver = s.AMProductVersion } live.chk = Date.now(); pushDef() }; poll(); setInterval(poll, 60000); // live status check every minute
   });
   app.on('window-all-closed', () => {}); // keep running in the tray
 }
