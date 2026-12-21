@@ -8,4 +8,4 @@ contextBridge.exposeInMainWorld('desktopUpdater', {
   on: cb => ipcRenderer.on('upd', (_e, p) => cb(p))
 });
 
-contextBridge.exposeInMainWorld('desktopDefender', { scan: () => ipcRenderer.invoke('def:scan') });
+contextBridge.exposeInMainWorld('desktopDefender', { scan: () => ipcRenderer.invoke('def:scan'), recheck: () => ipcRenderer.invoke('def:recheck') });

@@ -75,7 +75,7 @@ const showWin = () => { if (!win || win.isDestroyed()) createWindow(false); if (
 
 // ---- Microsoft Defender: a REAL scan of this app's files, done by the Defender already on the PC ----
 const { execFile } = require('child_process');
-let def = { state: 'idle' }, live = { first: true, n: 0 }, defBusy = false, badgeSrc = null;
+let def = { state: 'idle' }, live = { first: true, n: 0 }, defBusy = false, badgeSrc = null, lastDefTry = 0;
 function mpCmd() {
   const base = path.join(process.env.ProgramData || 'C:\\ProgramData', 'Microsoft', 'Windows Defender', 'Platform');
   try { const v = fs.readdirSync(base).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).pop(); const p = path.join(base, v, 'MpCmdRun.exe'); if (fs.existsSync(p)) return p } catch (e) {}
@@ -93,7 +93,7 @@ async function defScan() {
   if (defBusy || process.platform !== 'win32') return;
   const exe = mpCmd();
   if (!exe) { def = { state: 'unavailable', at: Date.now() }; live.first = false; pushDef(); return }
-  defBusy = true; const t0 = Date.now();
+  defBusy = true; const t0 = Date.now(); lastDefTry = t0;
   def = { state: 'scanning', start: t0 }; pushDef();
   const stat = await defStatus(), target = app.isPackaged ? process.resourcesPath : APP;
   execFile(exe, ['-Scan', '-ScanType', '3', '-File', target, '-DisableRemediation'], { windowsHide: true, timeout: 10 * 60 * 1000 }, err => {
@@ -105,7 +105,9 @@ async function defScan() {
     pushDef();
   });
 }
+async function defPoll() { const s = await defStatus(); if (s) { live.rtp = !!s.RealTimeProtectionEnabled; live.sig = s.sig; live.ver = s.AMProductVersion } live.chk = Date.now(); pushDef(); return s }
 ipcMain.handle('def:scan', () => defScan());
+ipcMain.handle('def:recheck', async () => { const s = await defPoll(); if ((def.state === 'unavailable' || def.state === 'error') && s && s.AMServiceEnabled !== false) defScan() });
 
 // Update status shared with the page. cfg.need remembers a newer release so login stays blocked even if the PC goes offline.
 let upd = { state: 'idle' };
@@ -179,7 +181,8 @@ if (!app.requestSingleInstanceLock()) { app.quit() } else {
     setupMenu(); setupTray(); setupUpdates();
     createWindow(process.argv.includes('--hidden'));
     setTimeout(defScan, 2500); setInterval(defScan, 6 * 3600 * 1000);
-    const poll = async () => { const s = await defStatus(); if (s) { live.rtp = !!s.RealTimeProtectionEnabled; live.sig = s.sig; live.ver = s.AMProductVersion } live.chk = Date.now(); pushDef() }; poll(); setInterval(poll, 60000); // live status check every minute
+    // live status: every minute, or every 8 s while Defender is off / real-time protection is off (so sign-in unlocks soon after it is turned back on)
+    const loop = async () => { const s = await defPoll(); const bad = live.rtp === false || def.state === 'unavailable' || def.state === 'error'; if ((def.state === 'unavailable' || def.state === 'error') && s && s.AMServiceEnabled !== false && Date.now() - lastDefTry > 60000) defScan(); setTimeout(loop, bad ? 8000 : 60000) }; loop();
   });
   app.on('window-all-closed', () => {}); // keep running in the tray
 }
