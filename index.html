@@ -1809,7 +1809,7 @@ function undoPay(id){const i=PAY.findIndex(x=>x.id==id);if(i<0)return toast('Tha
 window.onLg=function(a){if(a=='Trip added'){draftClear();const t=T[T.length-1];if(t)showUndo('Trip saved \u00b7 Bill '+t.bill,()=>undoTrip(t.bill))}else if(a=='Advance paid'){const x=ADV[ADV.length-1];if(x)showUndo('Advance saved \u00b7 '+x.driver+' \u00b7 AED '+fmt(x.amt),()=>undoAdv(x.id))}else if(a=='Payment collected'){const p=PAY[PAY.length-1];if(p)showUndo('Payment saved \u00b7 '+p.party+' \u00b7 AED '+fmt(p.amt),()=>undoPay(p.id))}};
 /* ===================== v2: accountability, money safety, clarity ===================== */
 (function(){
-const APP_VER='2.7 (build 18-Dec-26) · Owner portal';let APL=5000;window.getAPL=()=>APL;window.setAPL=n=>{APL=n};
+const APP_VER='2.8 (build 22-Dec-26) · Owner portal';let APL=5000;window.getAPL=()=>APL;window.setAPL=n=>{APL=n};
 let PREV=false;
 const pad=n=>String(n).padStart(2,'0');
 const ldate=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
