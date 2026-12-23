@@ -1591,13 +1591,16 @@ async function saveDone(){
       const pref=db.collection('schedule').doc(s.pid);let p=null;
       try{const g=await pref.get();p=g.exists?g.data():null}catch(e){if(e.code!='permission-denied')throw e}
       bt.update(own,u);
-      if(p&&p.puid==EU&&p.status!='posted'){const w={obill:b};if(p.status=='completed'){w.bill=b;w.cwait=false}bt.update(pref,w);log.push({id:s.pid,before:p,after:Object.assign({},p,w)})}
+      if(p&&(p.puid==EU||(isOutS(s)&&p.cpr=='c'&&p.pid==DN.id))&&p.status!='posted'){const w={obill:b};if(p.status=='completed'){w.bill=b;w.cwait=false}bt.update(pref,w);log.push({id:s.pid,before:p,after:Object.assign({},p,w)})}
       await bt.commit()}
     else{bt.update(own,u);await bt.commit()}
     dlog('done',log);
     if(s.status=='started')vsay('Trip completed, thank you',0,1);$('#dlg').classList.add('hide');paint()}
   catch(e){let m=e.code=='permission-denied'?'Not allowed. This trip may already be verified, or the office must update the Firestore rules.':'Could not save. Check your connection.';
-    if(e.code=='permission-denied'){try{const q=await rg.doc(b).get();if(q.exists&&q.data().trip!=DN.id)m='Bill '+b+' was just entered by another trip. Each bill number can be entered only once.'}catch(x){}}
+    if(e.code=='permission-denied'){try{const q=await rg.doc(b).get();if(q.exists&&q.data().trip!=DN.id)m='Bill '+b+' was just entered by another trip. Each bill number can be entered only once.'}catch(x){}
+      /* show what was refused, so the office can send a screenshot */
+      try{const n=(await db.collection('schedule').doc(DN.id).get({source:'server'})).data()||{},ch=Object.keys(u).filter(k=>JSON.stringify(n[k])!==JSON.stringify(u[k]));
+        m+=' [Details: login '+(ME.role||'?')+', trip '+(n.status||'?')+', '+(n.uid?'app driver':'outside driver')+', pair '+(n.cpr||'none')+', changed '+ch.join(' ')+']'}catch(x){m+=' [Details: the trip could not be read]'}}
     E(m);$('#d_s').disabled=false}
 }
 

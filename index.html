@@ -5675,8 +5675,9 @@ const _own=window.ownerNav;window.ownerNav=function(){try{if(window.NAV0&&NAV0.c
 const E=id=>document.getElementById(id),norm=v=>String(v==null?'':v).trim();
 window._v7f={};
 const drv=()=>(window.SCH||[]).filter(x=>x.uid);
+const fillable=()=>(window.SCH||[]).filter(x=>x.uid||x.driver); /* autofill also covers outside drivers */
 const any=n=>drv().find(x=>(!x.copy&&norm(x.bill)==n)||(x.copy&&norm(x.cbill)==n));
-function find(n){const L=drv().filter(x=>x.status=='completed');let s=L.find(x=>!x.copy&&norm(x.bill)==n);if(s)return{s,k:'o'};s=L.find(x=>x.copy&&norm(x.cbill)==n);return s?{s,k:'c'}:null}
+function find(n){const L=fillable().filter(x=>x.status=='completed');let s=L.find(x=>!x.copy&&norm(x.bill)==n);if(s)return{s,k:'o'};s=L.find(x=>x.copy&&norm(x.cbill)==n);return s?{s,k:'c'}:null}
 function fill(id){
   const el=E(id);if(!el)return;const n=norm(el.value);if(n.length<4)return;
   if(T.some(x=>String(x.bill)==n))return; /* a saved bill: the normal edit loader handles it */
@@ -5693,7 +5694,7 @@ function fill(id){
     const fb=E('fb');
     if(m.k=='o'){schFill(m.s,1);window._v7f[n]=1}
     else{
-      const o=drv().find(x=>x.id==m.s.pid&&!x.copy&&x.status=='completed'&&norm(x.bill));
+      const o=fillable().find(x=>x.id==m.s.pid&&!x.copy&&x.status=='completed'&&norm(x.bill));
       if(o){fb.value=norm(o.bill);schFill(o,1);window._v7f[norm(o.bill)]=1}
       else{schFill(m.s,1);fb.value=norm(m.s.bill)}
       const c=E('cbn');if(c&&!norm(c.value))c.value=norm(m.s.cbill);
