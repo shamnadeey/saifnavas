@@ -119,6 +119,7 @@ input:focus,select:focus,textarea:focus{border-color:#000;background:#fff}
 .tick{display:flex;gap:10px;align-items:center}.tick input{width:22px;height:22px;margin:0;flex:none;accent-color:#000}
 .lnk{margin-top:8px;padding:8px 10px;border-radius:10px;background:#ececec;color:#000;font-size:13px;font-weight:700}
 /* hero + trip cards */
+.svctop{border:2px solid var(--bad);margin-bottom:10px}.svctop>b{color:var(--bad);font-size:17px}
 .hero0{background:#000;color:#fff;border-radius:22px;padding:20px;margin-bottom:6px}
 .hero0 .d{font-size:13px;color:#b5b5b5;font-weight:600}.hero0 .big{font-size:36px;font-weight:800;letter-spacing:-1.2px;line-height:1.08;margin:6px 0 16px}
 .hero0 .st{display:flex;gap:8px;flex-wrap:wrap}.hero0 .st span{background:#222;border-radius:99px;padding:7px 13px;font-size:13px;font-weight:700}
@@ -688,11 +689,15 @@ const clD=()=>(typeof D!='undefined'&&D&&D.tc&&D.tc.cl)||(typeof LK!='undefined'
 const don=a=>(a||SCHD).filter(s=>s.status=='completed'||s.status=='posted').filter(s=>s.status!='posted'||!clD()||String(s.date||'')>clD()).sort((p,q)=>p.date<q.date?1:p.date>q.date?-1:stt(p)-stt(q)).slice(0,60);
 const grp=L=>{let last='',h='';L.forEach(s=>{if(s.date!=last){last=s.date;h+='<h2>'+fdt(s.date)+'</h2>'}h+=sc(s)});return h};
 
+function svcTop(){svcWatch();const days=(KM&&KM.days)||{};let h='',n=0;
+  svcKeys().forEach(k=>{const due=svcState(k).items.filter(x=>x.set&&x.st=='due');if(!due.length)return;let nm=k;Object.keys(days).sort().forEach(d=>{if(vk(days[d].veh)==k)nm=days[d].veh});if(KM&&KM.last&&vk(KM.last.veh)==k)nm=KM.last.veh;
+    due.forEach(x=>{n++;h+=svcX(k,x,rowH(esc(x.nm)+'<div class="sub">'+esc(nm)+' \u00b7 was due at '+fmtn(x.next)+' km</div>','<span class="pill r">'+fmtn(-x.rem)+' km over</span>'))})});
+  return n?'<div class="card svctop" role="alert"><b>\ud83d\udd27 Vehicle service due</b>'+h+'</div>':''}
 function tripsHtml(){
   const a=act(),on=a.filter(s=>s.status=='started'),od=a.filter(s=>s.status!='started'&&s.date<TODAY),td=a.filter(s=>s.status!='started'&&s.date==TODAY),up=a.filter(s=>s.status!='started'&&s.date>TODAY),
   dn=SCHD.filter(s=>s.date==TODAY&&(s.status=='completed'||s.status=='posted')).sort((p,q)=>stt(p)-stt(q)),
   tot=td.length+dn.length+on.filter(s=>s.date==TODAY).length,wk=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
-  let h='<div class="hero0"><div class="d">'+wk+'</div><div class="big">'+(tot?tot+' trip'+(tot==1?'':'s')+' today':'No trips today')+'</div><div class="st"><span>'+on.length+' on trip</span><span>'+(td.length+od.length)+' to start</span><span>'+dn.length+' done</span>'+(a.filter(isMissed).length?'<span class="mw">⚠ '+a.filter(isMissed).length+' missed trip'+(a.filter(isMissed).length>1?'s':'')+'</span>':'')+'</div></div>';
+  let h=svcTop()+'<div class="hero0"><div class="d">'+wk+'</div><div class="big">'+(tot?tot+' trip'+(tot==1?'':'s')+' today':'No trips today')+'</div><div class="st"><span>'+on.length+' on trip</span><span>'+(td.length+od.length)+' to start</span><span>'+dn.length+' done</span>'+(a.filter(isMissed).length?'<span class="mw">⚠ '+a.filter(isMissed).length+' missed trip'+(a.filter(isMissed).length>1?'s':'')+'</span>':'')+'</div></div>';
   if(on.length)h+='<h2>On trip</h2>'+on.map(s=>sc(s)).join('');
   if(od.length)h+='<h2>Earlier trips not completed</h2>'+od.map(s=>sc(s)).join('');
   if(td.length||dn.length)h+='<h2>Today</h2>'+td.concat(dn).sort((p,q)=>stt(p)-stt(q)).map(s=>sc(s)).join('');
