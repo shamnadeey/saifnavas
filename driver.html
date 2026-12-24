@@ -498,7 +498,6 @@ function live(on,t){const l=$('#lv');l.className='pill '+(on?'g':'w');l.textCont
 /* ---------- vehicle KM (one meter reading per vehicle per day) ---------- */
 const vk=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const kmKey=(d,v)=>d+'_'+vk(v);
-const kmAny=d=>{let b=null;const days=(KM&&KM.days)||{};Object.keys(days).forEach(k=>{const e=days[k]||{};if(k.slice(0,10)==d&&+e.km>0&&(!b||(+e.at||0)>(+b.at||0)))b=e});return b};
 const kmDay=(d,v)=>{const e=((KM&&KM.days)||{})[kmKey(d,v)];return e&&+e.km>0?e:null};
 function kmPrev(v,before){let best=null;const k=vk(v),days=(KM&&KM.days)||{};Object.keys(days).forEach(key=>{const e=days[key]||{},d=key.slice(0,10);if(vk(e.veh)!==k||d>=before||!(+e.km>0))return;if(!best||d>best.d||(d==best.d&&e.km>best.km))best={d:d,km:+e.km}});const pv=((KM&&KM.veh)||{})[k];if(pv&&+pv.km>0&&pv.date<before&&(!best||pv.date>best.d))best={d:pv.date,km:+pv.km};const g=VKC[k];if(g&&+g.km>0&&g.date<before&&(!best||g.date>=best.d))best={d:g.date,km:+g.km};return best}
 const VKC={};
@@ -1429,15 +1428,17 @@ async function saveEditDone(){
   }catch(e){E(e.code=='permission-denied'?'Not allowed. The office must update the Firestore rules so a dispatcher can edit a completed trip.':'Could not save. Check your connection.');$('#f_s').disabled=false}
 }
 const cancelNote=s=>{if(s.uid&&s.status!='completed'&&s.status!='posted')db.collection('tripcancel').doc(s.id).set({uid:s.uid,date:s.date||'',time:s.time||'',at:Date.now()}).catch(()=>{})};
+/* a cancelled trip gives its bill numbers back, so they can be entered again */
+function freeBills(s){[s.bill,s.cbill].forEach(n=>{n=String(n||'');if(!/^\d{5}$/.test(n))return;const r=db.collection('billreg').doc(n);r.get().then(g=>{if(g.exists&&g.data().trip==s.id)return r.delete()}).catch(e=>console.warn('billreg',e.code||e))})}
 function cancelTrip(id){
   const s=SCHA.find(x=>x.id==id);if(!s)return;const p=s.pid?SCHA.find(x=>x.id==s.pid):null,both=p&&p.status!='completed'&&p.status!='posted';
-  if(!confirm(both?'This is a copy bill pair. Cancel BOTH trips ('+(s.driver||'')+' and '+(p.driver||'')+')?':'Cancel this scheduled trip?'))return;
+  if(!confirm(both?'This is a copy bill pair. Cancel BOTH trips ('+(s.driver||'')+' and '+(p.driver||'')+')?':isNew(s)?'Cancel this scheduled trip?':s.status=='started'?'This trip has already STARTED. Cancel it anyway?':'This trip is already COMPLETED. Cancelling deletes it and its entered bill details. A trip sheet entry already saved by the office is NOT removed. Cancel it?'))return;
   const L=both?[s,p]:[s],b=db.batch();L.forEach(x=>b.delete(db.collection('schedule').doc(x.id)));
-  b.commit().then(()=>{L.forEach(x=>{mailDriver(x,'can');cancelNote(x)});
+  b.commit().then(()=>{L.forEach(x=>{if(x.status!='completed'&&x.status!='posted')mailDriver(x,'can');cancelNote(x);if(x.status!='posted')freeBills(x)});
     /* copy bill cancelled but the original is already completed: unlink it so a new copy bill can be added */
     if(!both&&p&&p.status=='completed'&&p.cpr=='c'&&p.cwait){const u={bill:String(p.cbill||''),cbill:'',cwait:false};LINK.concat('obill').forEach(k=>u[k]=firebase.firestore.FieldValue.delete());db.collection('schedule').doc(p.id).update(u).catch(e=>console.warn('unlink',e.code||e))}
     if(!both&&p&&p.status=='completed'&&p.cpr=='o'){const u={};LINK.concat('obill').forEach(k=>u[k]=firebase.firestore.FieldValue.delete());db.collection('schedule').doc(p.id).update(u).catch(e=>console.warn('unlink',e.code||e))}
-    dlog('cancel',L.map(x=>({id:x.id,before:x,after:null})))},()=>alert('Could not cancel. The trip may already be started or completed.'));
+    dlog('cancel',L.map(x=>({id:x.id,before:x,after:null})))},()=>alert('Could not cancel. Check your connection, or ask the office to publish the latest Firestore rules.'));
 }
 
 /* ---------- driver: start a trip (asks the day's meter reading once per vehicle) ---------- */
@@ -1462,8 +1463,8 @@ function drawKm(){
   if(btn)btn.disabled=false;
   const g=vkToday(v);
   if(g&&g.uid!=EU){box.innerHTML='<div class="rt" style="margin-top:14px"><span class="pill g">Today’s reading recorded</span><div class="sub" style="margin-top:6px">'+esc(g.driver||'Another driver')+' logged '+fmtn(g.km)+' km at '+hm(g.at)+'. No need to enter it again.</div></div>';return}
-  const t=g||kmDay(TODAY,v)||kmAny(TODAY);
-  if(t){box.innerHTML='<div class="rt" style="margin-top:14px"><span class="pill g">Today’s reading recorded</span><div class="sub" style="margin-top:6px">'+fmtn(t.km)+' km at '+hm(t.at)+'. You only enter the meter once a day, even if a trip is cancelled or you change the vehicle.</div></div>';return}
+  const t=g||kmDay(TODAY,v);
+  if(t){box.innerHTML='<div class="rt" style="margin-top:14px"><span class="pill g">Today’s reading recorded</span><div class="sub" style="margin-top:6px">'+fmtn(t.km)+' km at '+hm(t.at)+'. You enter the meter once a day for each vehicle, even if a trip is cancelled. A different vehicle needs its own reading.</div></div>';return}
   const pv=kmPrev(v,TODAY);
   box.innerHTML='<label>Meter reading now (km) *</label><input id="s_k" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="e.g. 128450"><div class="sub">Type the total number shown on the vehicle meter. Do not type the distance driven.</div>'+lastH(v,pv);
   if(old&&$('#s_k'))$('#s_k').value=old;
@@ -1473,7 +1474,7 @@ async function saveStart(){
   if(!s)return;if(blocked())return E(blockMsg);if(running(s.id))return E(runMsg(running(s.id)));if(earlierPend(s))return E(ordMsg(earlierPend(s)));if(!v)return E('Select the vehicle number from the list.');if(myVs().indexOf(v)<0)return E('Select the vehicle number from the list. Typing is not allowed.');
   await loadVk(v);
   const o=vkToday(v);if(o&&o.uid!=EU&&!vkAsk(v,o.driver,o.at))return;
-  let km,have=o||kmDay(TODAY,v)||kmAny(TODAY);
+  let km,have=o||kmDay(TODAY,v);
   if(have)km=+have.km;
   else{const raw=(($('#s_k')||{}).value||'').trim();if(!/^\d{1,7}$/.test(raw))return E('Enter the meter reading using digits only.');km=+raw;if(km>2000000)return E('That reading looks too high. Check the meter.');
     const pv=kmPrev(v,TODAY);const real=pv||(VKC[vk(v)]&&+VKC[vk(v)].km>0?{km:+VKC[vk(v)].km}:null);
@@ -1699,7 +1700,7 @@ function scd(s){
   else if(s.status=='completed'&&!isOutS(s))a+='<button class="sm" data-a="edit" data-id="'+s.id+'">Edit</button>';
   if(canCopy(s))a+='<button class="sm" data-a="cpadd" data-id="'+s.id+'">Copy bill</button>';
   if(isOutS(s)&&(s.status=='completed'||s.status=='posted'))a+='<button class="sm p" data-a="vdet" data-id="'+s.id+'">View entered details</button>';
-  if(isNew(s))a+='<button class="sm d" data-a="del" data-id="'+s.id+'">Cancel</button>';
+  a+='<button class="sm d" data-a="del" data-id="'+s.id+'">Cancel</button>';
   /* right column: stamp, driver name, WhatsApp */
   const out=isOutS(s),o=out?outList().find(x=>x.name==s.driver):null,num=out?phWa(o&&o.ph):ph;
   const rc=ncSplit(s.note),tels=rc.ch.filter(x=>x.t=='tel').map(x=>x.v).concat(s.cph?[s.cph]:[]),lks=rc.ch.filter(x=>x.t!='tel').map(x=>x.v);
