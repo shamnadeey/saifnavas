@@ -484,6 +484,7 @@ auth.onAuthStateChanged(async u=>{
   if(CV){
     UNS.push(db.collection('driverapp').doc(EU).onSnapshot(s=>{D=s.exists?s.data():null;if(D&&!DEV&&!CD){const o=D.out===true;try{localStorage.setItem('out_'+EU,o?'1':'0')}catch(e){}if(o!=OUT){location.reload();return}}paintS();expWarn();live(!s.metadata.fromCache,s.exists?(s.metadata.fromCache?'Offline · saved copy':'Live'):(CD?'Live':'No profile published yet'))},err));
     if(!ACC&&!OUT)UNS.push(db.collection('vaentry').where('uid','==',EU).onSnapshot(s=>{VAQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS(true)},()=>{}));
+    if(!ACC&&!OUT)UNS.push(db.collection('pkreq').where('uid','==',EU).onSnapshot(s=>{PKQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>b.at-a.at);paintS()},()=>{}));
     if(!ACC&&!OUT)UNS.push(db.collection('advreq').where('uid','==',EU).onSnapshot(s=>{ADQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS()},()=>{}));
     UNS.push(db.collection('depreq').where('uid','==',EU).onSnapshot(s=>{DEPQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS()},()=>{}));
     if(!ACC&&!OUT)UNS.push(db.collection('schedule').where('uid','==',EU).onSnapshot(s=>{SCHD=s.docs.map(x=>Object.assign({id:x.id},x.data()));VSR=true;if(!(s.metadata.fromCache&&!SCHD.length))almTrip();healCopy();fixOrder();paintS()},err));
@@ -1635,7 +1636,24 @@ async function saveDone(){
 const AEXP=30*60*1000;
 async function otpHash(otp,id,uid){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(otp),'PBKDF2',false,['deriveBits']),b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(id+'|'+uid),iterations:150000,hash:'SHA-256'},k,256);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function advSt(a){if(a.status=='pending'&&Date.now()-(a.at||0)>AEXP)return 'expired';if(a.status=='approved'&&Date.now()-(a.apAt||0)>AEXP)return 'expired';return a.status}
-let APM='';
+let APM='',PKQ=[];
+const pkSt=r=>r.status=='approved'&&Date.now()-(r.apAt||0)>AEXP?'expired':r.status;
+const pkUsed=()=>new Set(PKQ.filter(r=>['pending','approved','confirmed','posted'].indexOf(pkSt(r))>=0).flatMap(r=>(r.bills||[]).map(q=>String(q.bill))));
+const pkOpen=M=>{const u=pkUsed();return SCHD.filter(t=>String(t.date||'').slice(0,7)==M&&(t.status=='completed'||t.status=='posted')&&+t.parking>0&&t.bill&&!u.has(String(t.bill)))};
+function pkForm(){const M=APM||TODAY.slice(0,7),L=pkOpen(M);
+  $('#dt').textContent='Claim parking';
+  $('#dgb').innerHTML=L.map(t=>'<label class="tick" style="margin:0 0 10px"><input type="checkbox" class="pk_c" value="'+esc(t.bill)+'" data-m="'+(+t.parking)+'"> <span><b>Bill '+esc(t.bill)+' · AED '+fmt(+t.parking)+'</b><br>'+esc(t.customer||'Trip')+' · '+fdt(t.date)+'</span></label>').join('')+'<h2 id="pk_t">Total AED '+fmt(0)+'</h2><div class="err" id="f_e"></div><button class="btn" data-a="pksend">Send claim to accountant</button>';
+  $('#dlg').classList.remove('hide')}
+const pkSum=()=>Math.round([...document.querySelectorAll('.pk_c:checked')].reduce((q,x)=>q+(+x.dataset.m),0)*100)/100;
+document.addEventListener('change',e=>{if(e.target.classList.contains('pk_c'))$('#pk_t').textContent='Total AED '+fmt(pkSum())});
+async function pkSend(btn){const C=[...document.querySelectorAll('.pk_c:checked')];if(!C.length){$('#f_e').textContent='Tick at least one bill.';return}btn.disabled=true;
+  try{await db.collection('pkreq').add({uid:EU,driver:(D&&D.name)||ME.name||'',month:APM||TODAY.slice(0,7),bills:C.map(x=>({bill:x.value,amt:+x.dataset.m})),amt:pkSum(),status:'pending',at:Date.now()});$('#dlg').classList.add('hide');ptoast('Claim sent to the accountant')}
+  catch(e){btn.disabled=false;$('#f_e').textContent=e.code=='permission-denied'?'Not allowed yet. The office must publish the latest Firestore rules.':'Could not send. Check your connection.'}}
+async function pkOk(id){const r=PKQ.find(z=>z.id==id),v=$('#odp_in').value.trim(),er=$('#odp_er');if(!r||pkSt(r)!='approved')return;
+  if(!/^\d{6}$/.test(v)){er.textContent='Enter the 6-digit PIN.';return}
+  try{if(await otpHash(v,id,r.uid)!==r.otpH){const n=DF[id]=(DF[id]||0)+1;if(n>=5)await db.collection('pkreq').doc(id).update({status:'cancelled',decAt:Date.now()});er.textContent=n>=5?'Too many wrong PINs. Claim cancelled.':'Wrong PIN. '+(5-n)+' tries left.';return}
+    await db.collection('pkreq').doc(id).update({status:'confirmed',cfAt:Date.now()});ptoast('Parking advance completed')}
+  catch(e){er.textContent='Could not complete. Check your connection.'}}
 const MN=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 const advMon=a=>{const m=/([a-z]{3})[a-z]* (\d{4}) salary/i.exec(a.purpose||''),i=m?MN.indexOf(m[1].toLowerCase()):-1;return i>=0?m[2]+'-'+String(i+1).padStart(2,'0'):String(a.date||'').slice(0,7)};
 const isPk=a=>/parking/i.test((a.purpose||'')+' '+(a.note||''));
@@ -1650,10 +1668,12 @@ function advHtml(){
   const ST={approved:['w','Waiting for accountant'],used:['g','Received'],declined:['','Declined'],cancelled:['','Cancelled']};
   const adv=L=>L.map(a=>{const st=advSt(a);return row(isPk(a)?'Parking advance':'Salary advance',[fdt(a.date),a.mode,a.note].filter(Boolean).join(' · '),a.amt,'<div><span class="pill '+ST[st][0]+'">'+ST[st][1]+'</span></div>')}).join('');
   const sec=(title,label,total,body,empty)=>'<div class="card" style="font-size:16px"><h2 style="margin:0 0 4px">'+title+'</h2><div class="it" style="margin-bottom:8px"><div>'+label+'</div><div class="r"><b style="font-size:22px;white-space:nowrap">AED '+fmt(total)+'</b></div></div>'+(body||'<div class="sub">'+empty+'</div>')+'</div>';
-  const bal=Math.round((sum(pk)-pkG)*100)/100;
+  const cl=PKQ.filter(r=>r.month==M),paid=cl.filter(r=>['confirmed','posted'].indexOf(r.status)>=0),wt=cl.filter(r=>['pending','approved'].indexOf(pkSt(r))>=0);
+  const got2=Math.round((pkG+sum(paid))*100)/100,bal=Math.round((sum(pk)-got2-sum(wt))*100)/100;
+  const claims=cl.map(r=>{const st=pkSt(r);return row('Claim · bill '+(r.bills||[]).map(q=>q.bill).join(', '),fdt(ymd(new Date(r.at))),r.amt,'<div><span class="pill w">'+esc({pending:'Sent to accountant',approved:'Enter PIN',confirmed:'Received',posted:'Received'}[st]||st)+'</span></div>')}).join('');
   return '<label for="ap_m" style="font-weight:700">Month</label><input type="month" id="ap_m" value="'+M+'" max="'+TODAY.slice(0,7)+'" style="margin-bottom:12px">'+
     sec('1. Parking advance',bal<0?'Received extra':'You can still claim',Math.abs(bal),
-      (pk.length||pkG?row('Parking you paid',pk.length+' trip'+(pk.length==1?'':'s'),sum(pk))+row('Already received','Taken from salary',pkG):'')+pk.map(x=>row(x.t,fdt(x.d)+(x.bill?' · Bill '+x.bill:''),x.amt)).join('')+adv(A.filter(isPk)),'No parking entered this month.')+
+      (pk.length||got2?row('Parking you paid',pk.length+' trip'+(pk.length==1?'':'s'),sum(pk))+row('Already received','Taken from salary',got2):'')+pk.map(x=>row(x.t,fdt(x.d)+(x.bill?' · Bill '+x.bill:''),x.amt)).join('')+adv(A.filter(isPk))+claims+(bal>0&&pkOpen(M).length?'<button class="btn" data-a="pkform">Claim amount</button>':''),'No parking entered this month.')+
     sec('2. Salary advance','Received this month',saG,adv(A.filter(a=>!isPk(a))),'No salary advance this month.')+
     sec('3. Fines and deductions','Total this month',sum(fn.concat(sk)),fn.concat(sk).map(x=>row(x.t,[x.d?fdt(x.d):'',x.bill&&x.bill!='0'?'Bill '+x.bill:''].filter(Boolean).join(' · '),x.amt)).join(''),'No fines or deductions.')}
 document.addEventListener('change',e=>{if(e.target.id=='ap_m'){APM=e.target.value;paint()}});
@@ -1665,6 +1685,7 @@ function otpItems(){if(!U)return [];const L=[];
     if(st=='pending')L.push({k:a.id+st,t:'Advance request · AED '+fmt(a.amt),s:'Approve to get your PIN',h:'<div class="sub">'+esc([a.purpose,a.note,'by '+(a.byName||'the office')].filter(Boolean).join(' · '))+'</div><div class="note">Approve only if you are receiving this money now.</div><button class="btn" data-a="aok" data-id="'+a.id+'">Approve and get PIN</button><button class="sm d" style="width:100%;margin:0" data-a="ano" data-id="'+a.id+'">Decline</button>'});
     else if(o)L.push({k:a.id+st,t:'Your PIN · AED '+fmt(a.amt),s:'Tell the PIN to the accountant',h:'<div class="note">Tell this PIN to the accountant. It expires 30 minutes after approval.</div><div style="font:800 40px/1.4 monospace;letter-spacing:8px;text-align:center">'+esc(o)+'</div>'})});
   DEPQ.filter(r=>depSt(r)=='approved').forEach(r=>L.push({k:r.id+'dep',t:'Enter deposit PIN · AED '+fmt(r.rcv),s:'Get the 6-digit PIN from the accountant',h:'<input id="odp_in" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6-digit PIN"><div class="err" id="odp_er"></div><button class="btn" data-a="odpok" data-id="'+r.id+'">Confirm PIN</button>'}));
+  PKQ.filter(r=>pkSt(r)=='approved').forEach(r=>L.push({k:r.id+'pk',t:'Parking claim PIN · AED '+fmt(r.amt),s:'Get the 6-digit PIN from the accountant',h:'<input id="odp_in" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6-digit PIN"><div class="err" id="odp_er"></div><button class="btn" data-a="pkok" data-id="'+r.id+'">Confirm PIN</button>'}));
   return L}
 function otpPop(want){const L=otpItems(),x=L.find(i=>want?i.k==want:!OCL.has(i.k));let el=$('#odp');
   if(!x){if(el)el.remove();OKEY='';return}
@@ -1800,6 +1821,9 @@ document.addEventListener('click',e=>{
   else if(a=='new')openForm();
   else if(a=='edit')openForm(id);
   else if(a=='del')cancelTrip(id);
+  else if(a=='pkform')pkForm();
+  else if(a=='pksend')pkSend(b);
+  else if(a=='pkok')pkOk(id);
   else if(a=='send1')sendOne(id,b);
   else if(a=='odpx'){OCL.add(v);otpPop()}
   else if(a=='odpok')depVerify(id,'odp');
