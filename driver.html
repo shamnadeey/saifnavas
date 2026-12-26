@@ -932,13 +932,13 @@ function notifsAll(){const L=[];tripN(L);if(!D)return L;
   const a=D.acct;if(a&&+a.bal<-0.004)L.push({lv:'b',t:'Company owes you AED '+fmt(-a.bal),s:'Paid back with your salary or by bank transfer.',go:'va'});
   const wk=Date.now()-7*864e5;
   VAQ.forEach(q=>{const t=q.postAt||q.at||0;if(q.status=='rejected'&&t>wk)L.push({lv:'r',t:'Virtual account entry rejected · AED '+fmt(q.amt),s:(q.purpose||'')+(q.rnote?' · Reason: '+q.rnote:''),go:'va'});else if(q.status=='posted'&&t>wk)L.push({lv:'g',t:'Virtual account entry posted · AED '+fmt(q.amt),s:q.purpose||'',go:'va'})});
-  const ap=(D.approvals||[]).length+ADQ.filter(x=>advSt(x)=='pending').length;if(ap)L.push({lv:'w',t:ap+' approval'+(ap==1?'':'s')+' waiting for you',s:'Open the Approvals tab to confirm or decline.',go:'appr'});
-  if(DEPQ.some(r=>depSt(r)=='approved'))L.push({lv:'w',t:'Cash deposit approved',s:'Enter the 6-digit PIN given by the accountant to complete it.',go:'cash'});
+  const ap=(D.approvals||[]).length+0;if(ap)L.push({lv:'w',t:ap+' approval'+(ap==1?'':'s')+' waiting for you',s:'Open the Approvals tab to confirm or decline.',go:'appr'});
+  otpItems().forEach(x=>L.push({lv:'w',pin:1,t:x.t,s:x.s,otp:x.k}));
   const ci=cashItems();if(ci.length)L.push({lv:'b',t:'Cash pending to deposit · AED '+fmt(cashTot()),s:ci.length+' trip'+(ci.length==1?'':'s')+' with cash not yet handed over.',go:'cash'});
   const o={r:0,w:1,b:2,g:3};return L.sort((p,q)=>o[p.lv]-o[q.lv])}
-function bellPaint(){const n=notifs().length,c=$('#bellc');if(c){c.textContent=n>9?'9+':n;c.classList.toggle('hide',!n)}try{n?navigator.setAppBadge&&navigator.setAppBadge(n):navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}}
+function bellPaint(){otpPop();const n=notifs().length,c=$('#bellc');if(c){c.textContent=n>9?'9+':n;c.classList.toggle('hide',!n)}try{n?navigator.setAppBadge&&navigator.setAppBadge(n):navigator.clearAppBadge&&navigator.clearAppBadge()}catch(e){}}
 function openNotif(){const L=notifs();NSHOWN=L;NOP=true;$('#dt').textContent='Notifications';
-  $('#dgb').innerHTML=L.length?L.map((x,i)=>'<div class="card"><div class="nt"><span class="dot '+x.lv+'"></span><div style="flex:1"><b>'+esc(x.t)+'</b><div class="sub" style="margin-top:3px">'+esc(x.s||'')+'</div>'+(x.acc?'<button class="sm p" style="margin:10px 8px 0 0" data-a="acc" data-id="'+x.acc+'">Accept trip</button>':'')+(x.go&&(x.go=='doc'||x.go=='va'||TB.some(t=>t[0]==x.go))?'<button class="sm" style="margin-top:10px" data-a="ngo" data-v="'+x.go+'">View</button>':'')+'</div></div></div>').join(''):EMP('No new notifications','You are all caught up.');
+  $('#dgb').innerHTML=L.length?L.map((x,i)=>'<div class="card"><div class="nt"><span class="dot '+x.lv+'"></span><div style="flex:1"><b>'+esc(x.t)+'</b><div class="sub" style="margin-top:3px">'+esc(x.s||'')+'</div>'+(x.otp?'<button class="sm p" style="margin:10px 8px 0 0" data-a="otpo" data-v="'+x.otp+'">Open</button>':'')+(x.acc?'<button class="sm p" style="margin:10px 8px 0 0" data-a="acc" data-id="'+x.acc+'">Accept trip</button>':'')+(x.go&&(x.go=='doc'||x.go=='va'||TB.some(t=>t[0]==x.go))?'<button class="sm" style="margin-top:10px" data-a="ngo" data-v="'+x.go+'">View</button>':'')+'</div></div></div>').join(''):EMP('No new notifications','You are all caught up.');
   $('#dlg').classList.remove('hide')}
 
 /* ---------- new-notification memory (closing the panel clears what was shown) ---------- */
@@ -1219,26 +1219,16 @@ function dispView(){
 }
 /* ---------- dispatcher: send the schedule to the drivers ---------- */
 const queued=()=>SCHA.filter(s=>s.held&&isNew(s)).sort((p,q)=>p.date==q.date?stt(p)-stt(q):(p.date<q.date?-1:1));
-const dayHead=k=>{const n=queued().filter(s=>s.date==k).length;return '<h2>'+fdt(k)+'</h2>'+(n?'<button type="button" data-a="sendq" data-v="'+esc(k)+'" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;min-height:52px;margin:0 0 14px;padding:12px 16px;border:0;border-radius:999px;background:#d4210a;color:#fff;font:inherit;font-weight:700;cursor:pointer"><i class="fa-solid fa-bell"></i><span>Send to drivers · '+n+' waiting</span></button>':'')};
-function openSend(day){
-  const L=queued().filter(s=>s.date==day);if(!L.length)return;let h='',d='';
-  L.forEach(s=>{if(s.date!=d){d=s.date;h+='<h2>'+fdt(d)+'</h2>'}
-    h+='<label class="tick" style="margin:0 0 10px"><input type="checkbox" class="sq_c" value="'+esc(s.id)+'" checked> <span><b>'+esc(t12(s.time))+' · '+esc(s.driver)+'</b><br>'+esc(s.customer||'Trip')+' · '+esc([s.from,s.to].filter(Boolean).join(' → '))+'</span></label>'});
-  $('#dt').textContent='Send schedule';
-  $('#dgb').innerHTML='<div class="card"><div class="sub">Only the ticked trips are sent. Untick any trip you may still change. Trips without a driver stay here until you assign one.</div>'+h+'</div><div class="err" id="f_e"></div><button class="btn" id="f_s" data-a="sendgo" style="margin-top:0">Send ticked trips</button>';
-  $('#dlg').classList.remove('hide');
-}
-async function sendQueued(){
-  const ids=[...document.querySelectorAll('.sq_c:checked')].map(x=>x.value),L=queued().filter(s=>ids.indexOf(s.id)>=0),E=m=>{$('#f_e').textContent=m};E('');
-  if(!L.length)return E('Tick at least one trip.');
-  $('#f_s').disabled=true;
-  try{
-    const DEL=firebase.firestore.FieldValue.delete(),col=db.collection('schedule');
-    for(let i=0;i<L.length;i+=200){const b=db.batch();L.slice(i,i+200).forEach(s=>b.update(col.doc(s.id),{uid:s.uid,driver:s.driver,qUid:DEL,qDriver:DEL}));await b.commit()}
-    $('#dlg').classList.add('hide');ptoast(L.length+(L.length>1?' trips':' trip')+' sent to the drivers');
-    for(const s of L){const now=Object.assign({},s,{held:false,accAt:0});dlog('edit',[{id:s.id,before:s,after:now}]);await mailDriver(now,'new')}
-    paint();
-  }catch(e){E(e.code=='permission-denied'?'Not allowed. Publish the latest Firestore rules.':'Could not send. Check your connection and try again.');$('#f_s').disabled=false}
+const dayHead=k=>'<h2>'+fdt(k)+'</h2>';
+async function sendOne(id,btn){
+  const s=queued().find(x=>x.id==id);if(!s)return;
+  if(!confirm('Send this trip to '+(s.driver||'the driver')+'?\n\n'+[s.date&&fdt(s.date),s.time&&t12(s.time),s.customer].filter(Boolean).join(' · ')))return;
+  btn.disabled=true;
+  try{const DEL=firebase.firestore.FieldValue.delete();
+    await db.collection('schedule').doc(s.id).update({uid:s.uid,driver:s.driver,qUid:DEL,qDriver:DEL});
+    ptoast('Trip sent to '+(s.driver||'the driver'));
+    const now=Object.assign({},s,{held:false,accAt:0});dlog('edit',[{id:s.id,before:s,after:now}]);await mailDriver(now,'new');paint();
+  }catch(e){btn.disabled=false;alert(e.code=='permission-denied'?'Not allowed. Publish the latest Firestore rules.':'Could not send. Check your connection and try again.')}
 }
 /* ---------- dispatcher: schedule form ---------- */
 let FCP=false,FTP='',CDF={f:'',t:''};
@@ -1645,16 +1635,42 @@ async function saveDone(){
 const AEXP=30*60*1000;
 async function otpHash(otp,id,uid){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(otp),'PBKDF2',false,['deriveBits']),b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(id+'|'+uid),iterations:150000,hash:'SHA-256'},k,256);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function advSt(a){if(a.status=='pending'&&Date.now()-(a.at||0)>AEXP)return 'expired';if(a.status=='approved'&&Date.now()-(a.apAt||0)>AEXP)return 'expired';return a.status}
+let APM='';
+const MN=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+const advMon=a=>{const m=/([a-z]{3})[a-z]* (\d{4}) salary/i.exec(a.purpose||''),i=m?MN.indexOf(m[1].toLowerCase()):-1;return i>=0?m[2]+'-'+String(i+1).padStart(2,'0'):String(a.date||'').slice(0,7)};
+const isPk=a=>/parking/i.test((a.purpose||'')+' '+(a.note||''));
 function advHtml(){
-  const L=ADQ.filter(a=>['pending','approved','used'].indexOf(advSt(a))>=0).slice(0,60);if(!L.length)return '';
-  const P=L.filter(a=>advSt(a)=='pending'),R=L.filter(a=>advSt(a)!='pending');let h='';
-  const det=a=>'<div class="sub">For: '+esc(a.purpose||'Salary advance')+' · given on '+fdt(a.date)+'</div><div class="sub">Paid by: '+esc(a.mode||'')+' · requested by '+esc(a.byName||'the office')+'</div>'+(a.note?'<div class="sub">Note: '+esc(a.note)+'</div>':'');
-  if(P.length)h+='<h2 style="margin-top:4px">Advance requests</h2>'+P.map(a=>'<div class="card"><div class="it"><div><b>Salary advance</b>'+det(a)+'</div><div class="r"><b>AED '+fmt(a.amt)+'</b></div></div><div class="note">Approve only if you are receiving this advance right now. Approving gives you a 6-digit PIN that you tell the accountant. If you did not ask for it, decline.</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="flex:1;margin:0" data-a="aok" data-id="'+a.id+'">Approve and get PIN</button><button class="sm d" data-a="ano" data-id="'+a.id+'" style="margin:0">Decline</button></div></div>').join('');
-  if(R.length)h+='<h2>Approved advances</h2>'+R.map(a=>{const st=advSt(a);let b='';
-    if(st=='approved'){const o=OTPS[a.id]||(function(){try{return localStorage.getItem('otp_'+a.id)}catch(e){return null}})();b=o?'<div class="note">Tell this PIN to the accountant. It works once and expires 30 minutes after you approved.</div><div style="font:800 36px/1.2 monospace;letter-spacing:8px;text-align:center;margin:8px 0">'+esc(o)+'</div>':'<div class="note">Approved. The PIN was shown on the device where you approved.</div>'}
-    const pl={approved:['w','Approved · waiting for accountant'],used:['g','Advance given'],declined:['','Declined'],cancelled:['','Cancelled by office'],expired:['','Expired']}[st]||['',esc(st)];
-    return '<div class="card"><div class="it"><div><b>Salary advance</b>'+det(a)+'</div><div class="r"><b>AED '+fmt(a.amt)+'</b><div><span class="pill '+pl[0]+'">'+pl[1]+'</span></div></div></div>'+b+'</div>'}).join('');
-  return h}
+  const M=APM||TODAY.slice(0,7),sum=L=>Math.round(L.reduce((q,x)=>q+(+x.amt||0),0)*100)/100;
+  const A=ADQ.filter(a=>advMon(a)==M&&['approved','used','declined','cancelled'].indexOf(advSt(a))>=0);
+  const got=A.filter(a=>advSt(a)=='used'),pkG=sum(got.filter(isPk)),saG=sum(got.filter(a=>!isPk(a)));
+  const pk=SCHD.filter(t=>String(t.date||'').slice(0,7)==M&&(t.status=='completed'||t.status=='posted')&&+t.parking>0).map(t=>({amt:+t.parking,t:t.customer||'Trip',d:t.date,bill:t.bill}));
+  const inM=x=>x.d?String(x.d).slice(0,7)==M:M==TODAY.slice(0,7);
+  const fn=((D.fines&&D.fines.items)||[]).filter(x=>x.t!='Salik parking'&&inM(x)),sk=((D.salikPk&&D.salikPk.items)||[]).filter(inM).map(x=>Object.assign({t:'Parking Salik'},x));
+  const row=(t,sub,amt,pill)=>'<div class="it" style="padding:10px 0;border-top:1px solid rgba(128,128,128,.25)"><div><b>'+esc(t)+'</b><div class="sub">'+esc(sub)+'</div></div><div class="r"><b style="white-space:nowrap">AED '+fmt(amt)+'</b>'+(pill||'')+'</div></div>';
+  const ST={approved:['w','Waiting for accountant'],used:['g','Received'],declined:['','Declined'],cancelled:['','Cancelled']};
+  const adv=L=>L.map(a=>{const st=advSt(a);return row(isPk(a)?'Parking advance':'Salary advance',[fdt(a.date),a.mode,a.note].filter(Boolean).join(' · '),a.amt,'<div><span class="pill '+ST[st][0]+'">'+ST[st][1]+'</span></div>')}).join('');
+  const sec=(title,label,total,body,empty)=>'<div class="card" style="font-size:16px"><h2 style="margin:0 0 4px">'+title+'</h2><div class="it" style="margin-bottom:8px"><div>'+label+'</div><div class="r"><b style="font-size:22px;white-space:nowrap">AED '+fmt(total)+'</b></div></div>'+(body||'<div class="sub">'+empty+'</div>')+'</div>';
+  const bal=Math.round((sum(pk)-pkG)*100)/100;
+  return '<label for="ap_m" style="font-weight:700">Month</label><input type="month" id="ap_m" value="'+M+'" max="'+TODAY.slice(0,7)+'" style="margin-bottom:12px">'+
+    sec('1. Parking advance',bal<0?'Received extra':'You can still claim',Math.abs(bal),
+      (pk.length||pkG?row('Parking you paid',pk.length+' trip'+(pk.length==1?'':'s'),sum(pk))+row('Already received','Taken from salary',pkG):'')+pk.map(x=>row(x.t,fdt(x.d)+(x.bill?' · Bill '+x.bill:''),x.amt)).join('')+adv(A.filter(isPk)),'No parking entered this month.')+
+    sec('2. Salary advance','Received this month',saG,adv(A.filter(a=>!isPk(a))),'No salary advance this month.')+
+    sec('3. Fines and deductions','Total this month',sum(fn.concat(sk)),fn.concat(sk).map(x=>row(x.t,[x.d?fdt(x.d):'',x.bill&&x.bill!='0'?'Bill '+x.bill:''].filter(Boolean).join(' · '),x.amt)).join(''),'No fines or deductions.')}
+document.addEventListener('change',e=>{if(e.target.id=='ap_m'){APM=e.target.value;paint()}});
+/* ---------- PIN popup: any tab; Close keeps it in the bell until done ---------- */
+const OCL=new Set();let OKEY='';
+const pinOf=id=>{try{return OTPS[id]||localStorage.getItem('otp_'+id)}catch(e){return OTPS[id]}};
+function otpItems(){if(!U)return [];const L=[];
+  ADQ.forEach(a=>{const st=advSt(a),o=st=='approved'&&pinOf(a.id);
+    if(st=='pending')L.push({k:a.id+st,t:'Advance request · AED '+fmt(a.amt),s:'Approve to get your PIN',h:'<div class="sub">'+esc([a.purpose,a.note,'by '+(a.byName||'the office')].filter(Boolean).join(' · '))+'</div><div class="note">Approve only if you are receiving this money now.</div><button class="btn" data-a="aok" data-id="'+a.id+'">Approve and get PIN</button><button class="sm d" style="width:100%;margin:0" data-a="ano" data-id="'+a.id+'">Decline</button>'});
+    else if(o)L.push({k:a.id+st,t:'Your PIN · AED '+fmt(a.amt),s:'Tell the PIN to the accountant',h:'<div class="note">Tell this PIN to the accountant. It expires 30 minutes after approval.</div><div style="font:800 40px/1.4 monospace;letter-spacing:8px;text-align:center">'+esc(o)+'</div>'})});
+  DEPQ.filter(r=>depSt(r)=='approved').forEach(r=>L.push({k:r.id+'dep',t:'Enter deposit PIN · AED '+fmt(r.rcv),s:'Get the 6-digit PIN from the accountant',h:'<input id="odp_in" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6-digit PIN"><div class="err" id="odp_er"></div><button class="btn" data-a="odpok" data-id="'+r.id+'">Confirm PIN</button>'}));
+  return L}
+function otpPop(want){const L=otpItems(),x=L.find(i=>want?i.k==want:!OCL.has(i.k));let el=$('#odp');
+  if(!x){if(el)el.remove();OKEY='';return}
+  if(el&&OKEY==x.k)return;
+  if(!el){el=document.createElement('div');el.id='odp';el.style.cssText='position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px';document.body.appendChild(el)}
+  OKEY=x.k;el.innerHTML='<div class="card" style="width:100%;max-width:400px;margin:0"><h2 style="margin-top:0">'+esc(x.t)+'</h2>'+x.h+'<button class="sm" data-a="odpx" data-v="'+x.k+'" style="width:100%;margin:12px 0 0">Close</button></div>'}
 async function advApprove(id){
   const a=ADQ.find(x=>x.id==id);if(!a||advSt(a)!='pending')return;const btn=document.querySelector('[data-a="aok"][data-id="'+id+'"]');if(btn)btn.disabled=true;
   try{const otp=String(100000+(crypto.getRandomValues(new Uint32Array(1))[0]%900000)),h=await otpHash(otp,id,a.uid);
@@ -1706,7 +1722,7 @@ async function depReq(){const cs=(D&&D.cash)||{},ci=cashItems();if(DEPQ.some(r=>
   if(!confirm('Send a deposit request for '+sel.length+' bill'+(sel.length==1?'':'s')+' (AED '+fmt(amt)+') to the accountant?'))return;
   try{const now=Date.now();await db.collection('depreq').add({uid:EU,driver:(D&&D.name)||ME.name||'',amt:amt,bills:sel.map(t=>t.bill),status:'pending',at:now,_ts:now});DSEL=null;paint()}
   catch(e){alert(e.code=='permission-denied'?'Not allowed yet. The office must publish the latest Firestore rules.':'Could not send. Check your connection.')}}
-async function depVerify(id){const r=DEPQ.find(x=>x.id==id),v=($('#dep_in')||{}).value||'',er=$('#dep_er');if(!r||depSt(r)!='approved')return;
+async function depVerify(id,p){p=p||'dep';const r=DEPQ.find(x=>x.id==id),v=($('#'+p+'_in')||{}).value||'',er=$('#'+p+'_er');if(!r||depSt(r)!='approved')return;
   if(!/^\d{6}$/.test(v)){if(er)er.textContent='Enter the 6-digit PIN.';return}
   const b=document.querySelector('[data-a="depok"]');if(b)b.disabled=true;
   try{const h=await otpHash(v,id,r.uid);
@@ -1728,7 +1744,7 @@ function scPh(s,dr){const p=String((s.uid&&((dr&&dr.img)||(U&&s.uid==U.uid&&D&&D
 function scd(s){
   const un=isNew(s)&&!!s.uid&&!s.held&&!s.accAt,st=lateOpen(s)?{c:'m',t:'⚠ Trip not closed'}:un?{c:'na',t:'Not accepted'}:(x=>x.c=='up'?{c:'up',t:'Accepted',g:1}:x)(stat(s)),np=noteParts(s.note),dr=((LK&&LK.drivers)||[]).find(x=>x.uid==s.uid),ph=phWa(dr&&dr.ph),done=s.status=='completed'||s.status=='posted';
   const op=TCX.has(s.id),hasD=!!(s.uid||s.driver);
-  let h='<div class="sc'+(op?' open':'')+(s.status=='started'?' on':'')+(isRed(s)?' miss':'')+(lateStart(s)?' late':'')+' f-'+st.c+'"><div class="sch" data-a="tcx" data-id="'+s.id+'" role="button" tabindex="0" aria-expanded="'+op+'">'+scPh(s,dr)+'<div class="sct"><b class="scm">'+(s.time?esc(t12(s.time)):'—')+((DV=='done'||DV=='out')?'<small>'+fsh(s.date)+'</small>':'')+'</b><div class="stc">'+stampH(st)+(st.c=='u'?'':'<div class="scd'+(hasD?'':' no')+'">'+(hasD?esc(s.driver||''):'Driver not assigned')+'</div>')+cpTag(s)+'</div></div><div class="scn">'+esc(s.customer||'Trip')+'</div><i class="scv"></i></div><div class="scb">';
+  let h='<div class="sc'+(op?' open':'')+(s.status=='started'?' on':'')+(isRed(s)?' miss':'')+(lateStart(s)?' late':'')+' f-'+st.c+'"><div class="sch" data-a="tcx" data-id="'+s.id+'" role="button" tabindex="0" aria-expanded="'+op+'">'+scPh(s,dr)+'<div class="sct"><b class="scm">'+(s.time?esc(t12(s.time)):'—')+((DV=='done'||DV=='out')?'<small>'+fsh(s.date)+'</small>':'')+'</b><div class="stc">'+(s.held&&isNew(s)&&s.uid?'<button type="button" class="sm p" data-a="send1" data-id="'+esc(s.id)+'" style="margin:0 0 4px;padding:8px 20px;font-weight:800"><i class="fa-solid fa-paper-plane"></i> Send</button>'+(st.c=='m'?'<div style="font-size:11px;font-weight:700;color:var(--bad)">Time passed</div>':''):stampH(st))+(st.c=='u'?'':'<div class="scd'+(hasD?'':' no')+'">'+(hasD?esc(s.driver||''):'Driver not assigned')+'</div>')+cpTag(s)+'</div></div><div class="scn">'+esc(s.customer||'Trip')+'</div><i class="scv"></i></div><div class="scb">';
   h+='<div class="tc2">'+esc(s.from||'—')+locSp(locIc(s.pk,'Pickup'))+(s.type=='Round'?' ⇄ ':' → ')+esc(s.to||'—')+locSp(locIc(s.dp,'Drop'))+'</div>'+colHtml(s,1);
   h+='<div class="tc3">'+(isNew(s)&&s.uid&&s.accAt?'<span class="pill g">✓ Accepted '+hm(s.accAt)+'</span>':'')+((DV=='done'||DV=='out')?'<span>'+fsh(s.date)+'</span>':'')+(s.company&&s.company!='PERSONAL'?'<span>'+esc(s.company)+'</span>':'')+(s.cat?'<span>'+esc(s.cat)+'</span>':'')+(s.type=='Round'?'<span>Round</span>':s.type=='Others'?'<span>Others</span>':'')+(s.veh?'<span>'+esc(s.veh)+'</span>':'')+(s.startAt?'<span>Started '+hm(s.startAt)+'</span>':'')+(done?'<span>'+(s.cwait?bnTxt(s):'Bill '+bnTxt(s))+'</span>':'')+(+s.xbat>0?'<span>Extra batha AED '+fmt(s.xbat)+(+s.xbat>=30?' · needs approval':'')+'</span>':'')+'</div>';
   h+=noteText(np.text,'tc3');
@@ -1784,8 +1800,10 @@ document.addEventListener('click',e=>{
   else if(a=='new')openForm();
   else if(a=='edit')openForm(id);
   else if(a=='del')cancelTrip(id);
-  else if(a=='sendq')openSend(v);
-  else if(a=='sendgo')sendQueued();
+  else if(a=='send1')sendOne(id,b);
+  else if(a=='odpx'){OCL.add(v);otpPop()}
+  else if(a=='odpok')depVerify(id,'odp');
+  else if(a=='otpo'){$('#dlg').classList.add('hide');closeNotif();OCL.delete(v);otpPop(v)}
   else if(a=='cat'){FC=v;document.querySelectorAll('#f_cat button').forEach(x=>x.classList.toggle('on',x.dataset.v==v));rv()}
   else if(a=='ty'){FT=v;document.querySelectorAll('#f_ty button[data-a=ty]').forEach(x=>x.classList.toggle('on',x.dataset.v==v));rv()}
   else if(a=='paste'){e.preventDefault();pasteTo(v)}
