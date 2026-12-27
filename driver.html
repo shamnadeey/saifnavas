@@ -334,6 +334,7 @@ html.dk .inf .kpi{background:#f1f1f3;color:#0e0e10;border-color:#f1f1f3}
 .inf .chips.sc{border:0;background:none;box-shadow:none;padding:0 0 2px}
 .inf .dfl{display:grid;grid-template-columns:auto 1fr}.inf .dfl input{width:100%}.inf .dfl button{grid-column:1/-1}
 .inf [data-a="tsheet"]{width:100%;box-shadow:var(--e)}
+.ic[data-v=done] svg{background:#1b7f4e!important;stroke:#fff!important}.ic[data-v=doc] svg{background:#1f5fbf!important;stroke:#fff!important}.ic[data-v=work] svg{background:#6d42c7!important;stroke:#fff!important}.ic[data-v=bill] svg{background:#0e7c86!important;stroke:#fff!important}.ic[data-v=fine] svg{background:#c2410c!important;stroke:#fff!important}.ic[data-v=adv] svg{background:#b0276a!important;stroke:#fff!important}.ic[data-v=km] svg{background:#a16207!important;stroke:#fff!important}.ic[data-v=set] svg{background:#4b5563!important;stroke:#fff!important}.ic[data-v=va] svg{background:#3340a8!important;stroke:#fff!important}.ic.al[data-v=doc] svg{background:#d3220b!important}.svh{margin-top:12px;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700;background:#ffe7a3;color:#4a3300}.svh.d{background:#d3220b;color:#fff}.apt{display:flex;gap:8px;margin:0 0 12px}.apt button{flex:1;border:2px solid var(--line);background:var(--sf);color:var(--ink);border-radius:14px;padding:10px 4px;font:inherit}.apt button b{display:block;font-size:17px;margin-top:2px}.apt button.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
 </style></head><body>
 <style id="bootcss">#boot{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;margin:0;width:auto;opacity:1;animation:none;background:var(--bg);color:var(--ink)}
 #boot.hide{display:none}
@@ -701,11 +702,15 @@ function svcTop(){svcWatch();const days=(KM&&KM.days)||{};let h='',n=0;
   svcKeys().forEach(k=>{const due=svcState(k).items.filter(x=>x.set&&x.st=='due');if(!due.length)return;let nm=k;Object.keys(days).sort().forEach(d=>{if(vk(days[d].veh)==k)nm=days[d].veh});if(KM&&KM.last&&vk(KM.last.veh)==k)nm=KM.last.veh;
     due.forEach(x=>{n++;h+=svcX(k,x,rowH(esc(x.nm)+'<div class="sub">'+esc(nm)+' \u00b7 was due at '+fmtn(x.next)+' km \u00b7 '+(x.rem<-SVG?'1,500 km limit passed':'complete by '+fmtn(x.next+SVG)+' km')+'</div>','<span class="pill r">'+fmtn(-x.rem)+' km over</span>'))})});
   return n?'<div class="card svctop" role="alert"><b>\ud83d\udd27 Vehicle service due</b>'+h+'</div>':''}
+function svcHero(){const days=(KM&&KM.days)||{};let h='';
+  svcKeys().forEach(k=>{let nm=k;Object.keys(days).sort().forEach(d=>{if(vk(days[d].veh)==k)nm=days[d].veh});if(KM&&KM.last&&vk(KM.last.veh)==k)nm=KM.last.veh;
+    svcState(k).items.filter(x=>x.set&&x.st!='ok').forEach(x=>h+='<div class="svh'+(x.st=='due'?' d':'')+'">🔧 '+esc(nm)+' · '+esc(x.nm)+': '+(x.st=='due'?'due, '+fmtn(-x.rem)+' km over':fmtn(x.rem)+' km left')+'</div>')});
+  return h}
 function tripsHtml(){
   const a=act(),on=a.filter(s=>s.status=='started'),od=a.filter(s=>s.status!='started'&&s.date<TODAY),td=a.filter(s=>s.status!='started'&&s.date==TODAY),up=a.filter(s=>s.status!='started'&&s.date>TODAY),
   dn=SCHD.filter(s=>s.date==TODAY&&(s.status=='completed'||s.status=='posted')).sort((p,q)=>stt(p)-stt(q)),
   tot=td.length+dn.length+on.filter(s=>s.date==TODAY).length,wk=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
-  let h=svcTop()+'<div class="hero0"><div class="d">'+wk+'</div><div class="big">'+(tot?tot+' trip'+(tot==1?'':'s')+' today':'No trips today')+'</div><div class="st"><span>'+on.length+' on trip</span><span>'+(td.length+od.length)+' to start</span><span>'+dn.length+' done</span>'+(a.filter(isMissed).length?'<span class="mw">⚠ '+a.filter(isMissed).length+' missed trip'+(a.filter(isMissed).length>1?'s':'')+'</span>':'')+'</div></div>';
+  let h=svcTop()+'<div class="hero0"><div class="d">'+wk+'</div><div class="big">'+(tot?tot+' trip'+(tot==1?'':'s')+' today':'No trips today')+'</div><div class="st"><span>'+on.length+' on trip</span><span>'+(td.length+od.length)+' to start</span><span>'+dn.length+' done</span>'+(a.filter(isMissed).length?'<span class="mw">⚠ '+a.filter(isMissed).length+' missed trip'+(a.filter(isMissed).length>1?'s':'')+'</span>':'')+'</div>'+svcHero()+'</div>';
   if(on.length)h+='<h2>On trip</h2>'+on.map(s=>sc(s)).join('');
   if(od.length)h+='<h2>Earlier trips not completed</h2>'+od.map(s=>sc(s)).join('');
   if(td.length||dn.length)h+='<h2>Today</h2>'+td.concat(dn).sort((p,q)=>stt(p)-stt(q)).map(s=>sc(s)).join('');
@@ -1636,7 +1641,7 @@ async function saveDone(){
 const AEXP=30*60*1000;
 async function otpHash(otp,id,uid){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(otp),'PBKDF2',false,['deriveBits']),b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(id+'|'+uid),iterations:150000,hash:'SHA-256'},k,256);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function advSt(a){if(a.status=='pending'&&Date.now()-(a.at||0)>AEXP)return 'expired';if(a.status=='approved'&&Date.now()-(a.apAt||0)>AEXP)return 'expired';return a.status}
-let APM='',PKQ=[];
+let APS='pk',APALL=false,APM='',PKQ=[];
 const pkSt=r=>r.status=='approved'&&Date.now()-(r.apAt||0)>AEXP?'expired':r.status;
 const pkUsed=()=>new Set(PKQ.filter(r=>['pending','approved','confirmed','posted'].indexOf(pkSt(r))>=0).flatMap(r=>(r.bills||[]).map(q=>String(q.bill))));
 const pkOpen=M=>{const u=pkUsed();return SCHD.filter(t=>String(t.date||'').slice(0,7)==M&&(t.status=='completed'||t.status=='posted')&&+t.parking>0&&t.bill&&!u.has(String(t.bill)))};
@@ -1671,11 +1676,18 @@ function advHtml(){
   const cl=PKQ.filter(r=>r.month==M),paid=cl.filter(r=>['confirmed','posted'].indexOf(r.status)>=0),wt=cl.filter(r=>['pending','approved'].indexOf(pkSt(r))>=0);
   const got2=Math.round((pkG+sum(paid))*100)/100,bal=Math.round((sum(pk)-got2-sum(wt))*100)/100;
   const claims=cl.map(r=>{const st=pkSt(r);return row('Claim · bill '+(r.bills||[]).map(q=>q.bill).join(', '),fdt(ymd(new Date(r.at))),r.amt,'<div><span class="pill w">'+esc({pending:'Sent to accountant',approved:'Enter PIN',confirmed:'Received',posted:'Received'}[st]||st)+'</span></div>')}).join('');
-  return '<label for="ap_m" style="font-weight:700">Month</label><input type="month" id="ap_m" value="'+M+'" max="'+TODAY.slice(0,7)+'" style="margin-bottom:12px">'+
-    sec('1. Parking advance',bal<0?'Received extra':'You can still claim',Math.abs(bal),
-      (pk.length||got2?row('Parking you paid',pk.length+' trip'+(pk.length==1?'':'s'),sum(pk))+row('Already received','Taken from salary',got2):'')+pk.map(x=>row(x.t,fdt(x.d)+(x.bill?' · Bill '+x.bill:''),x.amt)).join('')+adv(A.filter(isPk))+claims+(bal>0&&pkOpen(M).length?'<button class="btn" data-a="pkform">Claim amount</button>':''),'No parking entered this month.')+
-    sec('2. Salary advance','Received this month',saG,adv(A.filter(a=>!isPk(a))),'No salary advance this month.')+
-    sec('3. Fines and deductions','Total this month',sum(fn.concat(sk)),fn.concat(sk).map(x=>row(x.t,[x.d?fdt(x.d):'',x.bill&&x.bill!='0'?'Bill '+x.bill:''].filter(Boolean).join(' · '),x.amt)).join(''),'No fines or deductions.')}
+  const F=fn.concat(sk),tab=(k,n,v)=>'<button type="button" class="'+(APS==k?'on':'')+'" data-a="aps" data-v="'+k+'">'+n+'<b>'+fmt(v)+'</b></button>';
+  const none=t=>'<div class="sub">'+t+'</div>';
+  let body;
+  if(APS=='pk'){const open=pkOpen(M);
+    body=sec('Parking advance',bal<0?'Received extra':'You can still claim',Math.abs(bal),
+      row('Parking you paid',pk.length+' trip'+(pk.length==1?'':'s'),sum(pk))+row('Already received','Taken from salary',got2)+
+      (bal>0&&open.length?'<button class="btn" data-a="pkform">Claim amount</button>':'')+claims+adv(A.filter(isPk))+
+      (pk.length?'<button type="button" class="sm" data-a="apall" style="width:100%;margin:12px 0 0">'+(APALL?'Hide bills':'Show '+pk.length+' bill'+(pk.length==1?'':'s'))+'</button>':'')+
+      (APALL?pk.map(x=>row(x.t,fdt(x.d)+(x.bill?' · Bill '+x.bill:''),x.amt)).join(''):''),'')}
+  else if(APS=='sa')body=sec('Salary advance','Received this month',saG,adv(A.filter(a=>!isPk(a))),'No salary advance this month.');
+  else body=sec('Fines and deductions','Total this month',sum(F),F.map(x=>row(x.t,[x.d?fdt(x.d):'',x.bill&&x.bill!='0'?'Bill '+x.bill:''].filter(Boolean).join(' · '),x.amt)).join(''),'No fines or deductions.');
+  return '<input type="month" id="ap_m" aria-label="Month" value="'+M+'" max="'+TODAY.slice(0,7)+'" style="margin-bottom:12px"><div class="apt">'+tab('pk','Parking',Math.max(0,bal))+tab('sa','Salary',saG)+tab('fi','Fines',sum(F))+'</div>'+body}
 document.addEventListener('change',e=>{if(e.target.id=='ap_m'){APM=e.target.value;paint()}});
 /* ---------- PIN popup: any tab; Close keeps it in the bell until done ---------- */
 const OCL=new Set();let OKEY='';
@@ -1822,6 +1834,8 @@ document.addEventListener('click',e=>{
   else if(a=='edit')openForm(id);
   else if(a=='del')cancelTrip(id);
   else if(a=='pkform')pkForm();
+  else if(a=='aps'){APS=v;APALL=false;paint()}
+  else if(a=='apall'){APALL=!APALL;paint()}
   else if(a=='pksend')pkSend(b);
   else if(a=='pkok')pkOk(id);
   else if(a=='send1')sendOne(id,b);
