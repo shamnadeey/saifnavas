@@ -353,7 +353,7 @@ html.dk .inf .kpi{background:#f1f1f3;color:#0e0e10;border-color:#f1f1f3}
  <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:14px"><a href="#" id="chg">Change email</a><a href="#" id="fg">Forgot password?</a></div></div>
  <div class="note" id="m" style="margin-top:8px"></div><div class="err" id="e"></div><button class="btn" id="go" style="margin-top:6px">Continue</button>
  <div class="note">Use the email the office registered for you. The first time, we email you a link to set your own password.</div>
- <div id="inst" class="card hide" style="font-size:14px;margin-top:16px"></div>
+ <div id="inst" class="card hide" style="font-size:14px;margin-top:16px"></div><div class="lgl" style="text-align:center;font-size:13px;line-height:2.2;margin:14px 0"><a href="https://saifnavastransports.com/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> &middot; <a href="https://saifnavastransports.com/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saifnavastransports.com/privacy.html#delete" target="_blank" rel="noopener">Delete account</a></div>
  <div class="foot" data-foot></div>
 </div></div>
 
@@ -387,7 +387,7 @@ html.dk .inf .kpi{background:#f1f1f3;color:#0e0e10;border-color:#f1f1f3}
   <div class="card" id="rows" style="padding:4px 16px"></div>
   <div id="inst2" class="card hide" style="font-size:14px"></div>
   <div id="devbox" class="card hide"><b>Developer: switch driver profile</b><div id="devnow" class="sub" style="margin:6px 0"></div><select id="devsel" style="width:100%;padding:10px;margin:6px 0"></select><div style="display:flex;gap:8px"><button class="btn" id="devgo">Switch</button><button class="btn g" id="devme">My own profile</button></div><div class="sub" style="margin-top:8px"></div></div>
-  <button class="btn g" id="out">Sign out</button>
+  <button class="btn g" id="out">Sign out</button><div class="lgl" style="text-align:center;font-size:13px;line-height:2.2;margin:14px 0"><a href="https://saifnavastransports.com/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> &middot; <a href="https://saifnavastransports.com/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a href="https://saifnavastransports.com/privacy.html#delete" target="_blank" rel="noopener">Delete account</a></div>
   <div class="foot" data-foot></div>
  </main>
 </div>
@@ -1012,20 +1012,7 @@ async function nativePush(ask){
   }
   if(!on){PSTAT='notifications are OFF for this app';return LS('sn_nasked')?'denied':'need'}
   try{if(NPN){PSTAT='asking Google for token';await NPN.register();setTimeout(()=>{if(!NREG)nErr('no token received from Google after 10 seconds')},10000)}else PSTAT='PLUGIN MISSING '+NDIAG}catch(e){nErr('register: '+String((e&&e.message)||e).slice(0,100))}
-  /* background running: the phone must not limit this app's battery use (otherwise trips arrive late or never) */
-  if(g){let bt=true,st=null;const bad=x=>!!x&&(x.battery===false||x.restricted===true);
-    try{st=await g.status();bt=!bad(st)}catch(e){}
-    if(!bt&&ask){try{if(st&&st.restricted===true)await g.openSettings();else await g.askBattery()}catch(e){}
-      await new Promise(f=>setTimeout(f,1500));
-      try{st=await g.status();bt=!bad(st)}catch(e){bt=true}}
-    if(!bt)return 'battery';
-    /* Phone-brand battery managers (Xiaomi, Oppo, Vivo, Samsung ...) have their own setting that Android does not let an app read,
-       so the driver must open it and confirm once on each phone. */
-    NSTM=(st&&st.model)||'';
-    if(!/google/i.test(NSTM)&&!LS('sn_bgc_'+EU)){
-      if(!ask)return 'bgconf';
-      if(NBG==0){NBG=1;try{await g.openSettings()}catch(e){}return 'bgconf'}
-      LS('sn_bgc_'+EU,'1')}}
+  /* battery settings are optional: offered once by GUARD, never blocks */
   return 'ok'}
 async function pushState(ask){const r=NAT?await nativePush(ask):(PUSH_ON?await pushState0(ask):'ok');if(r!='ok')return r;if(!(await voiceOk()))return 'novoice';return(STAND||!MOBILE)?'ok':'install'}
 async function pushDrop(){try{const k='sn_ptok_'+(U&&EU),t=LS(k);if(t){await Promise.race([db.collection('pushtokens').doc(EU+'_'+hsh(t)).delete(),new Promise(f=>setTimeout(f,3000))]);LS(k,null);LS(k+'_t',null)}if(MSG)MSG.deleteToken().catch(()=>{})}catch(e){}}
@@ -1074,7 +1061,7 @@ const VOK=()=>!DEV&&!SPOFF()&&(NAT||WOK());
 let NG=null,NVT=0;
 let NGE='';
 function ngd(){if(NG)return NG;try{const C=window.Capacitor;NG=(C&&C.Plugins&&C.Plugins.DriverGuard)||null;
-  if(!NG&&C&&typeof C.nativePromise=='function'){NG={};['status','askLocation','askBackground','askNotif','askBattery','openSettings','openNotifSettings','ttsStatus','speak','openTtsSettings'].forEach(m=>{NG[m]=o=>C.nativePromise('DriverGuard',m,o||{})})}
+  if(!NG&&C&&typeof C.nativePromise=='function'){NG={};['status','askNotif','openSettings','openNotifSettings','ttsStatus','speak','openTtsSettings'].forEach(m=>{NG[m]=o=>C.nativePromise('DriverGuard',m,o||{})})}
   if(!NG&&C)NG=C.registerPlugin('DriverGuard')}catch(e){NG=null;NGE=String((e&&e.message)||e).slice(0,80)}return NG}
 function wspeak(t){if(SPOFF()||!WOK())return;try{const u=new SpeechSynthesisUtterance(t),v=vpick();u.lang='en-IN';if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
 /* Voice language (APK only): Malayalam / Hindi voice is made by the office server, so the phone's speech-engine language is never used */
@@ -1938,43 +1925,43 @@ function inst(html,cb){['#inst','#inst2'].forEach(s=>{const b=$(s);b.classList.r
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;if(!standalone)inst('<b>Install this app</b><div class="sub">Add it to your home screen for quick access.</div><button class="btn" data-i style="margin-top:12px">Install</button>',()=>document.querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{dip.prompt();await dip.userChoice;dip=null;['#inst','#inst2'].forEach(s=>$(s).classList.add('hide'))}))});
 if(!standalone&&/iphone|ipad|ipod/i.test(navigator.userAgent))inst('<b>Install on iPhone</b><div class="sub">Tap the Share button in Safari, then “Add to Home Screen”.</div>');
 
-/* ---------- permission guard: the driver app stays locked until location (all the time), notifications and unrestricted battery are allowed ---------- */
+/* ---------- permission guard: the driver app stays locked until notifications are allowed; battery setting is optional ---------- */
 const GUARD=!NAT?{start(){},stop(){}}:(function(){
   const cap=window.Capacitor,native=!!(cap&&cap.isNativePlatform&&cap.isNativePlatform());let P=null;try{P=native?ngd():null}catch(e){P=null}
   let st=null,tries={},tm=null,box=null,lastSig='',lastRep=0,running=false,shown=false;
   const ROWS=[
     ['notif','Notifications','Allow notifications so trips from the office reach you.','Allow'],
-    ['bat','Battery: no restrictions','Choose \u201cAllow\u201d (or \u201cUnrestricted\u201d) so the phone does not stop the app.','Allow']];
+    ['bat','Battery: no restrictions (optional)','In settings open Battery and choose \u201cUnrestricted\u201d so trips are not delayed. On some phones also switch Autostart on.','Open settings']];
   async function read(){
-    if(P){try{const r=await P.status();return{fine:!!r.fine,bg:!!r.bg,notif:!!r.notif,bat:!!r.battery,model:r.model||'',sdk:+r.sdk||0}}catch(e){return{fine:true,bg:true,notif:true,bat:true,unk:true}}}
-    let fine=false,notif=false;
-    try{if(navigator.permissions){const q=await navigator.permissions.query({name:'geolocation'});fine=q.state=='granted'}}catch(e){}
+    if(P){try{const r=await P.status();return{notif:!!r.notif,bat:!!r.battery,model:r.model||'',sdk:+r.sdk||0}}catch(e){return{notif:true,bat:true,unk:true}}}
+    let notif=false;
     try{notif=!!window.Notification&&Notification.permission=='granted'}catch(e){}
-    return{fine:fine,bg:fine,notif:notif,bat:true}}
+    return{notif:notif,bat:true}}
   function esc2(x){return String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
   function draw(ok){
-    const lock=!!(P&&U&&st&&!ok&&!st.unk);shown=lock;
+    const offer=!!(ok&&st&&!st.bat&&!LS('sn_batskip'));
+    const lock=!!(P&&U&&st&&(!ok||offer)&&!st.unk);shown=lock;
     if(!lock){if(box)box.style.display='none';return}
     if(!box){box=document.createElement('div');box.id='gate';box.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#0f172a;color:#fff;overflow:auto;padding:28px 18px;font-family:system-ui,sans-serif';document.body.appendChild(box);box.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b&&!b.disabled)ask(b.dataset.g)})}
     box.style.display='block';
-    box.innerHTML='<div style="max-width:440px;margin:0 auto"><h2 style="margin:0 0 6px;font-size:22px">Allow these to use the app</h2><p style="opacity:.8;margin:0 0 18px;line-height:1.5;font-size:14px">Allow these so trips and messages from the office reach you. The app stays locked until both are allowed.</p>'+
-      ROWS.map(r=>{const on=!!st[r[0]],blocked=r[0]=='bg'&&!st.fine,n=tries[r[0]]||0;
+    box.innerHTML='<div style="max-width:440px;margin:0 auto"><h2 style="margin:0 0 6px;font-size:22px">'+(ok?'Optional setting':'Allow notifications to use the app')+'</h2><p style="opacity:.8;margin:0 0 18px;line-height:1.5;font-size:14px">'+(ok?'This helps trips reach you on time. You can skip it.':'Trips and messages from the office reach you as notifications.')+'</p>'+
+      ROWS.map(r=>{const on=!!st[r[0]],n=tries[r[0]]||0;
         return '<div style="background:#1e293b;border-radius:14px;padding:14px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:15px">'+r[1]+'</b><span style="font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;background:'+(on?'#166534':'#7f1d1d')+'">'+(on?'Allowed':'Not allowed')+'</span></div><div style="opacity:.75;font-size:13px;margin:6px 0 '+(on?'0':'10px')+';line-height:1.45">'+r[2]+'</div>'+
-        (on?'':'<button data-g="'+r[0]+'" '+(blocked?'disabled':'')+' style="width:100%;padding:11px;border:0;border-radius:10px;font:700 14px system-ui;background:'+(blocked?'#475569':'#2563eb')+';color:#fff">'+(blocked?'Allow location first':(n>0&&r[0]!='bat'?'Open settings':r[3]))+'</button>')+'</div>'}).join('')+
+        (on?'':'<button data-g="'+r[0]+'" style="width:100%;padding:11px;border:0;border-radius:10px;font:700 14px system-ui;background:#2563eb;color:#fff">'+(n>0?'Open settings':r[3])+'</button>')+'</div>'}).join('')+
       '<button data-g="refresh" style="width:100%;padding:12px;border:1px solid #475569;border-radius:10px;font:600 14px system-ui;background:transparent;color:#fff;margin-top:6px">I allowed it, check again</button>'+
-      '<p style="opacity:.6;font-size:12px;line-height:1.5;margin:14px 0 0">If no box appears when you tap Allow, tap it once more to open the phone settings. This screen closes by itself when everything is allowed.</p></div>'}
+      (ok?'<button data-g="skip" style="width:100%;padding:12px;border:0;border-radius:10px;font:700 14px system-ui;background:#475569;color:#fff;margin-top:10px">Not now</button>':'')+
+      '<p style="opacity:.6;font-size:12px;line-height:1.5;margin:14px 0 0">If no box appears when you tap Allow, tap it once more to open the phone settings. </p></div>'}
   function report(r,ok){
-    if(!U)return;const sig=[r.fine,r.bg,r.notif,r.bat,ok,!!r.unk].join(),now=Date.now();if(sig==lastSig&&now-lastRep<600000)return;lastSig=sig;lastRep=now;
+    if(!U)return;const sig=[r.notif,r.bat,ok,!!r.unk].join(),now=Date.now();if(sig==lastSig&&now-lastRep<600000)return;lastSig=sig;lastRep=now;
     try{db.collection('devstat').doc(U.uid).set({uid:U.uid,driver:(D&&D.name)||ME.name||'',fine:true,bg:true,notif:!!r.notif,bat:!!r.bat,ok:!!ok,native:!!P,unk:!!r.unk,model:r.model||'',sdk:r.sdk||0,app:'3',role:ME.role=='dispatcher'?'dispatcher':'driver',t:now}).catch(()=>{})}catch(e){}}
-  async function check(){const r=await read();st=r;const ok=!!(r.notif&&r.bat);draw(ok);report(r,ok);return ok}
+  async function check(){const r=await read();st=r;const ok=!!r.notif;draw(ok);report(r,ok);return ok}
   async function ask(k){
+    if(k=='skip'){LS('sn_batskip','1');return check()}
     if(k=='refresh')return check();
     const n=tries[k]=(tries[k]||0)+1;
     try{
-      if(k=='fine')await(n==1?P.askLocation():P.openSettings());
-      else if(k=='bg')await(n==1?P.askBackground():P.openSettings());
-      else if(k=='notif')await(n==1?P.askNotif():P.openNotifSettings());
-      else if(k=='bat')await P.askBattery()
+      if(k=='notif')await(n==1?P.askNotif():P.openNotifSettings());
+      else if(k=='bat')await P.openSettings()
     }catch(e){try{await P.openSettings()}catch(x){}}
     setTimeout(check,1500);setTimeout(check,4000)}
   function loop(){clearTimeout(tm);tm=setTimeout(async()=>{if(running){try{await check()}catch(e){}loop()}},shown?2500:30000)}
@@ -2167,4 +2154,28 @@ button:not(:disabled):active{transition-duration:.08s}
 @media (prefers-reduced-motion:reduce){#pg,.sheet,.sheet:not(.hide){animation:none!important;transition:none!important}}
 #nav button[data-t=sched] svg{color:#1f5fbf;stroke:currentColor}#nav button[data-t=sched].on{color:#1f5fbf}#nav button[data-t=trips] svg{color:#1b7f4e;stroke:currentColor}#nav button[data-t=trips].on{color:#1b7f4e}#nav button[data-t=cash] svg{color:#a16207;stroke:currentColor}#nav button[data-t=cash].on{color:#a16207}#nav button[data-t=appr] svg{color:#6d42c7;stroke:currentColor}#nav button[data-t=appr].on{color:#6d42c7}#nav button[data-t=info] svg{color:#0e7c86;stroke:currentColor}#nav button[data-t=info].on{color:#0e7c86}#nav button svg{box-sizing:content-box;padding:3px 14px;border-radius:14px}#nav button.on svg{background:color-mix(in srgb,currentColor 15%,transparent)}html.dk #nav button svg,html.dk #nav button.on{filter:brightness(1.6)}
 </style>
+<script>
+/* privacy consent: shown once per login on each phone, after sign-in */
+(function(){
+  var KEY='sn_consent_2027-01-01_',box=null,site='https://saifnavastransports.com/';
+  function hide(){if(box){box.remove();box=null}}
+  function show(uid){
+    hide();box=document.createElement('div');box.id='consent';
+    box.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:#0f172a;color:#fff;overflow:auto;padding:28px 18px;font-family:system-ui,sans-serif;text-transform:none';
+    var a=function(p,t){return '<a href="'+site+p+'" target="_blank" rel="noopener" style="color:#93c5fd">'+t+'</a>'};
+    box.innerHTML='<div style="max-width:440px;margin:0 auto;text-transform:none;line-height:1.6"><h2 style="margin:0 0 10px;font-size:22px">Privacy and terms</h2>'+
+      '<p>This app uses your name, contact and work records, trips and device details to assign trips and send you notifications.</p>'+
+      '<p>Please read the '+a('privacy.html','Privacy Policy')+' and '+a('terms.html','Terms and Conditions')+'.</p>'+
+      '<label style="display:flex;gap:10px;align-items:flex-start;margin:18px 0;text-transform:none;color:#fff"><input type="checkbox" id="cs_ok" style="width:22px;height:22px;flex:none"><span style="color:#fff;text-transform:none;font-weight:400">I have read and agree to the Privacy Policy and Terms and Conditions.</span></label>'+
+      '<button type="button" id="cs_go" disabled style="width:100%;padding:13px;border:0;border-radius:10px;font:700 15px system-ui;background:#2563eb;color:#fff;opacity:.45">Continue</button>'+
+      '<button type="button" id="cs_out" style="width:100%;padding:12px;border:1px solid #475569;border-radius:10px;font:600 14px system-ui;background:transparent;color:#fff;margin-top:10px">Sign out</button></div>';
+    document.body.appendChild(box);
+    var c=box.querySelector('#cs_ok'),g=box.querySelector('#cs_go');
+    c.onchange=function(){g.disabled=!c.checked;g.style.opacity=c.checked?'1':'.45'};
+    g.onclick=function(){if(!c.checked)return;try{localStorage.setItem(KEY+uid,String(Date.now()))}catch(e){}hide()};
+    box.querySelector('#cs_out').onclick=function(){hide();firebase.auth().signOut()};
+  }
+  try{firebase.auth().onAuthStateChanged(function(u){var ok=false;try{ok=!!(u&&localStorage.getItem(KEY+u.uid))}catch(e){}if(u&&!ok)show(u.uid);else hide()})}catch(e){}
+})();
+</script>
 </body></html>
