@@ -1139,7 +1139,7 @@ return h+`<a class="${i?'':'on '}${prim?'':'sub'}" title="${lab}" style="order:$
 function countUp(){document.querySelectorAll('[data-n]').forEach(e=>{const to=+e.dataset.n,t0=performance.now(),f=t=>{const p=Math.min(1,(t-t0)/450);{const v=to*(1-Math.pow(1-p,3)),mny=/AED/.test((e.previousSibling&&e.previousSibling.nodeValue)||'');e.textContent=mny?fmt(p<1?Math.round(v):to):String(p<1?Math.round(v):to)};if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}
 function go(i,el,instant){document.querySelectorAll('.nav a').forEach((a,k)=>a.classList.toggle('on',k==i));const n=NAV[role][i];$('#ttl').textContent=n;$('#sub').textContent='Saif Navas Transport'+' · '+ddt(Date.now(),1);const run=()=>{VIEWS()[n]();countUp()};clearTimeout(GT);if(instant){run();return}window.scrollTo(0,0);run();cloudState('ok')}
 
-function updBadges(){try{if(role!='corp'&&role!='acc')return;document.querySelectorAll('.nav a').forEach((a,i)=>{const n=NAV[role][i];let c=0;if(n=='Cash Ledger')c=T.filter(t=>t.pm=='Cash'&&t.cs=='Pending').length;if(n=='Error Corrections')c=ERR.filter(e=>e.st=='Open').length;if(n=='Approvals')c=APR.filter(a=>a.status=='pending').length;a.dataset.c=c;let b=a.querySelector('.bd');if(c){if(!b){b=document.createElement('span');b.className='bd';a.appendChild(b)}b.textContent=c}else if(b)b.remove()});window.hubBadges&&hubBadges()}catch(e){}}
+function updBadges(){try{if(role!='corp'&&role!='acc')return;document.querySelectorAll('.nav a').forEach((a,i)=>{const n=NAV[role][i];let c=0;if(n=='Cash Ledger')c=T.filter(t=>t.pm=='Cash'&&t.cs=='Pending').length;if(n=='Error Corrections')c=ERR.filter(e=>e.st=='Open').length;if(n=='Approvals')c=window.aprCount?aprCount():APR.filter(a=>a.status=='pending').length;a.dataset.c=c;let b=a.querySelector('.bd');if(c){if(!b){b=document.createElement('span');b.className='bd';a.appendChild(b)}b.textContent=c}else if(b)b.remove()});window.hubBadges&&hubBadges()}catch(e){}}
 function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';document.body.appendChild(t)}t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2800)}
 const tb=(h,r,nums=[])=>`<div class="tw"><table><tr>${h.map((x,i)=>`<th class="${nums.includes(i)?'num':''}">${x}</th>`).join('')}</tr>${r.join('')||`<tr><td colspan="${esc(h.length)}" class="note" style="padding:24px;text-align:center">Nothing to show yet</td></tr>`}</table></div>`;
 const BY=()=>({corp:'Admin',acc:'Accountant'}[role]||'')+(USERN?' · '+USERN:'');
@@ -5327,6 +5327,7 @@ function cell(r,x){var b='<button class="btn g" style="padding:4px 10px;font-siz
  if(!x.set)return '<span class="note">Last service km not entered</span><br>'+b;
  var tg=x.st=='due'?'<span class="tag unp">Due · '+nf(-x.rem)+' km over</span>':x.st=='soon'?'<span class="tag" style="background:#fef3c7;color:#92400e">Due soon · '+nf(x.rem)+' km left</span>':'<span class="tag paid">'+(x.rem==null?'OK':nf(x.rem)+' km left')+'</span>';
  return tg+'<div class="note">Last '+nf(x.last)+' · next at '+nf(x.next)+'</div>'+b}
+window._svq=()=>SDP;
 window.svcCard=function(){var R=rows(),D=dueList(),td=(typeof today=='function')?today():'';
  var body=R.length?'<div class="tw"><table><tr><th>Vehicle</th><th class="num">Current km</th><th>Last reading</th>'+SVT.map(function(t){return '<th>'+t.n+'<div class="note">every '+nf(t.iv)+' km</div></th>'}).join('')+'<th></th></tr>'+R.map(function(r){var g=r.g,old=g&&g.date&&td&&g.date<td;
   return '<tr><td><b>'+esc(r.name)+'</b></td><td class="num">'+(r.cur==null?'<span class="note">no reading</span>':nf(r.cur))+'</td><td>'+(g?esc(g.driver||'')+'<div class="note" style="'+(old?'color:var(--bad)':'')+'">'+esc(g.date||'')+'</div>':'-')+'</td>'+r.sv.map(function(x){return '<td style="white-space:normal;min-width:150px">'+cell(r,x)+'</td>'}).join('')+'<td><button class="btn g" style="padding:4px 10px;font-size:12px" onclick="svcHist(\''+r.k+'\')">History</button></td></tr>'}).join('')+'</table></div>':'<div class="note">No vehicle has a meter reading yet. Drivers enter it in their app when they start the first trip of the day.</div>';
@@ -5979,6 +5980,7 @@ window.advTabV=function(){
     return `<tr><td>${esc(r.driver)}</td><td>${bills}</td><td>AED ${fmt(r.amt)}</td><td>${act}</td></tr>`}).join('');
   $('#view').innerHTML=`<div class="card"><label>Month</label><input type="month" value="${M}" onchange="advMonth(this.value)"></div><div class="card"><h3>Parking advance claims</h3>${rows?`<div class="tw"><table><tr><th>Driver</th><th>Bills</th><th>Amount</th><th>Action</th></tr>${rows}</table></div>`:'<p class="note">No parking claims for this month.</p>'}</div><h3 style="margin:14px 0 6px">Salary advance</h3>`+advV();
   document.querySelectorAll('#view [onclick^="delAdv("]').forEach(e=>{const v=ADV[+e.getAttribute('onclick').slice(7)],tr=e.closest('tr');if(v&&tr&&String(v.date).slice(0,7)!=M)tr.style.display='none'})};
+window._pkq=()=>{try{pkListen()}catch(e){}return PK};
 window.advMonth=v=>{M=v||today().slice(0,7);advTabV()};
 window.pkApprove=async function(id){const r=PK.find(z=>z.id==id);if(!r)return;const md=g('pm_'+id),er=chkOut(md,r.amt,'');if(er)return alert(er);
   const pin=String(100000+(crypto.getRandomValues(new Uint32Array(1))[0]%900000));
@@ -5996,6 +5998,33 @@ async function post(){if(busy)return;busy=1;try{for(const r of PK.filter(z=>z.st
 window.pkListen=function(){if(on||typeof db=='undefined'||!db||!fbAuth.currentUser||(role!='corp'&&role!='acc'))return;on=1;
   db.collection('pkreq').orderBy('at','desc').limit(200).onSnapshot(s=>{PK=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(here())advTabV();post()},e=>{console.warn('pkreq',e.code);setTimeout(()=>{on=0},30000)})};
 const o=window.depListen;window.depListen=function(){o&&o.apply(this,arguments);pkListen()};
+})();
+</script>
+<script>
+/* Approvals hub: every request waiting for the office, in one place */
+(function(){
+const base=window.aprV,safe=f=>{try{return f()||[]}catch(e){return[]}},h=v=>esc(String(v==null?'':v)),money=v=>(+v||0).toFixed(2),
+btn=(c,fn,l)=>'<button class="btn '+c+'" onclick="'+fn+'">'+l+'</button> ',q=v=>"'"+esc(v)+"'";
+function lists(){return[
+ {t:'Scheduled trips · driver asks to edit a flagged bill',L:safe(()=>window.SCH.filter(x=>x.flag=='req')).map(x=>({who:x.driver,at:x.date,what:'Bill '+(x.bill||x.cbill||'—')+' · '+(x.customer||'')+(x.fnote?' · '+x.fnote:''),amt:null,act:btn('au','schFlag('+q(x.id)+',1)','Approve edit')+btn('g','schFlag('+q(x.id)+',0)','Reject')}))},
+ {t:'Vehicle service dues · expense reported by driver',L:safe(()=>Object.entries(window._svq())).map(([id,x])=>({who:x.driver,at:x.date,what:(x.veh||x.vk||'')+' · '+String(x.svc||'')+' at '+(x.km||0)+' km'+(x.note?' · '+x.note:''),amt:x.amt,act:btn('au','svcVerify('+q(id)+')','Approve and log expense')+btn('g','svcReject('+q(id)+')','Reject')}))},
+ {t:'Virtual account debits · driver entries',L:safe(()=>window._vaQ).map(x=>{const A=safe(()=>DACC.filter(a=>a.drv==x.driver&&!a.closed)).sort((a,b)=>b.id-a.id)[0];return{who:x.driver,at:x.date,what:x.purpose||x.note||'Driver entry',amt:x.amt,act:(A?btn('au','daDebit('+A.id+','+q(x.id)+')','Approve'):'<span class="note">No open account</span> ')+btn('g','vaRej('+q(x.id)+')','Reject')}})},
+ {t:'Parking advance claims',L:safe(()=>window._pkq().filter(x=>x.status=='pending'||(x.status=='approved'&&Date.now()-(x.apAt||0)>1800000))).map(x=>({who:x.driver,at:x.month,what:'Bills '+(x.bills||[]).map(b=>b.bill).join(', '),amt:x.amt,act:'<select id="pm_'+h(x.id)+'" style="width:auto;display:inline-block"><option>Cash</option><option>Bank</option></select> '+btn('au','pkApprove('+q(x.id)+')','Approve and show PIN')+btn('g','pkReject('+q(x.id)+')','Reject')}))},
+ {t:'Cash deposits from drivers',L:safe(()=>DEP.filter(x=>x.status=='pending'&&Date.now()-(x.at||0)<=1800000)).map(x=>({who:x.driver,at:x.at?tmF(x.at):'',what:'Deposit request'+((x.bills||[]).length?' · '+x.bills.length+' bill(s)':''),amt:x.amt,act:btn('au','depApprove('+q(x.id)+')','Approve')+btn('g','depReject('+q(x.id)+')','Reject')}))}
+]}
+window.aprCount=()=>lists().reduce((n,s)=>n+s.L.length,0)+safe(()=>APR.filter(a=>a.status=='pending')).length;
+const sig=()=>JSON.stringify([lists().map(s=>s.L.map(x=>x.act+x.what+x.amt)),APR.map(a=>a.id+a.status)]);
+let last='';
+window.aprV=function(){
+ safe(()=>depListen());safe(()=>vaWatch());
+ base.apply(this,arguments);
+ const S=lists(),cards=S.filter(s=>s.L.length).map(s=>'<div class="card"><h3 style="margin-bottom:10px">'+s.t+' ('+s.L.length+')</h3>'+tb(['Driver','Date','Request','Amount (AED)','Action'],s.L.map(x=>'<tr><td>'+h(x.who)+'</td><td>'+h(x.at)+'</td><td style="white-space:normal;min-width:220px">'+h(x.what)+'</td><td class="num">'+(x.amt==null?'—':money(x.amt))+'</td><td>'+x.act+'</td></tr>'),[3])+'</div>').join('');
+ document.getElementById('view').insertAdjacentHTML('afterbegin','<div class="card"><h3>'+aprCount()+' waiting for approval</h3><div class="note">Driver app requests are listed by type. Payments, advances, cash corrections and additional batha follow below.</div></div>'+cards);
+ last=sig();
+};
+setInterval(()=>{safe(()=>{updBadges()});safe(()=>{const t=document.getElementById('ttl'),v=document.getElementById('view'),m=document.getElementById('m'),f=document.activeElement;
+ if(!t||t.textContent!='Approvals'||(m&&m.style.display=='grid')||(f&&f.tagName=='SELECT'&&v.contains(f)))return;
+ if(sig()!=last){const keep=[...v.querySelectorAll('select[id^="pm_"]')].map(e=>[e.id,e.value]);aprV();keep.forEach(([i,val])=>{const e=document.getElementById(i);if(e)e.value=val})}})},3000);
 })();
 </script>
 </body></html>
