@@ -488,7 +488,7 @@ auth.onAuthStateChanged(async u=>{
     if(!ACC&&!OUT)UNS.push(db.collection('pkreq').where('uid','==',EU).onSnapshot(s=>{PKQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>b.at-a.at);paintS()},()=>{}));
     if(!ACC&&!OUT)UNS.push(db.collection('advreq').where('uid','==',EU).onSnapshot(s=>{ADQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS()},()=>{}));
     UNS.push(db.collection('depreq').where('uid','==',EU).onSnapshot(s=>{DEPQ=s.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(b.at||0)-(a.at||0));paintS()},()=>{}));
-    if(!ACC&&!OUT)UNS.push(db.collection('schedule').where('uid','==',EU).onSnapshot(s=>{SCHD=s.docs.map(x=>Object.assign({id:x.id},x.data()));VSR=true;if(!(s.metadata.fromCache&&!SCHD.length))almTrip();healCopy();fixOrder();paintS()},err));
+    if(!ACC&&!OUT)UNS.push(db.collection('schedule').where('uid','==',EU).onSnapshot(s=>{SCHD=s.docs.map(x=>Object.assign({},x.data(),{id:x.id}));VSR=true;if(!(s.metadata.fromCache&&!SCHD.length))almTrip();healCopy();fixOrder();paintS()},err));
     if(!ACC&&!OUT)UNS.push(db.collection('vissues').doc(EU).onSnapshot(s=>{const was=blocked();MYI=s.exists?s.data():null;if(was&&!blocked()){ptoast('Your problem is marked solved. You can start trips again.');vsay('Your problem is solved')}paintS()},()=>{}));
     if(!DEV)UNS.push(db.collection('tripcancel').where('uid','==',EU).onSnapshot(s=>{s.docs.forEach(x=>{const c=x.data();vsay('Your trip '+vw(c)+' has been cancelled.','C'+x.id);x.ref.delete().catch(()=>{})})},()=>{}));
     if(!ACC&&!OUT)UNS.push(db.collection('kmlog').doc(EU).onSnapshot(s=>{KM=s.exists?s.data():null;paintS()},()=>{}));
@@ -497,7 +497,7 @@ auth.onAuthStateChanged(async u=>{
   if(CD){
     const since=ymd(new Date(Date.now()-60*864e5));
     ISEEN=null;UNS.push(db.collection('vissues').where('status','==','open').onSnapshot(s=>{ISS=s.docs.map(x=>x.data()).sort((a,b)=>a.at-b.at);ISS.forEach(i=>{if(!ISEEN||!ISEEN.has(i.uid+i.at)){ptoast(i.driver+' reported: '+i.reason,true);vsay(i.driver+' reported a problem')}});ISEEN=new Set(ISS.map(i=>i.uid+i.at));paintS()},()=>{}));
-    UNS.push(db.collection('schedule').where('date','>=',since).onSnapshot(s=>{SCHA=s.docs.map(x=>fromQ(Object.assign({id:x.id},x.data())));live(!s.metadata.fromCache,s.metadata.fromCache?'Offline · saved copy':'Live');paintS()},err));
+    UNS.push(db.collection('schedule').where('date','>=',since).onSnapshot(s=>{SCHA=s.docs.map(x=>fromQ(Object.assign({},x.data(),{id:x.id})));live(!s.metadata.fromCache,s.metadata.fromCache?'Offline · saved copy':'Live');paintS()},err));
     UNS.push(db.collection('lookup').doc('dispatch').onSnapshot(s=>{LK=s.exists?s.data():{}},()=>{}));
   }
   if(!window._iv)window._iv=setInterval(()=>{if(U){const n=ymd(new Date());if(n!=TODAY){if(SEL==TODAY)SEL=n;TODAY=n}paint(true);missRemind()}},60000);setTimeout(missRemind,4000);
